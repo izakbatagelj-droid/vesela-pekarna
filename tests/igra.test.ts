@@ -162,3 +162,11 @@ describe('načini in napredek', () => {
   });
   it('mini igra zapiše rekord in dosežke, ne pa dneva', () => { const g = nova({ dan: 3 }); const t = structuredClone(g.tek); g.zapisiMini('spomin', { tocke: 50, uspeh: true, zvezdice: 3, mirna: false }); g.zapisiMini('spomin', { tocke: 20, uspeh: false, zvezdice: 0, mirna: false }); expect(g.profil.rekordi.mini.spomin).toBe(50); expect(g.profil.dosezki).toEqual(expect.arrayContaining(['mini-1', 'mini-3', 'mini-spomin'])); expect(g.tek).toEqual(t); });
 });
+
+describe('testo se ne izgubi', () => {
+  it('testo in porcija mase gresta nazaj v skledo, načet kos na prosto mesto', () => {
+    const g = nova({ nacin: 'neskoncni' }); g.tek!.prihodi = [{ ob: 9999, indeks: 0 }]; zmesaj(g, 'zemlja'); mora(g.vzemiIzSklede('desna')); g.varnoOdlozi('desna'); expect(g.skleda.zmes).toEqual({ izdelek: 'zemlja', porcij: 4 });
+    mora(g.vzemiIzSklede('desna')); mora(g.vzemiSestavino('leva', 'moka')); mora(g.dodajVSkledo('leva')); const id = g.vRoki('desna')!.id; mora(g.spusti('desna')); cakaj(g, 2.5); expect(g.predmet(id)!.mesto).toBe('deska.velika');
+    const h = nova({ nacin: 'neskoncni' }); h.tek!.prihodi = [{ ob: 9999, indeks: 0 }]; zmesaj(h, 'mafin'); mora(h.vzemiIzSklede('desna')); expect(h.skleda.zmes!.porcij).toBe(3); h.varnoOdlozi('desna'); expect(h.skleda.zmes!.porcij).toBe(4);
+  });
+});

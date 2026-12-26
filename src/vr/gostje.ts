@@ -79,7 +79,7 @@ export class Gostje {
     const d = x.najvec > 1 ? x.potrpljenje / x.najvec : 1;
     if (x.stanje === 'odhaja') v.lik.izraz(x.zadovoljen ? 'vesel' : 'zaskrbljen');
     else if (x.stanje === 'poskusa') v.lik.izraz('jé');
-    else if (g.mirno) v.lik.izraz('nasmeh'); else v.lik.izraz(d > 0.75 ? 'vesel' : d > 0.45 ? 'nasmeh' : d > 0.25 ? 'razmislja' : 'zaskrbljen');
+    else if (g.mirno) v.lik.izraz('nasmeh'); else v.lik.izraz(d > 0.45 ? 'nasmeh' : d > 0.22 ? 'razmislja' : 'zaskrbljen');
     if (!v.odhaja) v.lik.poglej(this.glava()); else v.lik.poglej(null);
   }
   private hodi(v: Vid, dt: number): void {

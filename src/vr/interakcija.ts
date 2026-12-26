@@ -49,6 +49,7 @@ export class Interakcija {
   private vrtim: Roka | null = null; private vrtimKot = 0;
   private krema: Record<Roka, { p: Vector3; t: number }> = { leva: { p: new Vector3(9, 9, 9), t: 0 }, desna: { p: new Vector3(9, 9, 9), t: 0 } };
   private zadnjiZvok = new Map<string, number>(); private zadnjeSporocilo = -9; private t = 0;
+  private izgubljena: Record<Roka, number> = { leva: 0, desna: 0 };
   private gumbZapora = 0; private poke: Record<Roka, boolean> = { leva: false, desna: false };
   private natakam: Record<Roka, number | null> = { leva: null, desna: null };
   /** Naprava, ki jo je igralec pravkar prvič uporabil; prikaže se enkraten namig. */
@@ -116,7 +117,10 @@ export class Interakcija {
     this.zberi();
     for (const r of this.v.roke) {
       const s = r.stran, drzi = g.vRoki(s);
-      if (!r.veljavna) { this.obrobe[s].nastavi(null); this.obroci[s].visible = false; this.cilj[s] = null; if (drzi) g.varnoOdlozi(s); if (this.vrtim === s) this.vrtim = null; continue; }
+      if (!r.veljavna) { this.obrobe[s].nastavi(null); this.obroci[s].visible = false; this.cilj[s] = null; this.izgubljena[s] += dt; if (drzi && this.izgubljena[s] > 0.5) g.varnoOdlozi(s); if (this.vrtim === s) this.vrtim = null; continue; }
+      this.izgubljena[s] = 0;
+      // stranski gumb je bil spuščen, ko je bil odprt meni ali je bil signal izgubljen
+      if (drzi && !r.prijem && !r.prijemSpust) { g.varnoOdlozi(s); continue; }
       this.pritiskBlagajne(r);
       if (this.vrtim === s) { if (r.prijem) { const k = this.kotOkoliStojala(r.p); let d = k - this.vrtimKot; d = Math.atan2(Math.sin(d), Math.cos(d)); this.z.stojalo.kot += d; this.vrtimKot = k; } else this.vrtim = null; continue; }
       if (drzi) this.polna(r, drzi, dt); else this.prazna(r, dt);

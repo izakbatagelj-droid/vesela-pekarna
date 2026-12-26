@@ -7,12 +7,13 @@ const zIwsdk = process.env.npm_lifecycle_event === 'dev:iwsdk' || process.env.IW
 
 export default defineConfig(({ command }) => ({
   base: '/vesela-pekarna/',
-  plugins: command === 'serve' && zIwsdk ? [iwsdkDev({ https: false } as never)] : [],
+  // Ob gradnji vtičnik samo izreže neuporabljene dele SDK (UI, fizika, gibanje, prijem, zvok); emulatorja ne vstavi.
+  plugins: command === 'build' ? [iwsdkDev({ bundle: { exclude: ['spatialUI', 'audio', 'locomotion', 'grabbing', 'physics', 'sceneUnderstanding', 'environmentRaycast', 'camera'] } } as never)] : zIwsdk ? [iwsdkDev({ https: false } as never)] : [],
   server: { host: '127.0.0.1', port: 8081, open: false },
   resolve: { dedupe: ['three'] },
   build: {
     target: 'esnext',
-    chunkSizeWarningLimit: 1600,
+    chunkSizeWarningLimit: 2000,
     rollupOptions: { input: './index.html' },
   },
   optimizeDeps: { esbuildOptions: { target: 'esnext' } },

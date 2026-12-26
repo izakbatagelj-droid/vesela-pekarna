@@ -12,7 +12,7 @@ import { Drobtincek } from '../view/liki';
 import { Okvirji, type ImePostaje } from './okvir';
 
 export interface Vir { vrsta: 'sestavina' | 'okras' | 'posoda' | 'embalaza'; id: string; postaja: ImePostaje; na: T3; koren: Object3D }
-const DOM_ROBOTA = { x: -3.05, z: 1.5, yaw: Math.PI / 2 };
+const DOM_ROBOTA = { x: -2.35, z: 0.2, yaw: 0.7 };
 
 /** Statični in polstatični del pekarne: prostor, naprave, viri, robot. Bere stanje igre, ničesar ne spreminja. */
 export class Prizor {

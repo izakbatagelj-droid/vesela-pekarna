@@ -366,8 +366,19 @@ export class Igra {
     this.odda({ t: 'padec', id: p.id });
     return DA;
   }
+  /** Predmet iz neomejenega vira gre nazaj v posodo; testo in masa se nikoli ne izgubita. */
+  private nazajVVir(p: Predmet): boolean {
+    if (p.varno !== 'vir') return false;
+    if (p.v === 'kos' && RECEPTI[p.ref as IzdelekId].mesanica) {
+      if (p.korak || p.napredek) return false;
+      const s = this.skleda, i = p.ref as IzdelekId, m = RECEPTI[i].mesanica!;
+      if (this.t.mesalnik.deluje || (s.zmes && s.zmes.izdelek !== i) || (!s.zmes && s.vsebina!.length)) return false; // skleda je zasedena: išči drugo mesto
+      s.zmes = { izdelek: i, porcij: m.vrsta === 'masa' ? (s.zmes?.porcij ?? 0) + 1 : m.porcij };
+    } else if (p.v === 'kos' && (p.korak || p.napredek)) return false; // načeta pijača ostane
+    this.odstrani(p, 'vir'); return true;
+  }
   private vrniSTal(p: Predmet): void {
-    if (p.varno === 'vir') { this.odstrani(p, 'vir'); return; }
+    if (this.nazajVVir(p)) return;
     // vrnitev ne sme skočiti v napravo, ki je medtem zaprta, ali na zasedeno mesto
     const m = this.prostoMesto(p, [p.varno]);
     if (!m) { p.naTleh = this.svet; return; } // ni prostora: poskusi znova, izdelek se ne izgubi
@@ -376,7 +387,7 @@ export class Igra {
   /** Izguba sledenja ali izhod iz seje: predmet varno odloži, brez padca. */
   varnoOdlozi(r: Roka): void {
     const p = this.vRoki(r); if (!p) return;
-    if (p.varno === 'vir') { this.odstrani(p, 'vir'); return; }
+    if (this.nazajVVir(p)) return;
     const m = this.prostoMesto(p, [p.varno]);
     if (m) { this.premakni(p, m); this.poOdlaganju(p); } else this.spusti(r);
   }
