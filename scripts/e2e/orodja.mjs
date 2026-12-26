@@ -10,7 +10,7 @@ export function streznik() {
   return new Promise((r) => { const s = createServer((q, o) => { const p = decodeURIComponent(new URL(q.url, 'http://x').pathname); if (!p.startsWith('/vesela-pekarna/')) { o.writeHead(404).end(); return; } let f = normalize(join(DIST, p.slice(16) || 'index.html')); if (f.endsWith('/')) f += 'index.html'; if (!f.startsWith(DIST) || !existsSync(f)) { o.writeHead(404).end(); return; } o.writeHead(200, { 'content-type': VRSTE[extname(f)] ?? 'application/octet-stream' }).end(readFileSync(f)); }).listen(0, '127.0.0.1', () => r({ url: `http://127.0.0.1:${s.address().port}/vesela-pekarna/`, zapri: () => s.close() })); });
 }
 
-export async function zazeni({ poizvedba = 'razvoj', w = 960, h = 720, xr = true, hramba = {}, merilo = 1 } = {}) {
+export async function zazeni({ poizvedba = 'razvoj', w = 400, h = 300, xr = true, hramba = {}, merilo = 1 } = {}) {
   const srv = await streznik();
   const b = await chromium.launch({ ...(existsSync('/opt/pw-browsers/chromium') ? { executablePath: '/opt/pw-browsers/chromium' } : {}), args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
   const c = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: merilo }), p = await c.newPage(), napake = [], opozorila = [], zahtevki = [];
@@ -27,7 +27,9 @@ export async function zazeni({ poizvedba = 'razvoj', w = 960, h = 720, xr = true
 export class Emulator {
   constructor(p) { this.p = p; }
   async pripravljeno() { await this.p.waitForFunction('window.__pekarna', null, { timeout: 120000 }); }
-  async vstopi() { await this.pripravljeno(); await this.p.locator('.vp-zacni').click(); await this.p.waitForFunction('!!window.__pekarna.world.session', null, { timeout: 30000 }); await this.cakaj(1.2); }
+  async vstopi() { await this.pripravljeno(); await this.klikStran(); await this.p.waitForFunction('!!window.__pekarna.world.session', null, { timeout: 30000 }); await this.lahko(true); await this.cakaj(1.2); }
+  /** Programski izris je počasen: med igranjem robota skrije prostor in ulico (ne vplivata na pravila ali tarče), za posnetek ju pokaže. */
+  lahko(b) { return this.igra('(a,b)=>{a.prizor.okolje.koren.visible=!b;a.gostje.koren.visible=!b||a.__gostje!==false}', b); }
   /** Čaka po uri igre (sličice), ne po stenski uri. */
   cakaj(s) { return this.p.evaluate((s) => new Promise((r) => { const a = window.__pekarna, o = a.t; const f = () => (a.t - o >= s ? r() : setTimeout(f, 15)); f(); }), s); }
   slicic(n = 2) { return this.p.evaluate((n) => new Promise((r) => { const w = window.__pekarna, o = w.st; const f = () => (w.st - o >= n ? r() : setTimeout(f, 8)); f(); }), n); }
@@ -56,6 +58,7 @@ export class Emulator {
     await this.roka('leva', px, y, pz, [(dx / d) * Math.cos(naj), Math.sin(naj), (dz / d) * Math.cos(naj)]); await this.palica('leva', 0, -1); await this.slicic(2); await this.palica('leva', 0, 0); await this.slicic(3); return (await this.igra('(a)=>a.teleport.mesto')) === i;
   }
   /** Klik na gumb plošče z žarkom desnega (ali levega) krmilnika. */
+  async klikStran() { await this.p.setViewportSize({ width: 1280, height: 860 }); await this.p.locator('.vp-zacni').click(); await this.p.setViewportSize({ width: 400, height: 300 }); }
   async klik(id, r = 'desna') {
     const t = await this.igra(`(a,id)=>{const p=a.odprta;if(!p)return null;const g=p.gumbi.find(x=>x.id===id);if(!g)return{ni:p.gumbi.map(x=>x.id)};const v=a.glava.clone().set(((g.x+g.w/2)/1000/p.sirina-.5)*p.sirina,(.5-(g.y+g.h/2)/1000/p.visina)*p.visina,0.01);p.koren.localToWorld(v);const G=a.glava;return{v:[v.x,v.y,v.z],g:[G.x,G.y,G.z]}}`, id);
     if (!t?.v) throw new Error(`Ni gumba ${id}: ${JSON.stringify(t)}`); const [x, y, z] = t.v, s = r === 'desna' ? 0.2 : -0.2, o = [t.g[0] + (x - t.g[0]) * 0.25 + s * 0.5, t.g[1] - 0.35, t.g[2] + (z - t.g[2]) * 0.25];
@@ -64,5 +67,5 @@ export class Emulator {
     await this.cakaj(0.25); await this.pritisni(r, 'trigger'); await this.cakaj(0.1);
   }
   stanje() { return this.igra('(a)=>({...a.stanje})'); }
-  async slika(ime) { mkdirSync(join(KOREN, 'artifacts'), { recursive: true }); await this.slicic(2); await this.p.screenshot({ path: ime.startsWith('/') ? ime : join(KOREN, 'artifacts', ime) }); }
+  async slika(ime) { mkdirSync(join(KOREN, 'artifacts'), { recursive: true }); await this.lahko(false); await this.p.setViewportSize({ width: 1280, height: 860 }); await this.slicic(3); await this.p.screenshot({ path: ime.startsWith('/') ? ime : join(KOREN, 'artifacts', ime) }); await this.p.setViewportSize({ width: 400, height: 300 }); await this.lahko(true); await this.slicic(1); }
 }

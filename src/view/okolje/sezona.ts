@@ -19,7 +19,7 @@ export const PODOBE: Record<Poglavje, PodobaSvetlobe> = {
 };
 /** Barva in moč lis: okna (sonce) ter krogi luči (večer). */
 export const LISE: Record<Poglavje, { okna: number; luci: number; barva: number }> = {
-  1: { okna: 0.1, luci: 0.02, barva: 0xffd8a4 }, 2: { okna: 0.11, luci: 0.02, barva: 0xffe2b4 }, 3: { okna: 0.0, luci: 0.12, barva: 0xffb765 }, 4: { okna: 0.11, luci: 0.015, barva: 0xffebc8 }, 5: { okna: 0.1, luci: 0.07, barva: 0xffb070 },
+  1: { okna: 0.055, luci: 0.015, barva: 0xffd8a4 }, 2: { okna: 0.055, luci: 0.015, barva: 0xffe2b4 }, 3: { okna: 0.0, luci: 0.12, barva: 0xffb765 }, 4: { okna: 0.055, luci: 0.012, barva: 0xffebc8 }, 5: { okna: 0.07, luci: 0.06, barva: 0xffb070 },
 };
 
 const POLICA_Y = 0.887, PZ = SOBA.z0 + 0.09;

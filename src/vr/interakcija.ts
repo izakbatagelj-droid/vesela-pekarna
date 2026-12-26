@@ -183,7 +183,7 @@ export class Interakcija {
     const s = r.stran, g = this.g(); this.obroci[s].visible = false;
     if (p.v === 'orodje') { g.varnoOdlozi(s); this.od.zvok('odlozi', poz, 0.7); return; }
     // koš
-    for (const k of KOSI) { if (Math.hypot(k.x - poz.x, k.z - poz.z) < 0.19 && poz.y > this.z.okvirji.pulti.position.y - 0.25) { const i = g.vKos(s); if (i.ok) { this.od.zvok('kos', poz); this.od.tresljaj(s, 0.3, 40); } if (g.vRoki(s)) g.varnoOdlozi(s); return; } }
+    for (const k of KOSI) { const dk = Math.hypot(k.x - poz.x, k.z - poz.z); if (dk < 0.19 && !(m && Math.hypot(m.p.x - poz.x, m.p.z - poz.z) < dk) && poz.y > this.z.okvirji.pulti.position.y - 0.25) { const i = g.vKos(s); if (i.ok) { this.od.zvok('kos', poz); this.od.tresljaj(s, 0.3, 40); } if (g.vRoki(s)) g.varnoOdlozi(s); return; } }
     if (p.v === 'sestavina' || p.v === 'okras') {
       if (m) {
         const i = m.id === 'skleda' ? g.dodajVSkledo(s) : p.v === 'okras' ? this.okrasPolozi(s, Number(m.id.slice(4)), p.ref as VrstaOkrasa, poz) : g.uporabiSestavino(s, Number(m.id.slice(4)));

@@ -15,7 +15,7 @@ export const JUTRO: PodobaSvetlobe = {
   sonce: 0xfff0dc, mocSonca: 2.0, smer: [-2.6, 5, 1.6],
   nebo: 0xfffaf2, tla: 0xe8c9a8, mocNeba: 1.5,
   odsevZgoraj: 0xffffff, odsevSredina: 0xf6e8d6, odsevSpodaj: 0xcfa884, mocOdseva: 0.5,
-  osvetlitev: 1.0,
+  osvetlitev: 0.92,
 };
 
 export function nastaviIzris(r: WebGLRenderer): void {

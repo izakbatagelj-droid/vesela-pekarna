@@ -1,4 +1,4 @@
-import { Group, InstancedMesh, Matrix4, Object3D, PlaneGeometry, Quaternion, Vector3 } from 'three';
+import { Group, InstancedMesh, Matrix4, type Mesh, Object3D, PlaneGeometry, Quaternion, Vector3 } from 'three';
 import { jeVelik, velikostNaPekacu, type Igra } from '../core/igra';
 import type { Predmet } from '../core/stanje';
 import type { IzdelekId, OrodjeId, Roka, SestavinaId } from '../core/tipi';
@@ -10,7 +10,7 @@ import { snovSence } from '../view/kit/snovi';
 import type { Okvirji } from './okvir';
 
 const MESTO = new Map(MESTA.map((m) => [m.id, m]));
-interface Vid { id: number; koren: Group; model: Object3D; kljuc: string; mesto: string; od: Vector3; odQ: Quaternion; v: Vector3; vQ: Quaternion; vS: number; t: number; trajanje: number; lok: number; padec: number }
+interface Vid { id: number; koren: Group; model: Object3D; kljuc: string; mesto: string; od: Vector3; odQ: Quaternion; v: Vector3; vQ: Quaternion; vS: number; t: number; trajanje: number; lok: number; padec: number; sx: number; sz: number }
 const _p = new Vector3(), _q = new Quaternion(), _s = new Vector3(), _m = new Matrix4(), Y = new Vector3(0, 1, 0), X = new Vector3(1, 0, 0);
 const gladko = (t: number): number => t * t * (3 - 2 * t);
 
@@ -111,9 +111,9 @@ export class Predmeti {
     let v = this.vidi.get(p.id); const k = this.kljuc(p);
     if (!v) {
       const koren = new Group(); koren.name = `predmet:${p.v}:${p.ref}:${p.id}`; const model = this.model(p); koren.add(model);
-      v = { id: p.id, koren, model, kljuc: k, mesto: '', od: new Vector3(), odQ: new Quaternion(), v: new Vector3(), vQ: new Quaternion(), vS: 1, t: 1, trajanje: 0.001, lok: 0, padec: 0 };
+      v = { id: p.id, koren, model, kljuc: k, mesto: '', od: new Vector3(), odQ: new Quaternion(), v: new Vector3(), vQ: new Quaternion(), vS: 1, t: 1, trajanje: 0.001, lok: 0, padec: 0, sx: 0.1, sz: 0.1 }; tloris(v);
       this.vidi.set(p.id, v);
-    } else if (v.kljuc !== k) { v.model.removeFromParent(); v.model = this.model(p); v.koren.add(v.model); v.kljuc = k; }
+    } else if (v.kljuc !== k) { v.model.removeFromParent(); v.model = this.model(p); v.koren.add(v.model); v.kljuc = k; tloris(v); }
     if (v.mesto !== p.mesto) {
       const nov = v.mesto === '', { stars, merilo } = this.cilj(p, v.v, v.vQ);
       if (nov) { stars.add(v.koren); v.koren.position.copy(v.v); v.koren.quaternion.copy(v.vQ); v.koren.scale.setScalar(merilo * 0.4); v.t = 0; v.trajanje = 0.18; v.lok = 0; v.od.copy(v.v); v.odQ.copy(v.vQ); }
@@ -150,12 +150,14 @@ export class Predmeti {
     let n = 0;
     for (const v of this.vidi.values()) {
       if (n >= 64 || /^(roka|vitrina|pekac:|paket:|orodje|robot|cvrtnik|ponev|vafelj|stojalo)/.test(v.mesto) || v.mesto.startsWith('pekac.pecica')) continue;
-      const p = this.g().predmet(v.id); if (!p) continue;
-      v.koren.getWorldPosition(_p); const r = p.v === 'pekac' ? 0.46 : p.v === 'skleda' ? 0.26 : p.v === 'paket' ? 0.24 : jeVelik(p) ? 0.42 : 0.15;
-      _m.compose(_p.setY(_p.y + (v.mesto.startsWith('deska') || v.mesto.startsWith('prodaja') ? 0.0015 : 0.002)), _q.identity(), _s.set(r, 1, p.v === 'pekac' ? 0.36 : r)); this.sence.setMatrixAt(n++, _m);
+      
+      v.koren.getWorldPosition(_p); v.koren.getWorldQuaternion(_q);
+      _m.compose(_p.setY(_p.y + 0.0018), _q, _s.set(v.sx * 1.45, 1, v.sz * 1.45)); this.sence.setMatrixAt(n++, _m);
     }
     this.sence.count = n; this.sence.instanceMatrix.needsUpdate = true;
   }
   dispose(): void { this.ponastavi(); this.sence.geometry.dispose(); this.sence.removeFromParent(); }
 }
+/** Tlorisna velikost modela za stično senco. */
+function tloris(v: Vid): void { let x = 0.06, z = 0.06; v.model.traverse((o) => { const g = (o as Mesh).geometry; if (!g) return; if (!g.boundingBox) g.computeBoundingBox(); const b = g.boundingBox!; x = Math.max(x, b.max.x - b.min.x); z = Math.max(z, b.max.z - b.min.z); }); v.sx = x; v.sz = z; }
 function g_odprt(g: Igra, mesto: string): boolean { const m = /^paket:(\d+)/.exec(mesto); return !!m && !!g.predmet(Number(m[1]))?.odprt; }
