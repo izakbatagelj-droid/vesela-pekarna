@@ -10,7 +10,7 @@ import { snovSence } from '../view/kit/snovi';
 import type { Okvirji } from './okvir';
 
 const MESTO = new Map(MESTA.map((m) => [m.id, m]));
-interface Vid { id: number; koren: Group; model: Object3D; kljuc: string; mesto: string; od: Vector3; odQ: Quaternion; v: Vector3; vQ: Quaternion; vS: number; t: number; trajanje: number; lok: number; padec: number; sx: number; sz: number }
+interface Vid { id: number; koren: Group; model: Object3D; kljuc: string; mesto: string; od: Vector3; odQ: Quaternion; v: Vector3; vQ: Quaternion; vS: number; t: number; trajanje: number; lok: number; padec: number; sx: number; sz: number; vis: number }
 const _p = new Vector3(), _q = new Quaternion(), _s = new Vector3(), _m = new Matrix4(), Y = new Vector3(0, 1, 0), X = new Vector3(1, 0, 0);
 const gladko = (t: number): number => t * t * (3 - 2 * t);
 
@@ -111,7 +111,7 @@ export class Predmeti {
     let v = this.vidi.get(p.id); const k = this.kljuc(p);
     if (!v) {
       const koren = new Group(); koren.name = `predmet:${p.v}:${p.ref}:${p.id}`; const model = this.model(p); koren.add(model);
-      v = { id: p.id, koren, model, kljuc: k, mesto: '', od: new Vector3(), odQ: new Quaternion(), v: new Vector3(), vQ: new Quaternion(), vS: 1, t: 1, trajanje: 0.001, lok: 0, padec: 0, sx: 0.1, sz: 0.1 }; tloris(v);
+      v = { id: p.id, koren, model, kljuc: k, mesto: '', od: new Vector3(), odQ: new Quaternion(), v: new Vector3(), vQ: new Quaternion(), vS: 1, t: 1, trajanje: 0.001, lok: 0, padec: 0, sx: 0.1, sz: 0.1, vis: 0.03 }; tloris(v);
       this.vidi.set(p.id, v);
     } else if (v.kljuc !== k) { v.model.removeFromParent(); v.model = this.model(p); v.koren.add(v.model); v.kljuc = k; tloris(v); }
     if (v.mesto !== p.mesto) {
@@ -159,5 +159,5 @@ export class Predmeti {
   dispose(): void { this.ponastavi(); this.sence.geometry.dispose(); this.sence.removeFromParent(); }
 }
 /** Tlorisna velikost modela za stično senco. */
-function tloris(v: Vid): void { let x = 0.06, z = 0.06; v.model.traverse((o) => { const g = (o as Mesh).geometry; if (!g) return; if (!g.boundingBox) g.computeBoundingBox(); const b = g.boundingBox!; x = Math.max(x, b.max.x - b.min.x); z = Math.max(z, b.max.z - b.min.z); }); v.sx = x; v.sz = z; }
+function tloris(v: Vid): void { let x = 0.06, z = 0.06, y = 0.02; v.model.traverse((o) => { const g = (o as Mesh).geometry; if (!g) return; if (!g.boundingBox) g.computeBoundingBox(); const b = g.boundingBox!; x = Math.max(x, b.max.x - b.min.x); z = Math.max(z, b.max.z - b.min.z); y = Math.max(y, b.max.y); }); v.sx = x; v.sz = z; v.vis = y; }
 function g_odprt(g: Igra, mesto: string): boolean { const m = /^paket:(\d+)/.exec(mesto); return !!m && !!g.predmet(Number(m[1]))?.odprt; }

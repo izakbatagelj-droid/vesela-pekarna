@@ -275,7 +275,7 @@ export class Interakcija {
     }
   }
   private delaj(r: StanjeRoke, p: Predmet, tocka: Vector3, dt: number, nagib: number, op = korakKosa(p)?.op, sest?: Predmet): boolean {
-    const g = this.g(), k = korakKosa(p), v = this.pr.vidi.get(p.id); if (!op || !v) return false; v.koren.getWorldPosition(_w); _w.y += 0.025;
+    const g = this.g(), k = korakKosa(p), v = this.pr.vidi.get(p.id); if (!op || !v) return false; v.koren.getWorldPosition(_w); _w.y += Math.max(0.015, Math.min(0.09, v.vis * 0.75)); // delovna točka je tik pod vrhom kosa
     const e = this.kretnja(r.stran, p.id).posodobi(op, { x: tocka.x, y: tocka.y, z: tocka.z, kx: _w.x, ky: _w.y, kz: _w.z, r: this.polmer(p), sprozilec: r.sprozilec, dt, nagib }); if (e <= 0) return false;
     const prej = `${p.korak}`, na = _w.clone();
     const i = sest ? g.uporabiSestavino(r.stran, p.id, e) : g.delaj(p.id, op, k?.orodje ? { orodje: k.orodje } : op === 'zarezi' ? { orodje: 'noz' } : {}, e);

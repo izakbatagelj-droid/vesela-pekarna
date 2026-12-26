@@ -23,7 +23,7 @@ export class IgralecXR {
   async vrzi(r, x, z, y = 1.15) { await this.nad(r, x, y, z); await this.e.spusti(r); }
   polozaj(id) { return this.e.igra('(a,i)=>{const v=a.predmeti.polozaj(i,a.glava.clone());return v&&[v.x,v.y,v.z]}', id); }
   korak(id) { return this.e.igra('(a,i)=>a.g.predmet(i)?.korak??-1', id); }
-  async orodje(r, ref, barva) { const k = await this.e.igra(`(a,[ref,b])=>'p'+a.g.tek.predmeti.find(p=>p.v==='orodje'&&p.ref===ref&&(!b||p.barva===b)).id`, [ref, barva]); await this.primiTarco(r, k); }
+  async orodje(r, ref, barva) { const k = await this.e.igra(`(a,[ref,b])=>'p'+a.g.tek.predmeti.find(p=>p.v==='orodje'&&p.ref===ref&&(!b||p.barva===b)).id`, [ref, barva]); await this.primiTarco(r, k); await this.e.cakaj(0.3); }
   /** Točka konice orodja oziroma dlani glede na roko. */
   async konica(r, x, y, z, k = 1) { const d = await this.e.igra(`(a,[r,x,y,z])=>{const q=a.vnos[r].p,p=a.g.vRoki(r);let v;if(p?.v==='orodje'&&p.ref!=='valjar'){v=q.clone().set(...a.konica(p.ref));a.predmeti.vidi.get(p.id).koren.localToWorld(v)}else if(p){v=a.predmeti.vidi.get(p.id).koren.getWorldPosition(q.clone())}else v=q.clone().set(0,-.03,-.06).applyQuaternion(a.vnos[r].q).add(q);return[q.x+x-v.x,q.y+y-v.y,q.z+z-v.z]}`, [r, x, y, z]); const f = await this.naprej(); await this.e.roka(r, ...d, [f[0], -0.35, f[2]], k); }
   async rezi(r, id, n) { const k0 = await this.korak(id); for (let i = 0; i < n + 3; i++) { const p = await this.polozaj(id); if (!p || (await this.korak(id)) !== k0) return; await this.konica(r, p[0], p[1] + 0.13, p[2]); await this.konica(r, p[0], p[1] + 0.012, p[2], 3); } }

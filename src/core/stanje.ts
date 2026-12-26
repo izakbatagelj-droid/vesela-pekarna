@@ -151,7 +151,7 @@ export type Dogodek =
   | { t: 'prodano'; gost: number; narocilo: number; zasluzek: number; napitnina: number }
   | { t: 'zavrnjeno'; gost: number; besedilo: string } | { t: 'paket'; id: number; odprt: boolean }
   | { t: 'cilj'; i: 0 | 1 | 2 } | { t: 'dosezek'; id: string } | { t: 'posebno'; id: DogodekId; uspeh: boolean; besedilo: string }
-  | { t: 'robot'; stanje: Robot['stanje']; besedilo: string } | { t: 'val'; n: number } | { t: 'konecDneva' }
+  | { t: 'robot'; stanje: Robot['stanje']; besedilo: string } | { t: 'namig'; besedilo: string } | { t: 'val'; n: number } | { t: 'konecDneva' }
   | { t: 'nakup'; id: string } | { t: 'shrani'; razlog: string } | { t: 'padec'; id: number } | { t: 'vrnitev'; id: number };
 
 export interface Izid { ok: boolean; razlog?: string }

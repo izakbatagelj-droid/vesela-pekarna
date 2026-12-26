@@ -41,7 +41,10 @@ export class Emulator {
   async roka(r, x, y, z, naprej = null, korakov = 1) {
     await this.p.evaluate(async ([r, x, y, z, n, k]) => {
       const a = window.__pekarna, o = a.world.player, c = window.__xr.controllers[r === 'leva' ? 'left' : 'right'], v = o.position.clone().set(x, y, z); o.worldToLocal(v);
-      const smer = o.position.clone(); if (n) smer.set(...n); else { smer.set(0, -0.35, -1).applyQuaternion(o.quaternion); } smer.applyQuaternion(o.quaternion.clone().invert()).normalize(); const yaw = Math.atan2(-smer.x, -smer.z), pit = Math.asin(smer.y); const cy = Math.cos(yaw / 2), sy = Math.sin(yaw / 2), cp = Math.cos(pit / 2), sp = Math.sin(pit / 2); c.quaternion.set(cy * sp, sy * cp, -sy * sp, cy * cp);
+      const smer = o.position.clone(); if (n) smer.set(...n); else { smer.set(0, -0.35, -1).applyQuaternion(o.quaternion); } smer.applyQuaternion(o.quaternion.clone().invert()).normalize(); const yaw = Math.atan2(-smer.x, -smer.z), pit = Math.asin(smer.y); const cy = Math.cos(yaw / 2), sy = Math.sin(yaw / 2), cp = Math.cos(pit / 2), sp = Math.sin(pit / 2); 
+      // prostor prijema je pri Quest 3 odmaknjen od lege krmilnika; roka naj bo tam, kjer jo vidi igra
+      const Q = o.quaternion.clone(), stara = Q.clone().set(c.quaternion.x, c.quaternion.y, c.quaternion.z, c.quaternion.w), od0 = a.world.player.gripSpaces[r === 'leva' ? 'left' : 'right'].position.clone(); od0.x -= c.position.x; od0.y -= c.position.y; od0.z -= c.position.z; od0.applyQuaternion(stara.invert());
+      c.quaternion.set(cy * sp, sy * cp, -sy * sp, cy * cp); od0.applyQuaternion(Q.set(c.quaternion.x, c.quaternion.y, c.quaternion.z, c.quaternion.w)); if (od0.length() < 0.2) v.sub(od0);
       const od = { x: c.position.x, y: c.position.y, z: c.position.z }; for (let i = 1; i <= k; i++) { const t = i / k; c.position.set(od.x + (v.x - od.x) * t, od.y + (v.y - od.y) * t, od.z + (v.z - od.z) * t); const f = a.st; await new Promise((q) => { const g = () => (a.st > f ? q() : setTimeout(g, 5)); g(); }); }
     }, [r, x, y, z, naprej, korakov]); await this.slicic(1);
   }

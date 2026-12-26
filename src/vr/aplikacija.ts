@@ -311,7 +311,7 @@ export class Aplikacija {
   /** Tabla in povečan krmilnik stojita nad postajo, kjer se vadi, in ne zakrivata pulta. */
   private postaviVadnico(): void {
     const c = CILJI[this.teleport.mesto]!, s = Math.sin(c.yaw), k = Math.cos(c.yaw), y = Math.max(this.glava.y - 0.02, this.g.profil.nastavitve.visinaPulta + 0.52), poz = (o: Object3D, bok: number, r: number, dy = 0): void => { o.position.set(c.x - s * r + k * bok, y + dy, c.z - k * r - s * bok); o.rotation.set(0, c.yaw, 0); };
-    poz(this.tVadnica.koren, 0.2, 0.92); for (const r of ['leva', 'desna'] as const) poz(this.krmilnika[r].koren, -0.38, 0.84, -0.04);
+    poz(this.tVadnica.koren, 0.2, 0.68); for (const r of ['leva', 'desna'] as const) poz(this.krmilnika[r].koren, -0.36, 0.62, -0.04);
   }
   private vadniKorak(ok: boolean): void { if (!ok) return; this.zvok.ucinek('uspeh', { moc: 0.6 }); if (!this.vadnica.aktivna) this.zakljuciVadnico(false); else this.narisiVadnico(true); }
   private zakljuciVadnico(preskok: boolean): void {
@@ -349,6 +349,7 @@ export class Aplikacija {
     const z = this.zvok, P = this.prizor, na = (p?: Vector3): { na?: [number, number, number] } => (p ? { na: [p.x, p.y, p.z] } : {}); const napr = (n: string): Vector3 => { const v = new Vector3(); (n === 'cvrtnik' ? P.cvrtnik : n === 'vafelj' ? P.vafelj : n === 'ponev' ? P.ponev : n === 'skodelica' ? P.ozemalnik : P.pecice[Number(n.slice(6)) - 1]!).koren.getWorldPosition(v); v.y += 0.3; return v; };
     switch (d.t) {
       case 'padec': setTimeout(() => z.ucinek('padec', { moc: 0.6 }), 350); break; case 'vrnitev': { const p = this.kje(d.id); if (p) P.delci.sprozi('iskre', p, 0.5); z.ucinek('odlozi', { ...na(p), moc: 0.5 }); break; }
+      case 'namig': this.obvesti({ vrsta: 'namig', naslov: d.besedilo }, true); break;
       case 'sestavina': { const p = this.kje(this.g.skleda.id); if (d.s === 'voda' || d.s === 'mleko') z.ucinek('tekocina', na(p)); else z.ucinek('sestavina', na(p)); if (p && d.s === 'moka') P.delci.sprozi('moka', p.setY(p.y + 0.12), 0.8); break; }
       case 'mesanje': z.ucinek(d.start ? 'mesalnikStart' : 'mesalnikKonec'); if (!d.start && this.g.tek?.nacin !== 'prosto') this.obvesti({ vrsta: 'namig', naslov: RECEPTI[d.izdelek!].mesanica!.vrsta === 'testo' ? 'Testo je pripravljeno.' : 'Masa je pripravljena.', ikona: d.izdelek! }); break;
       case 'delo': if (d.koncan) this.predmeti.poskoci(d.id); break;
@@ -397,7 +398,7 @@ export class Aplikacija {
   /** Vidna dlan s predmetom ostane na pultu, tudi če je prava roka nižje (v očalih pulta ne čutiš). */
   private dvigniDlani(): void {
     const h = this.mini ? this.miniKoren.position.y : this.prizor.okvirji.pulti.position.y;
-    for (const r of this.vnos.roke) { const a = this.sidro[r.stran], nad = this.mini ? Math.abs(r.p.x) < 0.75 && r.p.z < -0.12 && r.p.z > -1 : PLOSCE.some((x) => r.p.x > x.x0 && r.p.x < x.x1 && r.p.z > x.z0 && r.p.z < x.z1), g = h + 0.035 - r.p.y; const c = nad && g > 0 && g < 0.4 ? g : 0; this.dvig[r.stran] += (c - this.dvig[r.stran]) * 0.5; a.position.set(0, this.dvig[r.stran], 0).applyQuaternion(this.qi.copy(r.q).invert()); }
+    for (const r of this.vnos.roke) { const a = this.sidro[r.stran], nad = this.mini ? Math.abs(r.p.x) < 0.75 && r.p.z < -0.12 && r.p.z > -1 : PLOSCE.some((x) => r.p.x > x.x0 && r.p.x < x.x1 && r.p.z > x.z0 && r.p.z < x.z1), g = h + (this.g.tek && this.g.vRoki(r.stran)?.v === 'orodje' ? -0.015 : 0.02) - r.p.y; const c = nad && g > 0 && g < 0.4 ? g : 0; this.dvig[r.stran] += (c - this.dvig[r.stran]) * 0.5; a.position.set(0, this.dvig[r.stran], 0).applyQuaternion(this.qi.copy(r.q).invert()); }
   }
   /* ===================== zanka ===================== */
 

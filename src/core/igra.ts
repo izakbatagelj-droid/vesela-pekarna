@@ -635,6 +635,8 @@ export class Igra {
   preklopiPecico(i: 1 | 2 | 3, odprta?: boolean): Izid {
     if (i > this.stPecic()) return NE('Te pečice še nimaš. Kupi jo v trgovini.');
     const x = this.t.pecice[i - 1]!; x.odprta = odprta ?? !x.odprta;
+    // kos, ki še ni pripravljen za peko, se v pečici ne bi spekel; povej, kaj mu manjka
+    if (!x.odprta) { const p = this.vNapravi(`pecica${i}`).find((q) => korakKosa(q) && korakKosa(q)!.op !== 'peci'); if (p) this.odda({ t: 'namig', besedilo: p.stanje === 'peceno' ? 'To je že pečeno.' : `Še ni za v pečico. ${korakKosa(p)!.opis}` }); }
     this.odda({ t: 'naprava', naprava: `pecica${i}`, odprta: x.odprta }); return DA;
   }
   preklopiCvrtnik(zaprt?: boolean): Izid { const t = this.t; t.cvrtnikZaprt = zaprt ?? !t.cvrtnikZaprt; this.odda({ t: 'naprava', naprava: 'cvrtnik', odprta: !t.cvrtnikZaprt }); return DA; }
