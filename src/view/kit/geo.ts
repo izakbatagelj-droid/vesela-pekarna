@@ -69,6 +69,12 @@ export class Gradnik {
     return this;
   }
 
+  /** Dodaj že pobarvano geometrijo (indeks, position, normal, uv, color) brez kopiranja. */
+  surovo(id: SnovId, g: BufferGeometry): this {
+    const l = this.deli.get(id); if (l) l.push(g); else this.deli.set(id, [g]);
+    return this;
+  }
+
   /** Vključi že zgrajen gradnik (npr. rastlino v polico). */
   vkljuci(d: Gradnik, na: V3 = [0, 0, 0], kot: V3 = [0, 0, 0], merilo: number | V3 = 1): this {
     _q.setFromEuler(_e.set(...kot));

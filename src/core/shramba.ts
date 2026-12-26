@@ -26,7 +26,7 @@ export function posodobiRazlicico(x: Shranjeno): Shranjeno {
   p.dan = Math.max(1, Math.min(30, Math.trunc(p.dan) || 1)); p.kovanci = Math.max(0, Math.trunc(p.kovanci) || 0);
   p.videno.recepti = p.videno.recepti.filter((i) => IZDELEK_IDS.includes(i));
   // različica 1 je imela drugačno stanje dneva, zato ga ne prenašamo: dan se začne znova, napredek ostane
-  return { razlicica: RAZLICICA, profil: p, tek: x.razlicica >= 2 ? x.tek : null };
+  return { razlicica: RAZLICICA, profil: p, tek: x.razlicica >= 2 ? x.tek : null, ...(x.odlozen ? { odlozen: x.odlozen } : {}) };
 }
 
 function razberi(s: string | null): { v: 'prazno' } | { v: 'slabo' } | { v: 'novejse' } | { v: 'ok'; p: Shranjeno } {

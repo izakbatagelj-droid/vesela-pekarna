@@ -21,6 +21,7 @@ export const KOVANCI: Oblike = ['kovanec', 'kovanca', 'kovanci', 'kovancev'];
 export const ZVEZDICE: Oblike = ['zvezdica', 'zvezdici', 'zvezdice', 'zvezdic'];
 export const GOSTJE: Oblike = ['gost', 'gosta', 'gostje', 'gostov'];
 export const PAKETI: Oblike = ['paket', 'paketa', 'paketi', 'paketov'];
+export const VALOVI: Oblike = ['val', 'vala', 'valovi', 'valov'];
 export const TOCKE: Oblike = ['točka', 'točki', 'točke', 'točk'];
 
 export const zacetnica = (s: string): string => s.charAt(0).toLocaleUpperCase('sl') + s.slice(1);

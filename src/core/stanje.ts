@@ -135,7 +135,7 @@ export interface Profil {
   rekordi: { neskoncni: { val: number; postrezenih: number; zasluzek: number } | null; mini: Record<string, number> };
 }
 
-export interface Shranjeno { razlicica: number; profil: Profil; tek: Tek | null }
+export interface Shranjeno { razlicica: number; profil: Profil; tek: Tek | null; /** Zgodbeni dan, ki čaka med drugim načinom. */ odlozen?: Tek }
 
 export type Dogodek =
   | { t: 'premik'; id: number; iz: string; v: string }

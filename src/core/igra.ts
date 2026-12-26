@@ -266,6 +266,7 @@ export class Igra {
         for (const x of this.vsebina(posoda)) {
           if (x.id === p.id) continue;
           const j = vPredmetu(x.mesto)![2], w = velikostNaPekacu(x);
+          if (w !== v) return NE('Na en pekač gredo enako veliki kosi.');
           if (i < j + w && j < i + v) return NE('Na pekaču ni prostora.');
         }
         return DA;

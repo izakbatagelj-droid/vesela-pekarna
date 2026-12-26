@@ -41,7 +41,8 @@ export function ustvariRobota(g: Vsa, nacin: Nacin = 'dober', glavna: RokaIme = 
       const p = g.padajoci.filter((q) => q.stanje === 'pada' && q.y > g.skleda.y + 0.08).sort((a, b) => a.y - b.y)[0];
       if (!p) return;
       const prav = g.vrstice.some((v) => v.s === p.s && v.ima < v.treba), lovi = slab ? !prav : prav;
-      r.k({ x: lovi ? p.x : p.x > 0 ? p.x - 0.32 : p.x + 0.32, y: 0.3, z: p.z }, dt);
+      const x = lovi ? p.x : p.x > 0 ? p.x - 0.32 : p.x + 0.32; // roka drži rob, ne sredine
+      r.k({ x: x + r.p.x - g.skleda.x, y: 0.3, z: p.z + r.p.z - g.skleda.z }, dt);
     } else if (g.id === 'okrasevanje') {
       if (g.prehod > 0) { i = 0; r.zeliSprozilec = false; return; }
       if (!g.drzi[glavna]) { if (r.k(VRECKI[glavna], dt)) r.zeliPrijem = !r.zeliPrijem; return; }
