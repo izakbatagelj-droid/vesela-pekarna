@@ -94,11 +94,11 @@ export class Interakcija {
     nap('mesalnik', this.z.mesalnik.rocica, 'ročica', n('mesalnik', () => g.zazeniMesalnik()));
     this.z.pecice.forEach((p, i) => { if (i < g.stPecic()) nap(`pecica${i + 1}`, p.rocaj, 'ročaj', n('pecica', () => g.preklopiPecico((i + 1) as 1)), 0.09); });
     nap('cvrtnik', this.z.cvrtnik.rocaj, 'ročaj', n('cvrtnik', () => g.preklopiCvrtnik())); nap('vafelj', this.z.vafelj.rocaj, 'ročaj', n('vafelj', () => g.preklopiVafelj()));
-    nap('blagajna', this.z.blagajna.gumb, 'blagajna', () => this.blagajna(), 0.07);
-    this.z.stojalo.plosca.getWorldPosition(_v); _v.y -= 0.02; for (const a of [-1, 1]) { _w.copy(_v); _w.z += a * 0.15; dodaj(`stojalo${a}`, _w, 0.05, null, 'stojalo', { prednost: 0.01, primi: (r) => { this.vrtim = r; this.vrtimKot = this.kotOkoliStojala(this.v[r].p); return { ok: true }; } }); }
+    nap('blagajna', this.z.blagajna.gumb, 'blagajna', () => { this.obNapravi?.('blagajna'); return this.blagajna(); }, 0.07);
+    this.z.stojalo.plosca.getWorldPosition(_v); _v.y -= 0.02; for (const a of [-1, 1]) { _w.copy(_v); _w.z += a * 0.15; dodaj(`stojalo${a}`, _w, 0.05, null, 'stojalo', { prednost: 0.01, primi: (r) => { this.obNapravi?.('stojalo'); this.vrtim = r; this.vrtimKot = this.kotOkoliStojala(this.v[r].p); return { ok: true }; } }); }
     const oz = g.tek!.predmeti.find((p) => p.ref === 'sok' && p.mesto.startsWith('pijace.') && korakKosa(p)?.op === 'nalij');
     if (oz) { this.z.ozemalnik.koren.getWorldPosition(_v); _v.y += 0.1; dodaj('ozemalnik', _v, 0.11, this.z.ozemalnik.koren, 'ožemalnik', { sprozi: (r) => { this.natakam[r] = oz.id; return { ok: true }; } }); }
-    if (g.imaRobota()) { this.z.robot.koren.getWorldPosition(_v); _v.y += 0.6; dodaj('robot', _v, 0.2, null, 'Drobtinček', { sprozi: (r) => this.povej(r, g.robotOdnesi()), prednost: 0.03 }); }
+    if (g.imaRobota()) { this.z.robot.koren.getWorldPosition(_v); _v.y += 0.6; dodaj('robot', _v, 0.2, this.z.robot.koren, 'Drobtinček', { sprozi: (r) => { this.obNapravi?.('robot'); return this.povej(r, g.robotOdnesi()); }, prednost: 0.03 }); }
   }
 
   /** Najbližja tarča v dosegu; dovoli tudi rahlo zgrešen gib. */
@@ -106,6 +106,12 @@ export class Interakcija {
     let n: Tarca | null = null, naj = Infinity;
     for (const t of this.tarce) { if (!t[kaj]) continue; _w.set(0, -0.01, -0.045).applyQuaternion(r.q).add(r.p); const d = Math.min(t.p.distanceTo(_w), t.p.distanceTo(r.konica) + 0.015) - t.r + t.prednost; if (d < dodatek && d < naj) { naj = d; n = t; } }
     return n;
+  }
+
+  /** Drobtinčka pokličeš tudi od daleč: pokaži nanj z žarkom. */
+  private zZarkom(r: StanjeRoke): Tarca | null {
+    const t = this.tarce.find((x) => x.kljuc === 'robot'); if (!t) return null; _w.copy(t.p).sub(r.zarekP); const d = _w.dot(r.zarekS); if (d < 0.2 || d > 5) return null;
+    return _w.addScaledVector(r.zarekS, -d).length() < 0.32 ? t : null;
   }
 
   /* ---------- glavni korak ---------- */
@@ -129,12 +135,12 @@ export class Interakcija {
   }
 
   private prazna(r: StanjeRoke, dt: number): void {
-    const s = r.stran, c = this.najblizja(r, 'primi') ?? this.najblizja(r, 'sprozi'); this.cilj[s] = c; this.obrobe[s].nastavi(c?.koren ?? null); this.obroci[s].visible = false;
+    const s = r.stran, c = this.najblizja(r, 'primi') ?? this.najblizja(r, 'sprozi') ?? this.zZarkom(r); this.cilj[s] = c; this.obrobe[s].nastavi(c?.koren ?? null); this.obroci[s].visible = false;
     if (r.prijemPritisk) {
       const x = this.najblizja(r, 'primi', 0.095);
       if (x) { const i = x.primi!(s); if (i.ok) { this.od.tresljaj(s, 0.35, 30); if (this.g().vRoki(s)) this.od.zvok('prijem', r.p); } else this.zavrni(r, i); this.zberi(); }
     } else if (r.sprozilecPritisk) {
-      const x = this.najblizja(r, 'sprozi', 0.1); if (x) { const i = x.sprozi!(s); if (i.ok) this.od.tresljaj(s, 0.3, 25); else if (x.kljuc !== 'blagajna') this.zavrni(r, i); this.zberi(); }
+      const x = this.najblizja(r, 'sprozi', 0.1) ?? this.zZarkom(r); if (x) { const i = x.sprozi!(s); if (i.ok) this.od.tresljaj(s, 0.3, 25); else if (x.kljuc !== 'blagajna') this.zavrni(r, i); this.zberi(); }
     }
     this.gola(r, dt);
   }
