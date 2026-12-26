@@ -13,6 +13,7 @@ import { Oblacek, type Ikone } from '../view/vmesnik';
 
 interface Vid { lik: Lik; pot: Vector3[]; yaw: number; mesto: number; odhaja: boolean; nosi: Object3D | null; govoriDo: number; dosegel: boolean }
 const _v = new Vector3(), _d = new Vector3();
+const PLADENJ = new Vector3(0, 0.95, -0.5);
 const ZUNAJ = new Vector3(VRATA.x, 0, VRATA.z - 1.6), PRAG = new Vector3(VRATA.x, 0, VRATA.z + 0.45);
 
 /** Gostje: hoja skozi vrata, vrsta brez prekrivanja, mimika, oblačka z naročilom in govorom. */
@@ -80,7 +81,9 @@ export class Gostje {
     if (x.stanje === 'odhaja') v.lik.izraz(x.zadovoljen ? 'vesel' : 'zaskrbljen');
     else if (x.stanje === 'poskusa') v.lik.izraz('jé');
     else if (g.mirno) v.lik.izraz('nasmeh'); else v.lik.izraz(d > 0.45 ? 'nasmeh' : d > 0.22 ? 'razmislja' : 'zaskrbljen');
-    if (!v.odhaja) v.lik.poglej(this.glava()); else v.lik.poglej(null);
+    if (v.odhaja) v.lik.poglej(null);
+    else if (x.mesto === 0 && this.cas % 5 < 1.6 && g.tek!.predmeti.some((p) => p.mesto.startsWith('prodaja.'))) v.lik.poglej(PLADENJ); // vmes pogleda, kaj je na pladnju
+    else v.lik.poglej(this.glava());
   }
   private hodi(v: Vid, dt: number): void {
     const c = v.pot[0], k = v.lik.koren; let yaw = v.yaw;

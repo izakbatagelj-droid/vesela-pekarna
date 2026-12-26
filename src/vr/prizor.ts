@@ -1,4 +1,5 @@
-import { Group, Vector3, type Object3D, type WebGLRenderer, type Scene } from 'three';
+import { Group, Matrix4, Mesh, Vector3, type BufferGeometry, type Material, type Object3D, type WebGLRenderer, type Scene } from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Igra } from '../core/igra';
 import { korakKosa } from '../core/igra';
 import type { IzdelekId, SestavinaId } from '../core/tipi';
@@ -12,6 +13,8 @@ import { Drobtincek } from '../view/liki';
 import { Okvirji, type ImePostaje } from './okvir';
 
 export interface Vir { vrsta: 'sestavina' | 'okras' | 'posoda' | 'embalaza'; id: string; postaja: ImePostaje; na: T3; koren: Object3D }
+/** Plast, ki je kamera ne izrisuje. */
+const PLAST_OBROBE = 31;
 const DOM_ROBOTA = { x: -2.35, z: 0.2, yaw: 0.7 };
 
 /** Statični in polstatični del pekarne: prostor, naprave, viri, robot. Bere stanje igre, ničesar ne spreminja. */
@@ -42,7 +45,23 @@ export class Prizor {
     const dodaj = (vrsta: Vir['vrsta'], id: string, postaja: ImePostaje, na: T3, m: Object3D): void => { m.position.set(...na); o.na(postaja).add(m); this.viri.push({ vrsta, id, postaja, na, koren: m }); };
     for (const v of VIRI) if (v.postaja !== 'testo') dodaj('sestavina', v.sestavina, v.postaja, v.na, H.posodaVira(v.sestavina));
     for (const v of DRUGI_VIRI) dodaj(v.id === 'vrecka' || v.id === 'skatla' ? 'embalaza' : v.postaja === 'okras' ? 'okras' : 'posoda', v.id, v.postaja, v.na, v.id === 'vrecka' || v.id === 'skatla' ? H.zlozenaEmbalaza(v.id) : v.postaja === 'okras' ? H.virOkrasa(v.id as 'jagoda') : H.posoda(v.id as 'skodelica'));
+    this.zlijVire();
     this.robot.koren.position.set(DOM_ROBOTA.x, 0, DOM_ROBOTA.z); this.robot.koren.rotation.y = DOM_ROBOTA.yaw;
+  }
+
+  /**
+   * Stalne posode izrišemo združene po postaji in materialu (~30 mrež manj). Posamezni modeli ostanejo v prizoru
+   * na nevidni plasti, ker jih potrebujeta obroba in prijem.
+   */
+  private zlijVire(): void {
+    const skupine = new Map<string, { stars: Object3D; snov: Material; g: BufferGeometry[]; red: number }>();
+    for (const v of this.viri) {
+      v.koren.updateMatrix(); v.koren.traverse((o) => {
+        const m = o as Mesh; if (!m.isMesh) return; const M = new Matrix4(); for (let x: Object3D | null = m; x && x !== v.koren.parent; x = x.parent) { x.updateMatrix(); M.premultiply(x.matrix); }
+        const snov = m.material as Material, k = `${v.postaja}|${snov.uuid}`; let s = skupine.get(k); if (!s) { s = { stars: v.koren.parent!, snov, g: [], red: m.renderOrder }; skupine.set(k, s); } s.g.push(m.geometry.clone().applyMatrix4(M)); m.layers.set(PLAST_OBROBE);
+      });
+    }
+    for (const s of skupine.values()) { const g = mergeGeometries(s.g, false); if (!g) throw new Error('Posod ni mogoče združiti.'); const m = new Mesh(g, s.snov); m.name = 'viri'; m.renderOrder = s.red; m.receiveShadow = m.castShadow = !s.snov.transparent; s.stars.add(m); for (const x of s.g) x.dispose(); }
   }
 
   visina(h: number): void { this.okolje.nastaviVisino(h); this.okvirji.visina(h); this.sence = 0.05; }

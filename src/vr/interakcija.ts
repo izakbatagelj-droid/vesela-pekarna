@@ -25,7 +25,7 @@ class Obroba {
   constructor() { this.koren.matrixAutoUpdate = false; for (let i = 0; i < 4; i++) { const m = new Mesh(undefined, snov()); m.visible = false; m.matrixAutoUpdate = false; m.frustumCulled = false; m.renderOrder = 4; this.mreze.push(m); this.koren.add(m); } }
   nastavi(o: Object3D | null): void {
     this.zadnji = o; let i = 0;
-    if (o) { o.updateWorldMatrix(true, true); o.traverseVisible((c) => { const m = c as Mesh; if (i < 4 && m.isMesh && !(m as unknown as { isInstancedMesh?: boolean }).isInstancedMesh && m.geometry.getAttribute('normal') && !m.name.endsWith(':sij')) { const x = this.mreze[i++]!; x.geometry = m.geometry; x.matrix.copy(m.matrixWorld); x.matrixWorldNeedsUpdate = true; x.visible = true; } }); }
+    if (o) { o.updateWorldMatrix(true, true); o.traverseVisible((c) => { const m = c as Mesh; if (i < 4 && m.isMesh && !(m as unknown as { isInstancedMesh?: boolean }).isInstancedMesh && m.geometry.getAttribute('normal') && !m.name.endsWith(':sij') && !(m.material as MeshBasicMaterial).transparent) { const x = this.mreze[i++]!; x.geometry = m.geometry; x.matrix.copy(m.matrixWorld); x.matrixWorldNeedsUpdate = true; x.visible = true; } }); }
     for (; i < 4; i++) this.mreze[i]!.visible = false;
   }
   get cilj(): Object3D | null { return this.zadnji; }
@@ -97,13 +97,15 @@ export class Interakcija {
     nap('blagajna', this.z.blagajna.gumb, 'blagajna', () => { this.obNapravi?.('blagajna'); return this.blagajna(); }, 0.07);
     this.z.stojalo.plosca.getWorldPosition(_v); _v.y -= 0.02; for (const a of [-1, 1]) { _w.copy(_v); _w.z += a * 0.15; dodaj(`stojalo${a}`, _w, 0.05, null, 'stojalo', { prednost: 0.01, primi: (r) => { this.obNapravi?.('stojalo'); this.vrtim = r; this.vrtimKot = this.kotOkoliStojala(this.v[r].p); return { ok: true }; } }); }
     const oz = g.tek!.predmeti.find((p) => p.ref === 'sok' && p.mesto.startsWith('pijace.') && korakKosa(p)?.op === 'nalij');
-    if (oz) { this.z.ozemalnik.koren.getWorldPosition(_v); _v.y += 0.1; dodaj('ozemalnik', _v, 0.11, this.z.ozemalnik.koren, 'ožemalnik', { sprozi: (r) => { this.natakam[r] = oz.id; return { ok: true }; } }); }
+    if (oz) { this.z.ozemalnik.koren.getWorldPosition(_v); _v.y += 0.1; dodaj('ozemalnik', _v, 0.11, this.z.ozemalnik.koren, 'ožemalnik', { sprozi: (r) => { this.obNapravi?.('ozemalnik'); this.natakam[r] = oz.id; return { ok: true }; } }); }
     if (g.imaRobota()) { this.z.robot.koren.getWorldPosition(_v); _v.y += 0.6; dodaj('robot', _v, 0.2, this.z.robot.koren, 'Drobtinček', { sprozi: (r) => { this.obNapravi?.('robot'); return this.povej(r, g.robotOdnesi()); }, prednost: 0.03 }); }
   }
 
   /** Najbližja tarča v dosegu; dovoli tudi rahlo zgrešen gib. */
   private najblizja(r: StanjeRoke, kaj: 'primi' | 'sprozi', dodatek = 0.075): Tarca | null {
     let n: Tarca | null = null, naj = Infinity;
+    // skozi pult ni mogoče prijeti: dlan globoko pod ploščo nima dosega
+    if (r.p.y < this.z.okvirji.pulti.position.y - 0.22 && PLOSCE.some((x) => r.p.x > x.x0 && r.p.x < x.x1 && r.p.z > x.z0 && r.p.z < x.z1)) return null;
     for (const t of this.tarce) { if (!t[kaj]) continue; _w.set(0, -0.01, -0.045).applyQuaternion(r.q).add(r.p); const d = Math.min(t.p.distanceTo(_w), t.p.distanceTo(r.konica) + 0.015) - t.r + t.prednost; if (d < dodatek && d < naj) { naj = d; n = t; } }
     return n;
   }
@@ -202,7 +204,7 @@ export class Interakcija {
       // nazaj v posodo ali na tla
       if (this.nadPultom(poz)) g.varnoOdlozi(s); else g.spusti(s, [poz.x, 0, poz.z]); return;
     }
-    if (m) { const i = g.poloti(s, m.id); if (i.ok) { this.od.zvok('odlozi', poz); this.od.tresljaj(s, 0.2, 20); return; } this.zavrni(r, i); }
+    if (m) { const i = g.poloti(s, m.id); if (i.ok) { if (m.id.startsWith('ponev.')) this.obNapravi?.('ponev'); this.od.zvok('odlozi', poz); this.od.tresljaj(s, 0.2, 20); return; } this.zavrni(r, i); }
     // nad pultom ga nežno odloži na najbližje primerno mesto iste postaje
     if (this.nadPultom(poz)) { const b = this.vPblizini(p, poz); if (b) { const i = g.poloti(s, b); if (i.ok) { this.od.zvok('odlozi', poz); return; } } this.razlogMesta(r, p, poz); }
     g.spusti(s, [Math.max(-3.8, Math.min(3.8, poz.x)), 0, Math.max(-3.4, Math.min(2.2, poz.z))]);

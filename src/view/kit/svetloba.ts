@@ -1,6 +1,6 @@
 import {
   ACESFilmicToneMapping, AgXToneMapping, BackSide, Color, DirectionalLight, HemisphereLight, Mesh, MeshBasicMaterial, NeutralToneMapping,
-  PCFShadowMap, PMREMGenerator, Scene, SphereGeometry, BoxGeometry, WebGLRenderer, type Texture,
+  PCFShadowMap, PMREMGenerator, Scene, SphereGeometry, BoxGeometry, WebGLRenderer, type WebGLRenderTarget,
 } from 'three';
 
 export interface PodobaSvetlobe {
@@ -26,7 +26,7 @@ export function nastaviIzris(r: WebGLRenderer): void {
 }
 void ACESFilmicToneMapping; void AgXToneMapping;
 
-function okolje(r: WebGLRenderer, p: PodobaSvetlobe): Texture {
+function okolje(r: WebGLRenderer, p: PodobaSvetlobe): WebGLRenderTarget {
   const s = new Scene();
   const g = new SphereGeometry(10, 24, 16);
   const m = new MeshBasicMaterial({ side: BackSide, vertexColors: true });
@@ -45,14 +45,14 @@ function okolje(r: WebGLRenderer, p: PodobaSvetlobe): Texture {
   luc.position.set(0, 8, 2); s.add(luc);
   const pm = new PMREMGenerator(r); const cilj = pm.fromScene(s, 0.03); pm.dispose();
   s.traverse((o) => { if (o instanceof Mesh) { o.geometry.dispose(); (o.material as MeshBasicMaterial).dispose(); } });
-  return cilj.texture;
+  return cilj;
 }
 
 /** Osvetlitev prizora. En usmerjen vir s statično karto senc, polkrogla in odsevi iz kode. */
 export class Osvetlitev {
   readonly sonce = new DirectionalLight();
   readonly nebo = new HemisphereLight();
-  private zadnja?: Texture;
+  private zadnja?: WebGLRenderTarget;
   constructor(private r: WebGLRenderer, private s: Scene, obseg = 4.6) {
     const c = this.sonce.shadow;
     c.mapSize.set(2048, 2048); c.bias = -0.0004; c.normalBias = 0.006; c.radius = 5;
@@ -65,7 +65,7 @@ export class Osvetlitev {
     this.sonce.position.set(p.smer[0] + sredisce[0], p.smer[1] + sredisce[1], p.smer[2] + sredisce[2]).multiplyScalar(1.4);
     this.sonce.target.position.set(...sredisce); this.sonce.target.updateMatrixWorld();
     this.nebo.color.set(p.nebo); this.nebo.groundColor.set(p.tla); this.nebo.intensity = p.mocNeba;
-    const t = okolje(this.r, p); this.s.environment = t; this.s.environmentIntensity = p.mocOdseva;
+    const t = okolje(this.r, p); this.s.environment = t.texture; this.s.environmentIntensity = p.mocOdseva;
     this.zadnja?.dispose(); this.zadnja = t;
     this.r.toneMappingExposure = p.osvetlitev;
     this.osveziSence();

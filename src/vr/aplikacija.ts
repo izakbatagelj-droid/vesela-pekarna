@@ -121,7 +121,8 @@ export class Aplikacija {
     return new Promise((konec) => {
       const izvirna = xr.requestSession; let napaka: unknown = null;
       // SDK zavrnitev samo zapiše v konzolo; ovoj jo posreduje strani, da lahko igralcu razloži težavo.
-      const ovoj = (m: XRSessionMode, o?: XRSessionInit): Promise<XRSession> => { const p = izvirna.call(xr, m, o); p.then((s) => { s.addEventListener('end', () => this.konecSeje()); konec(null); }, (e: unknown) => { napaka = e; konec(kodaNapake(e)); }); return p; };
+      const ovoj = (m: XRSessionMode, o?: XRSessionInit): Promise<XRSession> => { const p = izvirna.call(xr, m, o); p.then((s) => { s.addEventListener('end', () => this.konecSeje()); void s.updateTargetFrameRate?.(72)?.catch(() => undefined); // igra cilja na 72 Hz
+        konec(null); }, (e: unknown) => { napaka = e; konec(kodaNapake(e)); }); return p; };
       try { Object.defineProperty(xr, 'requestSession', { value: ovoj, configurable: true, writable: true }); this.world.launchXR(); } catch (e) { napaka = e; konec(kodaNapake(e)); } finally { delete (xr as unknown as Record<string, unknown>).requestSession; if (xr.requestSession !== izvirna) Object.defineProperty(xr, 'requestSession', { value: izvirna, configurable: true, writable: true }); }
       void napaka;
     });
@@ -167,7 +168,7 @@ export class Aplikacija {
     this.zaslon = z; this.g.premor = true; this.inter.skrij(); if (!['pomoc', 'knjiga', 'premor'].includes(z)) for (const r of ['leva', 'desna'] as const) if (this.g.tek) this.g.varnoOdlozi(r);
     const p = z === 'knjiga' ? this.knjiga : this.plosca(VRSTA_P[z] ?? 'zaslon');
     if (!isti) { if (z === 'knjiga') this.zasidraj(p.koren, 0.68, -0.16); else if (lega && lega !== this.knjiga) { p.koren.position.copy(lega.koren.position); p.koren.rotation.copy(lega.koren.rotation); } else this.zasidraj(p.koren, z === 'pomoc' ? 0.8 : 0.98); p.koren.visible = true; }
-    this.odprta = p; this.kazalci.prijavi(p, (id) => this.klik(id), true); this.narisi(); if (z === 'knjiga') this.zvok.ucinek('stran'); this.glasba();
+    this.odprta = p; if (this.mini) this.mini.koren.visible = false; this.kazalci.prijavi(p, (id) => this.klik(id), true); this.narisi(); if (z === 'knjiga') this.zvok.ucinek('stran'); this.glasba();
   }
   zapri(): void {
     if (this.odprta) { this.kazalci.odjavi(this.odprta); this.odprta.koren.visible = false; } this.odprta = null; this.zaslon = null; this.sklad = []; this.vprasanje = null; this.potrdiZakljucek = false; this.g.premor = false; this.glasba();
@@ -310,7 +311,7 @@ export class Aplikacija {
   }
   /** Tabla in povečan krmilnik stojita nad postajo, kjer se vadi, in ne zakrivata pulta. */
   private postaviVadnico(): void {
-    const c = CILJI[this.teleport.mesto]!, s = Math.sin(c.yaw), k = Math.cos(c.yaw), y = Math.max(this.glava.y - 0.02, this.g.profil.nastavitve.visinaPulta + 0.52), poz = (o: Object3D, bok: number, r: number, dy = 0): void => { o.position.set(c.x - s * r + k * bok, y + dy, c.z - k * r - s * bok); o.rotation.set(0, c.yaw, 0); };
+    const c = CILJI[this.teleport.mesto]!, s = Math.sin(c.yaw), k = Math.cos(c.yaw), y = Math.max(this.glava.y - 0.02, this.g.profil.nastavitve.visinaPulta + (c.postaja === 'pecica' ? 0.84 : 0.52)), poz = (o: Object3D, bok: number, r: number, dy = 0): void => { o.position.set(c.x - s * r + k * bok, y + dy, c.z - k * r - s * bok); o.rotation.set(0, c.yaw, 0); };
     poz(this.tVadnica.koren, 0.2, 0.68); for (const r of ['leva', 'desna'] as const) poz(this.krmilnika[r].koren, -0.36, 0.62, -0.04);
   }
   private vadniKorak(ok: boolean): void { if (!ok) return; this.zvok.ucinek('uspeh', { moc: 0.6 }); if (!this.vadnica.aktivna) this.zakljuciVadnico(false); else this.narisiVadnico(true); }
@@ -391,7 +392,7 @@ export class Aplikacija {
       const r = RECEPTI[pr], np = g.napredekRecepta(pr), kor = r.koraki[np.korak], vs = g.skleda.vsebina ?? [], sest = !np.mesano && r.mesanica ? Object.entries(r.mesanica.sestavine).map(([id, n]) => ({ id, ime: `${n}× ${IMENA_SESTAVIN[id as 'moka']}`, kolicina: n!, dodano: vs.filter((x) => x === id).length >= n! })) : [], od = r.mesanica ? 1 : 0;
       const m: U.ModelKartice = { id: pr, ime: vel(IZDELKI[pr].imenovalnik[0]), korak: np.mesano ? np.korak + 1 + od : 1, korakov: r.koraki.length + od, trenutni: np.mesano ? { opis: kor?.opis ?? 'Končano!', ikona: kor ? U.ikonaKoraka(kor) : pr } : { opis: 'Zmešaj sestavine.', ikona: 'mesalnik' }, ...(r.koraki[np.korak + 1] ? { naslednji: r.koraki[np.korak + 1]!.opis } : {}), ...(sest.length ? { sestavine: sest } : {}) };
       this.risiCe('kartica', JSON.stringify(m), () => this.kartica.nastavi(m, this.ikone));
-      const c = CILJI[this.teleport.mesto]!, s = Math.sin(c.yaw), q = Math.cos(c.yaw), b = 0.5, rr = 0.72, y = g.profil.nastavitve.visinaPulta + 0.42; k.position.set(c.x - s * rr - q * b, y, c.z - q * rr + s * b); k.rotation.set(-0.12, c.yaw + 0.5, 0, 'YXZ');
+      const c = CILJI[this.teleport.mesto]!, s = Math.sin(c.yaw), q = Math.cos(c.yaw), b = 0.44, rr = 0.56, y = g.profil.nastavitve.visinaPulta + 0.4; k.position.set(c.x - s * rr - q * b, y, c.z - q * rr + s * b); k.rotation.set(-0.12, c.yaw + 0.5, 0, 'YXZ');
     }
   }
 

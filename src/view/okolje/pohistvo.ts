@@ -304,7 +304,7 @@ export function izvesek(v: number): Group {
   if (v === 3) { k.strokeStyle = '#e0ac48'; k.lineWidth = 6; for (let i = 0; i < 9; i++) for (const q of [0, W]) { k.beginPath(); k.moveTo(q, 80); const a = 0.2 + i * 0.14; k.lineTo(q + (q ? -1 : 1) * Math.cos(a) * 90, 80 + Math.sin(a) * 90); k.stroke(); } }
   const barva = v === 3 ? '#ffe3a0' : '#07383a', pis = (t: string, x: number, y: number, m: number): void => { k.font = `400 ${m}px "${NASLOVNA}", "${BESEDILNA}"`; k.textAlign = 'center'; k.textBaseline = 'middle'; if (v === 0) { k.fillStyle = 'rgba(255,240,205,.7)'; k.fillText(t, x + 2, y + 5); } k.fillStyle = barva; k.fillText(t, x, y); };
   if (v === 2) { pis('Vesela', W / 2, 214, 134); pis('pekarna', W / 2, 324, 134); }
-  else { narisiZnak(k, 262, H / 2 + (v === 3 ? 14 : 4), 112); pis('Vesela', 640, H / 2 - 58 + (v === 3 ? 12 : 4), 136); pis('pekarna', 640, H / 2 + 60 + (v === 3 ? 8 : 0), 136); }
+  else { narisiZnak(k, 228, H / 2 + (v === 3 ? 14 : 4), 104); pis('Vesela', 656, H / 2 - 58 + (v === 3 ? 12 : 4), 130); pis('pekarna', 656, H / 2 + 60 + (v === 3 ? 8 : 0), 130); }
   const p: number[] = [], uv: number[] = [], nn: number[] = [], ix: number[] = [];
   for (const lice of [1, -1]) {
     const z0 = p.length / 3; p.push(0, -0.36, lice * D * 0.7); nn.push(0, 0, lice); uv.push(0.5, 0.5);

@@ -16,7 +16,7 @@ interface Spomin { x: number; y: number; z: number; ob: boolean; napeto: boolean
 const POT: Partial<Record<Opravilo, number>> = { gneti: 0.09, oblikuj: 0.3, razvaljaj: 0.26, namazi: 0.2, zvij: 0.16, polz: 0.42, vrv: 0.4, prekrizaj: 0.2, raztegni: 0.18, prepogni: 0.13, pokrij: 0.1, zavij: 0.22, posuj: 0.28, mesaj: 0.3 };
 const REZI = new Set<Opravilo>(['zarezi', 'razdeli', 'izrezi', 'narezi']);
 /** Navpični doseg nad kosom. */
-const NAD: Partial<Record<Opravilo, number>> = { posuj: 0.3, nalij: 0.3, razvaljaj: 0.12, mesaj: 0.16, napolni: 0.1 };
+const NAD: Partial<Record<Opravilo, number>> = { posuj: 0.3, nalij: 0.3, razvaljaj: 0.12, mesaj: 0.16, napolni: 0.1, obrni: 0.22 };
 
 /** Pretvori gibanje v enote dela. Vsaka roka ima svoj primerek, zato lahko obe hkrati delata različne stvari. */
 export class Kretnja {
@@ -35,7 +35,7 @@ export class Kretnja {
     if (pot > 0.25) return 0; // preskok sledenja ali teleport
 
     if (REZI.has(op)) {
-      if (nad > 0.055) s.napeto = true;
+      if (nad > 0.035) s.napeto = true;
       if (s.napeto && vod < doseg && nad < 0.03 && dy <= 0) { s.napeto = false; return 1; }
       if (blizu && v.sprozilec && s.napeto) { s.napeto = false; return 1; }
       return 0;

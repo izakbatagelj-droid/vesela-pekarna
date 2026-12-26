@@ -45,6 +45,8 @@ export const NAMIGI: Record<string, { naslov: string; besedilo: string }> = {
   pecica: { naslov: 'Pečica', besedilo: 'Vstavi pekač in zapri vrata. Vzemi ga, ko se prižge »Pečeno«.' },
   cvrtnik: { naslov: 'Cvrtnik', besedilo: 'Vstavi do štiri krofe in zapri pokrov.' },
   vafelj: { naslov: 'Pekač za vaflje', besedilo: 'Vlij maso, zapri pekač in ga pravočasno odpri.' },
+  ponev: { naslov: 'Ponev', besedilo: 'Počakaj na »Pečeno«. Lopatko podstavi pod palačinko in jo hitro dvigni.' },
+  ozemalnik: { naslov: 'Ožemalnik', besedilo: 'Drži sprožilec, da se kozarec polni. Spusti ga pri oznaki.' },
   blagajna: { naslov: 'Blagajna', besedilo: 'Ko je naročilo na pladnju, pritisni rumeni gumb.' },
   robot: { naslov: 'Drobtinček', besedilo: 'S sprožilcem ga prosi, naj pekač odnese v vitrino.' },
   stojalo: { naslov: 'Vrtljivo stojalo', besedilo: 'Primi rob in ga zavrti. Kremo nanašaš s sprožilcem.' },
