@@ -1,0 +1,12 @@
+{
+  "$schema": "./node_modules/@iwsdk/core/dist/schemas/iwsdk-project.v1.schema.json",
+  "version": "iwsdk.project.v1",
+  "scene": "./public/scenes/pekarna.iwsdk.scene.json",
+  "assets": { "module": "./src/iwsdk/assets" },
+  "components": { "module": "./src/iwsdk/components" },
+  "world": {
+    "xr": { "mode": "vr", "offer": "none" },
+    "features": { "locomotion": false, "grabbing": false, "physics": false, "spatialUI": false }
+  },
+  "dev": { "emulator": { "device": "metaQuest3" } }
+}
