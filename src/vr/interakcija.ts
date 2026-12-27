@@ -232,8 +232,8 @@ export class Interakcija {
   }
 
   private kazeNaGosta(r: StanjeRoke): boolean {
-    const p = this.gost(_w); if (!p) return false; _k.copy(p).sub(r.p); const d = _k.length();
-    return d < 3 && _k.normalize().dot(_l.set(0, 0, -1).applyQuaternion(r.q)) > 0.93;
+    const p = this.gost(_w); if (!p) return false; _k.copy(p).sub(r.zarekP); const d = _k.length();
+    return d < 3 && _k.normalize().dot(r.zarekS) > 0.93;
   }
 
   private polna(r: StanjeRoke, p: Predmet, dt: number): void {

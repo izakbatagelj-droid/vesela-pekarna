@@ -12,7 +12,7 @@ type V3 = [number, number, number];
 const NAJVEC_GLASOV = 14, NAJVEC_ISTIH = 3, NAJVEC_GOVOROV = 3, NAJVEC_ZANK = 10;
 /** Naprej razporejeno; dovolj za zatikanje slike, dovolj malo za odziven premor. */
 const POGLED = .3, KORAK_MS = 60;
-const GLASBA_MOC = .44, GOVOR_MOC = .3, POSNETEK_MOC = 1.5, VRH = .68;
+const GLASBA_MOC = .44, GOVOR_MOC = .3, POSNETEK_MOC = 1.2, VRH = .68;
 
 interface Glas { vrsta: string; prednost: number; konec: number; platno: Platno; vozlisca: AudioNode[]; g: GainNode; vmesnik: boolean }
 interface Vrsta { z: Zanka; na?: V3; viri?: AudioScheduledSourceNode[]; g?: GainNode; p?: PannerNode }

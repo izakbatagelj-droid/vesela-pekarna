@@ -14,7 +14,8 @@ Slika je posnetek dejanske igre v emulatorju IWER. Konceptne reference so v mapi
 - **Pet posebnih dogodkov**: Maričin spomin, Oskarjeva ocena, Pikina torta, šolska skupina, trije krogi za Brina.
 - **Štirje načini** (Zgodba, Neskončni dan, Brez časa, Prosto pečenje) in **tri težavnosti**.
 - **Trgovina, okraski, 30 dosežkov, pet mini iger**, robot Drobtinček in tri ločena mesta za shranjevanje.
-- Vsi modeli, zvoki in glasba nastanejo v kodi. Brez računov, oglasov, sledilnikov in zahtevkov na tuje strežnike.
+- Gostje govorijo slovensko: naročijo na glas, se zahvalijo in med čakanjem povejo zgodbico. Usta sledijo glasu. S prazno roko pokaži na gosta pri pultu in pritisni sprožilec, da ga ogovoriš.
+- Vsi modeli, zvočni učinki in glasba nastanejo v kodi, posneti so le glasovi gostov. Brez računov, oglasov, sledilnikov in zahtevkov na tuje strežnike.
 
 ## Krmiljenje
 
@@ -65,7 +66,7 @@ Ukaz zgradi igro in izpiše naslov, na primer `https://192.168.1.20:8443/vesela-
 | `npm test` | Pravila, podatke, slovnico, shranjevanje, zvok, mini igre in simulacijo 30 dni |
 | `npm run build` | Produkcijsko gradnjo v `dist/` |
 | `npm run simulacija` | Izpiše rezultate po dnevih za vse tri težavnosti (`-- tezka` za eno) |
-| `npm run e2e` | Po gradnji odigra scenarije v aktivni seji WebXR z emulatorjem IWER, tudi cel 1. in 6. dan (približno eno uro; `-- marica` za enega) |
+| `npm run e2e` | Po gradnji odigra scenarije v aktivni seji WebXR z emulatorjem IWER, tudi cel 1. in 6. dan (dobro uro; `-- marica` za enega) |
 
 Zadnji rezultati so v [STANJE.md](STANJE.md), odločitve v [ODLOCITVE.md](ODLOCITVE.md), načrt z dokazi v [NACRT.md](NACRT.md).
 
@@ -73,6 +74,7 @@ Zadnji rezultati so v [STANJE.md](STANJE.md), odločitve v [ODLOCITVE.md](ODLOCI
 
 | Datoteka | Vsebina |
 |---|---|
+| `src/data/pogovori.ts` | Zgodbice gostov. Posnetki so v `public/glas`, seznam in razrez v `scripts/glasovi`; neposnet stavek se izpiše, gost pa ga le zamrmra |
 | `src/data/besedila.ts` | Vsi stavki, napisi in namigi zunaj drugih podatkovnih datotek |
 | `src/data/izdelki.ts`, `recepti.ts` | Oblike besed, cene, dnevi odklepa, sestavine in koraki |
 | `src/data/stranke.ts` | Značaj, potrpljenje in stavki gostov |
@@ -119,4 +121,4 @@ Zahtevek za združitev sproži samo preverjanje, objave ne.
 
 ## Licence
 
-Pisavi Baloo 2 in Caprasimo sta pod licenco SIL OFL 1.1 ([besedili](public/licence/)). Igra uporablja Meta Immersive Web SDK in three.js.
+Pisavi Baloo 2 in Caprasimo sta pod licenco SIL OFL 1.1 ([besedili](public/licence/)). Igra uporablja Meta Immersive Web SDK in three.js. Glasovi gostov so ustvarjeni z umetno inteligenco [ElevenLabs](https://elevenlabs.io) na brezplačnem računu: pred objavo ali kakršno koli komercialno rabo preveri njihove pogoje (navedba vira, nekomercialna raba).
