@@ -38,8 +38,10 @@ const ZAPORA_NAPRAVE = 0.3;
 /** Vodoravni doseg koša od središča odprtine. */
 export const DOSEG_KOSA = 0.15;
 /** Predmet v drugi roki ima prednost pred tem, kar leži spodaj, a samo tik ob njem: sicer bi dlan nad sosednjim kosom (12 cm) vzela kos iz druge roke. */
-const PREDNOST_PREDAJE = -0.06, DOSEG_PREDAJE = 0.075;
-export const ocenaTarce = (razdalja: number, r: number, vDrugiRoki: boolean, prednost = 0): number => razdalja - r + (vDrugiRoki ? (razdalja < DOSEG_PREDAJE ? PREDNOST_PREDAJE : 0) : prednost);
+const PREDNOST_PREDAJE = -0.06, POLNA_PREDAJA = 0.03, DOSEG_PREDAJE = 0.075;
+/** Prednost predaje: polna, ko je dlan na predmetu, nato pojema do nič, da sosednji kos pod dlanjo zmaga. */
+const predaja = (d: number): number => PREDNOST_PREDAJE * Math.min(1, Math.max(0, (DOSEG_PREDAJE - d) / (DOSEG_PREDAJE - POLNA_PREDAJA)));
+export const ocenaTarce = (razdalja: number, r: number, vDrugiRoki: boolean, prednost = 0): number => razdalja - r + (vDrugiRoki ? predaja(razdalja) : prednost);
 
 /** Rumena obroba: razširjena lupina iste geometrije, ena na roko. */
 class Obroba {
