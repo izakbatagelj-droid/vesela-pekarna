@@ -7,11 +7,20 @@ import { RECEPTI } from '../data/recepti';
 import * as H from '../view/hrana';
 import { pekac as modelPekaca } from '../view/naprave';
 import { snovSence } from '../view/kit/snovi';
+import { Obmocje } from './mirujoci';
 import type { Okvirji } from './okvir';
 
 const MESTO = new Map(MESTA.map((m) => [m.id, m]));
-interface Vid { id: number; koren: Group; model: Object3D; kljuc: string; mesto: string; od: Vector3; odQ: Quaternion; v: Vector3; vQ: Quaternion; vS: number; t: number; trajanje: number; lok: number; padec: number; sx: number; sz: number; vis: number }
+interface Vid { id: number; koren: Group; model: Object3D; kljuc: string; mesto: string; od: Vector3; odQ: Quaternion; v: Vector3; vQ: Quaternion; vS: number; t: number; trajanje: number; lok: number; padec: number; sx: number; sz: number; vis: number;
+  /** Osnovni podatki ključa modela: niz ključa sestavimo šele, ko se kateri spremeni. */
+  a: unknown; b: unknown; c: unknown; d: unknown; e: unknown;
+  /** Postaja, na kateri stoji (neposredno ali prek pekača); null v roki, na tleh in pri robotu. */
+  okvir: Object3D | null; obmocje: string; vsebnik: number; vPaketu: boolean; premik: number; premikV: number;
+  /** Kje miruje v tej sličici in kje je združen. */
+  miruje: Obmocje | null; zlit: Obmocje | null; imaSenco: boolean; sencaV: number }
 const _p = new Vector3(), _q = new Quaternion(), _s = new Vector3(), _m = new Matrix4(), Y = new Vector3(0, 1, 0), X = new Vector3(1, 0, 0);
+const _q2 = new Quaternion(), _inv = new Matrix4(), _okrog = new Vector3();
+const BREZ_SENCE = /^(roka|vitrina|pekac:|paket:|orodje|robot|cvrtnik|ponev|vafelj|stojalo|pekac\.pecica)/;
 const gladko = (t: number): number => t * t * (3 - 2 * t);
 
 export interface Sidra {
@@ -28,7 +37,20 @@ export class Predmeti {
   }
 
   /** Po menjavi dneva ali nalaganju: počisti in ustvari na novo. */
-  ponastavi(): void { for (const v of this.vidi.values()) v.koren.removeFromParent(); this.vidi.clear(); }
+  ponastavi(): void { for (const v of this.vidi.values()) v.koren.removeFromParent(); this.vidi.clear(); for (const o of this.obmocja.values()) o.dispose(); this.obmocja.clear(); this.sencePodpis = -1; }
+  private obmocja = new Map<string, Obmocje>(); private seznam: Vid[] = [];
+  /** Čas zadnjega združevanja v ms (za meritve). */
+  casZlitja = 0; najdaljseZlitje = 0; casModela = 0;
+
+  /** Ali se je spremenilo kaj, od česar je odvisen ključ modela? Brez sestavljanja nizov na sličico. */
+  private spremenjen(v: Vid, p: Predmet): boolean {
+    let a: unknown = 0, b: unknown = 0, c: unknown = 0, d: unknown = 0, e: unknown = 0;
+    if (p.v === 'kos') { a = p.korak ?? 0; b = p.napredek ?? 0; c = Math.round(this.g().pecenost(p) * 10); const o = p.okrasi; d = (o ? o.length * 2 : 0) + (p.limona ? 1 : 0); e = o?.[o.length - 1]; }
+    else if (p.v === 'skleda') { const m = this.g().tek!.mesalnik; a = p.vsebina!.length; b = p.zmes ? p.zmes.porcij : -1; c = p.zmes?.izdelek; d = m.deluje ? Math.round((1 - m.preostalo / m.skupaj) * 8) : 0; e = a ? p.vsebina![p.vsebina!.length - 1] : 0; }
+    else { a = p.odprt; b = p.barva; }
+    if (v.a === a && v.b === b && v.c === c && v.d === d && v.e === e) return false;
+    v.a = a; v.b = b; v.c = c; v.d = d; v.e = e; return true;
+  }
 
   private kljuc(p: Predmet): string {
     const g = this.g();
@@ -99,27 +121,49 @@ export class Predmeti {
   }
 
   posodobi(dt: number): void {
-    const g = this.g(), t = g.tek; if (!t) { if (this.vidi.size) this.ponastavi(); this.sence.count = 0; return; }
+    const g = this.g(), t = g.tek; if (!t) { if (this.vidi.size) this.ponastavi(); this.sence.count = 0; this.sence.visible = false; return; }
     // vsebniki prej, da imajo njihovi kosi že starša
     for (const p of t.predmeti) if (p.v === 'pekac' || p.v === 'paket') this.uskladi(p, dt);
     for (const p of t.predmeti) if (p.v !== 'pekac' && p.v !== 'paket') this.uskladi(p, dt);
-    if (this.vidi.size > t.predmeti.length) for (const [id, v] of this.vidi) if (!g.predmet(id)) { v.koren.removeFromParent(); this.vidi.delete(id); }
+    if (this.vidi.size > t.predmeti.length) for (const [id, v] of this.vidi) if (!g.predmet(id)) { v.zlit?.izloci(v); v.koren.removeFromParent(); this.vidi.delete(id); }
+    this.zdruzi(dt);
     this.osveziSence();
   }
 
+  /** Mirujoče predmete vsake postaje izriše združene; naenkrat prezida največ eno postajo. */
+  private zdruzi(dt: number): void {
+    for (const o of this.obmocja.values()) o.stevilo = o.cakajo = 0;
+    for (const pr of [true, false]) for (const v of this.vidi.values()) {
+      if ((v.vsebnik === 0) !== pr) continue; const st = pr ? undefined : this.vidi.get(v.vsebnik); let m: Obmocje | null = null;
+      if (v.t >= 1 && v.koren.visible) { if (st) m = st.miruje; else if (v.okvir) { m = this.obmocja.get(v.obmocje) ?? null; if (!m) { m = new Obmocje(v.okvir); this.obmocja.set(v.obmocje, m); } } }
+      const pv = st ? st.premik : 0;
+      if (v.zlit && (v.zlit !== m || v.premikV !== pv)) v.zlit.izloci(v);
+      if (m !== v.miruje) { m?.sprememba(); v.miruje = m; } v.premikV = pv;
+      if (m) { m.stevilo++; if (v.zlit !== m) m.cakajo++; }
+    }
+    let prost = true;
+    for (const o of this.obmocja.values()) if (o.cakajo && o.stevilo > 1) {
+      o.odlog -= dt; if (o.odlog > 0 || !prost) continue; prost = false;
+      const z = performance.now(); this.seznam.length = 0; for (const v of this.vidi.values()) if (v.miruje === o) this.seznam.push(v);
+      o.zlij(this.seznam); this.seznam.length = 0; this.casZlitja = performance.now() - z; this.najdaljseZlitje = Math.max(this.najdaljseZlitje, this.casZlitja);
+    }
+  }
+
   private uskladi(p: Predmet, dt: number): void {
-    let v = this.vidi.get(p.id); const k = this.kljuc(p);
+    let v = this.vidi.get(p.id);
     if (!v) {
+      const k = this.kljuc(p);
       const koren = new Group(); koren.name = `predmet:${p.v}:${p.ref}:${p.id}`; const model = this.model(p); koren.add(model);
-      v = { id: p.id, koren, model, kljuc: k, mesto: '', od: new Vector3(), odQ: new Quaternion(), v: new Vector3(), vQ: new Quaternion(), vS: 1, t: 1, trajanje: 0.001, lok: 0, padec: 0, sx: 0.1, sz: 0.1, vis: 0.03 }; tloris(v);
+      v = { id: p.id, koren, model, kljuc: k, mesto: '', od: new Vector3(), odQ: new Quaternion(), v: new Vector3(), vQ: new Quaternion(), vS: 1, t: 1, trajanje: 0.001, lok: 0, padec: 0, sx: 0.1, sz: 0.1, vis: 0.03, a: undefined, b: undefined, c: undefined, d: undefined, e: undefined, okvir: null, obmocje: '', vsebnik: 0, vPaketu: false, premik: 0, premikV: 0, miruje: null, zlit: null, imaSenco: false, sencaV: 0 }; tloris(v); this.spremenjen(v, p);
       this.vidi.set(p.id, v);
-    } else if (v.kljuc !== k) { v.model.removeFromParent(); v.model = this.model(p); v.koren.add(v.model); v.kljuc = k; tloris(v); }
+    } else if (this.spremenjen(v, p)) { const k = this.kljuc(p); if (v.kljuc !== k) { const z = performance.now(); v.zlit?.izloci(v); v.model.removeFromParent(); v.model = this.model(p); v.koren.add(v.model); v.kljuc = k; tloris(v); v.sencaV++; this.casModela = Math.max(this.casModela, performance.now() - z); } }
     if (v.mesto !== p.mesto) {
-      const nov = v.mesto === '', { stars, merilo } = this.cilj(p, v.v, v.vQ);
+      v.zlit?.izloci(v); v.premik++; const nov = v.mesto === '', { stars, merilo } = this.cilj(p, v.v, v.vQ), vs = /^(pekac|paket):(\d+)\//.exec(p.mesto);
+      v.vsebnik = vs ? Number(vs[2]) : 0; v.vPaketu = vs?.[1] === 'paket'; v.imaSenco = !BREZ_SENCE.test(p.mesto); v.okvir = !vs && stars.parent === this.o.pulti ? stars : null; v.obmocje = v.okvir ? v.okvir.name + del(p.mesto) : '';
       if (nov) { stars.add(v.koren); v.koren.position.copy(v.v); v.koren.quaternion.copy(v.vQ); v.koren.scale.setScalar(merilo * 0.4); v.t = 0; v.trajanje = 0.18; v.lok = 0; v.od.copy(v.v); v.odQ.copy(v.vQ); }
       else {
         v.koren.updateWorldMatrix(true, false); _m.copy(v.koren.matrixWorld); stars.updateWorldMatrix(true, false); stars.add(v.koren);
-        _m.premultiply(new Matrix4().copy(stars.matrixWorld).invert()).decompose(v.od, v.odQ, _s);
+        _m.premultiply(_inv.copy(stars.matrixWorld).invert()).decompose(v.od, v.odQ, _s);
         const pot = v.od.distanceTo(v.v), izRoke = v.mesto.startsWith('roka.'), vRoko = p.mesto.startsWith('roka.');
         v.t = 0; v.trajanje = vRoko ? 0.1 : p.mesto === 'tla' ? Math.max(0.12, Math.sqrt(Math.max(0, v.od.y) / 4.9)) : izRoke ? 0.13 : Math.min(0.55, 0.22 + pot * 0.3); v.lok = izRoke || vRoko || p.mesto === 'tla' ? 0 : 0.12;
         v.padec = p.mesto === 'tla' ? 1 : 0;
@@ -135,9 +179,9 @@ export class Predmeti {
     // pekač v roki ostane vodoraven, sledi le zasuku okoli navpičnice
     if (p.mesto.startsWith('roka.') && (p.v === 'pekac' || p.v === 'skleda' || p.ref === 'torta' || this.jePosoda(p))) {
       const st = this.s.roka[p.mesto.slice(5) as Roka]; st.getWorldQuaternion(_q); _p.set(0, 0, -1).applyQuaternion(_q); const yaw = Math.atan2(-_p.x, -_p.z);
-      v.koren.quaternion.copy(_q.invert()).multiply(new Quaternion().setFromAxisAngle(Y, yaw));
+      v.koren.quaternion.copy(_q.invert()).multiply(_q2.setFromAxisAngle(Y, yaw));
     }
-    const vPaketu = p.mesto.startsWith('paket:') && !g_odprt(this.g(), p.mesto); v.koren.visible = !vPaketu;
+    v.koren.visible = !v.vPaketu || !!this.g().predmet(v.vsebnik)?.odprt;
   }
   private jePosoda(p: Predmet): boolean { return p.v === 'kos' && !!RECEPTI[p.ref as IzdelekId].posoda; }
 
@@ -146,18 +190,22 @@ export class Predmeti {
 
   polozaj(id: number, ven: Vector3): Vector3 | null { const v = this.vidi.get(id); return v ? v.koren.getWorldPosition(ven) : null; }
 
+  private sencePodpis = -1;
   private osveziSence(): void {
-    let n = 0;
+    // podpis mirujočih senc; dokler se nič ne premika, matrik ne računamo in ne pošiljamo znova
+    let n = 0, podpis = this.o.pulti.position.y, giblje = false;
+    for (const v of this.vidi.values()) if (v.imaSenco) { n++; if (v.t < 1) giblje = true; podpis += v.id * 1.618 + v.premik * 0.377 + v.sencaV * 0.0131; }
+    if (!giblje && podpis === this.sencePodpis) return; this.sencePodpis = giblje ? -1 : podpis; n = 0;
     for (const v of this.vidi.values()) {
-      if (n >= 64 || /^(roka|vitrina|pekac:|paket:|orodje|robot|cvrtnik|ponev|vafelj|stojalo)/.test(v.mesto) || v.mesto.startsWith('pekac.pecica')) continue;
-      
-      v.koren.getWorldPosition(_p); v.koren.getWorldQuaternion(_q);
+      if (n >= 64 || !v.imaSenco) continue;
+      v.koren.updateWorldMatrix(true, false); v.koren.matrixWorld.decompose(_p, _q, _okrog);
       _m.compose(_p.setY(_p.y + 0.0018), _q, _s.set(v.sx * 1.45, 1, v.sz * 1.45)); this.sence.setMatrixAt(n++, _m);
     }
-    this.sence.count = n; this.sence.instanceMatrix.needsUpdate = true;
+    this.sence.count = n; this.sence.visible = n > 0; this.sence.instanceMatrix.needsUpdate = true;
   }
   dispose(): void { this.ponastavi(); this.sence.geometry.dispose(); this.sence.removeFromParent(); }
 }
+/** Vitrina ima tri omarice; vsaka je svoje območje, da izrez pogleda lahko izpusti nevidne. */
+function del(mesto: string): string { if (!mesto.startsWith('vitrina.')) return ''; const n = Number(mesto.slice(8)); return n < 12 ? ':0' : n < 18 ? ':1' : ':2'; }
 /** Tlorisna velikost modela za stično senco. */
 function tloris(v: Vid): void { let x = 0.06, z = 0.06, y = 0.02; v.model.traverse((o) => { const g = (o as Mesh).geometry; if (!g) return; if (!g.boundingBox) g.computeBoundingBox(); const b = g.boundingBox!; x = Math.max(x, b.max.x - b.min.x); z = Math.max(z, b.max.z - b.min.z); y = Math.max(y, b.max.y); }); v.sx = x; v.sz = z; v.vis = y; }
-function g_odprt(g: Igra, mesto: string): boolean { const m = /^paket:(\d+)/.exec(mesto); return !!m && !!g.predmet(Number(m[1]))?.odprt; }

@@ -1,7 +1,8 @@
-import { Group, Matrix4, Mesh, Object3D, PlaneGeometry, Quaternion, Vector3 } from 'three';
+import { Bone, Group, Matrix4, Mesh, Object3D, PlaneGeometry, Quaternion, Skeleton, SkinnedMesh, Vector3 } from 'three';
 import { mulberry, snovSence } from '../kit/snovi';
 import { snovLika } from './gradnja';
 import { OBLIKE, type Oblika } from './obraz';
+import { DLAN_D, DLAN_L, KOSTI, OBMOCJE_LIKA, zlijTelo, type Telo } from './telo';
 import { geometrijeLika, LIKI, OPISI, type LikId, type MereLika } from './videz';
 
 export type Izraz = 'nasmeh' | 'vesel' | 'zaskrbljen' | 'presenecen' | 'razmislja' | 'jé';
@@ -19,8 +20,10 @@ export class Lik {
   readonly dlan = new Object3D();
   hodi = 0;
   private telo = new Group();
-  private trup: Mesh; private glava: Mesh; private obraz: Mesh; private noge: Mesh;
-  private nad: [Mesh, Mesh]; private pod: [Mesh, Mesh]; // 0 leva (+x), 1 desna (−x)
+  /** Stična senca; Gostje jih izriše skupaj, zato je pri njih skrita. */
+  readonly senca: Mesh;
+  private trup: Bone; private glava: Bone; private noge: Bone; private obraz: Mesh; private koza: SkinnedMesh; private zlito: Telo;
+  private nad: [Bone, Bone]; private pod: [Bone, Bone]; // 0 leva (+x), 1 desna (−x)
   private mere: MereLika;
   private cilj = new Float32Array(N); private zdaj = new Float32Array(N);
   private stanje: Izraz = 'nasmeh';
@@ -34,11 +37,14 @@ export class Lik {
     const g = geometrijeLika(id), o = OPISI[id], s = snovLika(); this.mere = g.mere; this.visina = g.mere.visina;
     this.r = mulberry(LIKI.indexOf(id) * 97 + 13 + Math.floor(Math.random() * 1e6)); this.faza = this.r() * 6; this.doMezika = 0.8 + this.r() * 3;
     const m = (q: typeof g.trup, ime: string): Mesh => { const x = new Mesh(q, s); x.name = `${id}:${ime}`; x.castShadow = false; x.receiveShadow = true; return x; };
-    this.trup = m(g.trup, 'trup'); this.glava = m(g.glava, 'glava'); this.obraz = m(g.obraz, 'obraz'); this.noge = m(g.noge, 'noge');
-    this.nad = [m(g.nadlaket, 'nadlaketL'), m(g.nadlaket, 'nadlaketD')]; this.pod = [m(g.podlaketL, 'podlaketL'), m(g.podlaketD, 'podlaketD')];
+    const kosti = KOSTI.map((k) => { const b = new Bone(); b.name = `${id}:${k}`; return b; }) as [Bone, Bone, Bone, Bone, Bone, Bone, Bone];
+    [this.trup, this.glava, this.noge] = kosti; this.nad = [kosti[3], kosti[4]]; this.pod = [kosti[5], kosti[6]]; this.obraz = m(g.obraz, 'obraz');
+    this.zlito = zlijTelo(g); this.zlito.geometrija.setDrawRange(0, this.zlito.polna);
+    const ko = this.koza = new SkinnedMesh(this.zlito.geometrija, s); ko.name = `${id}:telo`; ko.receiveShadow = true; ko.boundingSphere = OBMOCJE_LIKA.clone();
+    ko.bind(new Skeleton(kosti, kosti.map(() => new Matrix4())), new Matrix4());
     this.glava.add(this.obraz); this.glava.position.y = g.mere.vrat; this.glava.rotation.order = 'YXZ';
-    const sen = new Mesh(senca, snovSence()); sen.name = `${id}:senca`; sen.scale.set(0.62 * o.trup.w, 1, 0.5 * o.trup.w); sen.position.y = 0.004; sen.renderOrder = 1;
-    this.telo.add(this.trup, this.glava, ...this.nad, ...this.pod, this.dlan); this.koren.add(this.telo, this.noge, sen); this.koren.name = id;
+    const sen = this.senca = new Mesh(senca, snovSence()); sen.name = `${id}:senca`; sen.scale.set(0.62 * o.trup.w, 1, 0.5 * o.trup.w); sen.position.y = 0.004; sen.renderOrder = 1;
+    this.telo.add(this.trup, this.glava, ...this.nad, ...this.pod, this.dlan); this.koren.add(this.telo, this.noge, this.koza, sen); this.koren.name = id;
     const H = g.mere.vrat - o.trup.hem;
     for (const k of [0, 1] as const) {
       const st = k ? -1 : 1, p = k ? o.desno : o.levo;
@@ -50,7 +56,7 @@ export class Lik {
     this.nastaviIzraz(); this.zdaj.set(this.cilj); this.posodobi(0, 0);
   }
 
-  izraz(i: Izraz): void { this.stanje = i; this.nastaviIzraz(); }
+  izraz(i: Izraz): void { if (i === this.stanje) return; this.stanje = i; this.nastaviIzraz(); }
   private nastaviIzraz(): void {
     const c = this.cilj, od = OPISI[this.id].odprta ?? 0; c.fill(0);
     switch (this.stanje) {
@@ -82,7 +88,7 @@ export class Lik {
     this.telo.rotation.set(h * 0.045, h * 0.07 * Math.sin(F), h * 0.045 * Math.sin(F) + (1 - h) * 0.012 * Math.sin(T * 0.6));
     this.trup.scale.set(1 + 0.006 * dih, 1 + 0.004 * dih, 1 + 0.012 * dih);
     this.noge.position.y = sk * 0.07;
-    const n = this.noge.morphTargetInfluences!; n[0] = h * Math.sin(F); n[1] = h * Math.max(0, Math.cos(F)) + sk * 0.25; n[2] = h * Math.max(0, -Math.cos(F)) + sk * 0.25;
+    const n = this.koza.morphTargetInfluences!; n[0] = h * Math.sin(F); n[1] = h * Math.max(0, Math.cos(F)) + sk * 0.25; n[2] = h * Math.max(0, -Math.cos(F)) + sk * 0.25;
 
     /* pogled */
     let zy = 0, zp = 0;
@@ -126,7 +132,7 @@ export class Lik {
       if (d > 0 && !(s === 1 && o.vDesni && false)) { _b.set(st * 0.105, this.dlan.position.y + 0.035 + 0.003 * dih, 0.33); p.lerp(_b, d); }
       if (this.mah > 0 && st === pov) { const w = mehko(Math.min(1, this.mah * 3.5, (2.1 - this.mah) * 4)); od2 = Math.max(od2, w); mah = w; _b.set(st * (M.rama[0] + 0.15 + 0.055 * Math.sin((2.1 - this.mah) * 11)), M.rama[1] + 0.19, 0.13); p.lerp(_b, w); }
       if (this.vesel > 0 && d < 0.5) { const w = mehko(Math.min(1, this.vesel * 3, (2.2 - this.vesel) * 5)), pl = 0.5 + 0.5 * Math.sin((2.2 - this.vesel) * 14); od2 = Math.max(od2, w); _b.set(st * (0.035 + 0.11 * pl), M.rama[1] + 0.0, 0.32); p.lerp(_b, w); }
-      this.roka[s].lerp(p, dt === 0 ? 1 : k(14)); this.resiRoko(s, st, d, mah); this.pod[s].morphTargetInfluences![0] = s === 1 && o.vDesni ? 0 : od2;
+      this.roka[s].lerp(p, dt === 0 ? 1 : k(14)); this.resiRoko(s, st, d, mah); this.koza.morphTargetInfluences![s ? DLAN_D : DLAN_L] = s === 1 && o.vDesni ? 0 : od2;
     }
   }
 
@@ -142,14 +148,17 @@ export class Lik {
     this.usmeri(nad, A, E, st, 0, 0); this.usmeri(pod, E, C, st, d, mah);
   }
   /** −y mreže usmeri od a proti b; +z naj gleda naprej oziroma navzgor, ko je roka vodoravna. */
-  private usmeri(m: Mesh, a: Vector3, b: Vector3, st: number, d: number, mah: number): void {
+  private usmeri(m: Bone, a: Vector3, b: Vector3, st: number, d: number, mah: number): void {
     m.position.copy(a); _y.copy(a).sub(b).normalize();
     const nx = _x.set(st * (1 - 0.8 * mah), 0.35 * (1 - d) * (1 - mah), -mah); // zunanja stran; pri mahanju dlan gleda naprej
     nx.addScaledVector(_y, -nx.dot(_y)); if (nx.lengthSq() < 1e-4) nx.set(0, 0, 1); nx.normalize();
     _a.copy(nx).cross(_y); // z = x × y
-    if (st < 0) { _m.makeBasis(nx.negate(), _y, _a.negate()); m.scale.x = -1; } else _m.makeBasis(nx, _y, _a);
+    if (st < 0) { _m.makeBasis(nx.negate(), _y, _a.negate()); } else _m.makeBasis(nx, _y, _a);
     m.quaternion.copy(_q.setFromRotationMatrix(_m));
   }
 
-  dispose(): void { this.koren.removeFromParent(); this.koren.clear(); }
+  /** Poenostavljena mreža za oddaljene goste. */
+  set dalec(d: boolean) { const z = this.zlito; if (d && z.dalec) z.geometrija.setDrawRange(z.polna, z.dalec); else z.geometrija.setDrawRange(0, z.polna); }
+
+  dispose(): void { this.koza.skeleton.dispose(); this.koren.removeFromParent(); this.koren.clear(); }
 }
