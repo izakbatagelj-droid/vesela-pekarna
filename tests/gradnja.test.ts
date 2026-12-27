@@ -9,7 +9,7 @@ describe('nastavitve gradnje in objave', () => {
     expect(o).toMatch(/needs: gradnja/); expect(o).not.toContain('pull_request'); expect(p).not.toMatch(/deploy-pages|pages: write/); expect(o.indexOf('pages: write')).toBeGreaterThan(o.indexOf('objava:'));
   });
   it('referenc in emulatorja ni med javnimi datotekami; v kodi ni tujih izvorov', () => {
-    expect(readdirSync(new URL('../public', import.meta.url))).toEqual(['glas', 'licence', 'scenes']);
+    expect(readdirSync(new URL('../public', import.meta.url))).toEqual(['demo', 'glas', 'licence', 'scenes']);
     for (const f of readdirSync(new URL('../src', import.meta.url), { recursive: true }) as string[]) if (/\.(ts|css)$/.test(f)) { const s = beri(`src/${f}`); expect(s, f).not.toMatch(/from ['"]iwer|fetch\(['"]https?:|url\(['"]?https?:/); }
   });
 });

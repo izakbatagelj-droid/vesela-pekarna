@@ -73,3 +73,10 @@ html, body { margin: 0; height: 100%; background: #cdebfa; }
 }
 .ogled-nazaj { position: fixed; left: 20px; top: 20px; z-index: 5; min-height: 52px; padding: 6px 28px; border: 0; border-radius: 26px; font: 800 18px/1.1 'Baloo 2', system-ui, sans-serif; color: #3b2312; background: linear-gradient(#ffe27a, #ffc92e); box-shadow: 0 5px 0 #d9950f; cursor: pointer; }
 .ogled-nazaj:focus-visible { outline: 4px solid #167866; outline-offset: 4px; }
+.vp-demo { margin-top: clamp(18px, 2.8vh, 28px); min-height: 56px; padding: 6px 30px; border-radius: 28px; font-size: clamp(18px, 2.5vh, 24px); background: #fffaef; box-shadow: 0 5px 0 #d9c39a; }
+.vp-kartica.stisnjena .vp-demo { margin: 0 0 14px; }
+.vp-film { width: min(1180px, 94vw); max-width: none; padding: 14px; border: 5px solid var(--t); border-radius: 30px; background: #fff0d4; text-align: center; }
+.vp-film::backdrop { background: #07383acc; }
+.vp-film video { display: block; width: 100%; max-height: calc(92vh - 130px); aspect-ratio: 16 / 9; border-radius: 18px; background: #07383a; }
+.vp-zapri { margin-top: 12px; min-height: 52px; padding: 6px 34px; border-radius: 26px; font-size: 1.05em; background: linear-gradient(#ffe27a, #ffc92e); box-shadow: 0 5px 0 #d9950f; }
+@media (max-height: 520px) and (min-aspect-ratio: 1/1) { .vp-demo { margin-top: 12px; min-height: 40px; padding: 2px 22px; font-size: 16px; } .vp-film { padding: 8px; } .vp-zapri { margin-top: 8px; min-height: 42px; padding: 2px 28px; } }
