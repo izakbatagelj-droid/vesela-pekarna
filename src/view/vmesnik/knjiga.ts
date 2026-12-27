@@ -180,7 +180,7 @@ function narisiKnjigo(c: Platno, m: ModelKnjige, ikone: Ikone, d: (g: Gumb) => v
   vrstica(c, 'Priprava', dx - 14, 84, DW - 100, { vel: 42, poravnava: 'sredina' }); okrogla(c, d, 'zapri', D + DW - 24, 78, 52, 'kriz', 'nevaren');
   okrogla(c, d, 'naslednji', D + DW - 26, 460, 54, 'desno', 'pomozni', !m.naslednji);
   if (m.zaklep) { narisiIkono(c, 'kljucavnica', dx, 210, 110); odstavek(c, m.zaklep, D + 16, 282, DW - 32, 110, { vel: 30, poravnava: 'sredina' }); return; }
-  const k = m.koraki.length, t = m.koraki.findIndex((q) => q.stanje === 'trenutni'), NA = 7, od = k <= NA ? 0 : Math.max(0, Math.min(k - NA, (t < 0 ? 0 : t) - 3)), vid = m.koraki.slice(od, od + NA);
+  const k = m.koraki.length, t = m.koraki.findIndex((q) => q.stanje === 'trenutni'), NA = 8, od = k <= NA ? 0 : Math.max(0, Math.min(k - NA, (t < 0 ? 0 : t) - 3)), vid = m.koraki.slice(od, od + NA);
   const rh = Math.min(72, 306 / vid.length), yk = 122;
   vid.forEach((q, i) => {
     const y = yk + i * rh, tr = q.stanje === 'trenutni', cy = y + rh / 2, ik = Math.min(56, rh - 4);

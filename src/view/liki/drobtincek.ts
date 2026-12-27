@@ -1,7 +1,8 @@
-import { BufferAttribute, BufferGeometry, Color, Group, Mesh, Object3D } from 'three';
+import { BufferAttribute, BufferGeometry, Color, Group, Mesh, Object3D, PlaneGeometry } from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { zaobljena, type V3 } from '../kit/geo';
 import { P } from '../kit/paleta';
-import { snov } from '../kit/snovi';
+import { snov, snovSence } from '../kit/snovi';
 import { disk, glad, kupola, mreza, plosca, pramen, Sestava, zmes, type BarvaTocke } from './gradnja';
 import { kapa, KROGLA, znak } from './oblacila';
 
@@ -116,6 +117,7 @@ export class Drobtincek {
     this.rL = m(g.roki, 'rokaL'); this.rD = m(g.roki, 'rokaD'); this.rL.position.set(0.184, 0.333, 0); this.rD.position.set(-0.184, 0.333, 0); this.rD.scale.x = -1;
     this.zaslon = new Mesh(g.zaslon, snov('sij')); this.zaslon.name = 'drobtincek:zaslon'; this.zaslon.position.y = 0.155; this.glava.add(this.zaslon);
     this.pladenj.position.set(0, 0.36, 0.24); this.telo.add(te, this.glava, this.rL, this.rD, this.pladenj); this.koren.add(this.telo, this.kolesi); this.koren.name = 'drobtincek';
+    const sen = new Mesh(mergeGeometries(([[0.74, 0.68, 0, 0], [0.56, 0.44, 0, -0.01], [0.17, 0.26, 0.15, -0.015], [0.17, 0.26, -0.15, -0.015], [0.15, 0.17, 0, 0.1]] as const).map(([w, d, x, z], i) => new PlaneGeometry(w, d).rotateX(-Math.PI / 2).translate(x, i * 0.0006, z)))!, snovSence()); sen.name = 'drobtincek:senca'; sen.position.y = 0.005; sen.renderOrder = 1; this.koren.add(sen);
     const merilo = 0.95 / 0.945; this.koren.scale.setScalar(merilo);
     this.posodobi(0, 0);
   }

@@ -23,7 +23,8 @@ export class Vadnica {
   korak = 0; aktivna = false;
   constructor(private g: () => Igra) {}
   get trenutni(): KorakVadnice | null { return this.aktivna ? KORAKI_VADNICE[this.korak] ?? null : null; }
-  zacni(): void { this.korak = 0; this.aktivna = true; }
+  /** Prekinjena vadnica se nadaljuje na začetku zadnjega dvojnega koraka (prijem in spust, odpri in zapri). */
+  zacni(korak = 0): void { const id = KORAKI_VADNICE[korak]?.id ?? ''; this.korak = !id ? 0 : id === 'spust' || id.endsWith('Zapri') ? korak - 1 : korak; this.aktivna = true; }
   koncaj(): void { this.aktivna = false; const v = this.g().profil.vadnica; v.koncana = true; v.korak = this.korak; }
   private naprej(): boolean { this.korak++; this.g().profil.vadnica.korak = this.korak; if (this.korak >= KORAKI_VADNICE.length) this.koncaj(); return true; }
   /** Dejanja, ki jih javi vmesnik. Vrne true, če je korak opravljen. */

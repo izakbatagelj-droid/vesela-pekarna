@@ -100,6 +100,7 @@ export class Prizor {
     for (const v of this.nadevi) if (v.koren.scale.x < 1) v.koren.scale.setScalar(Math.min(1, v.koren.scale.x + dt * 5));
     const st = g.stPecic(); this.pecice.forEach((p, i) => { p.koren.visible = i < st; });
     this.vitrina.razsiritev = Math.min(2, (g.mestVitrine() - 12) / 6) as 0;
+    this.okolje.nastaviNaprave(st, this.vitrina.razsiritev);
     this.robot.koren.visible = g.imaRobota();
     this.doNadevov -= dt;
     if (tk) {

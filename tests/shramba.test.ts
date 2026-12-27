@@ -19,4 +19,23 @@ describe('shramba', () => {
   it('sredi dneva obnovi stanje; predmeti iz rok gredo na varno', () => {
     const g = nova({ dan: 4 }); cakaj(g, 50); const v = g.tek!.predmeti.find((p) => p.ref === 'valjar')!, dom = v.mesto; mora(g.vzemi('leva', v.id)); mora(g.vzemiSestavino('desna', 'moka')); const h = new Igra(); h.uvozi(g.izvozi()); expect(h.predmet(v.id)!.mesto).toBe(dom); expect(h.vRoki('desna')).toBeUndefined(); expect(h.tek!.cas).toBe(g.tek!.cas); expect(h.tek!.gostje).toEqual(g.tek!.gostje); expect(new Set(h.tek!.predmeti.map((p) => p.mesto)).size).toBe(h.tek!.predmeti.length);
   });
+  it('star zavihek ne prepiše naprednejše igre iz drugega zavihka', () => {
+    const m = new Pomnilnik(), a = new Shramba(m), b = new Shramba(m), stara = zapis(5); a.pisi(1, stara); expect(b.beri(1).stanje).toBe('ok');
+    const nap = structuredClone(stara); nap.profil.dan = 4; nap.profil.stevci.postrezenih = 12; nap.profil.kovanci = 80; expect(a.pisi(1, nap).ok).toBe(true);
+    expect(b.pisi(1, stara)).toMatchObject({ ok: false, razlog: 'drugje' }); let x = b.beri(1); expect(x.stanje === 'ok' && x.podatki.profil.dan).toBe(4);
+    expect(b.pisi(1, stara).ok).toBe(false); // samo ogled mest zapore ne odpravi
+    const nov = structuredClone(nap); nov.profil.stevci.postrezenih = 13; expect(b.pisi(1, nov).ok).toBe(true); x = a.beri(1); expect(x.stanje === 'ok' && x.podatki.profil.stevci.postrezenih).toBe(13);
+    expect(a.izbrisi(1).ok).toBe(true); expect(a.pisi(1, zapis(0)).ok).toBe(true); // nova igra na istem mestu
+  });
+  it('star zavihek ne vrne ure istega dneva nazaj; nov začetek dneva se shrani', () => {
+    const m = new Pomnilnik(), a = new Shramba(m), b = new Shramba(m), g = nova({ dan: 4 }); cakaj(g, 5); const prej = g.izvozi(); a.pisi(1, prej); b.beri(1); cakaj(g, 60); expect(a.pisi(1, g.izvozi()).ok).toBe(true);
+    expect(b.pisi(1, prej)).toMatchObject({ ok: false, razlog: 'drugje' }); mora(g.zacniDan({ nacin: 'zgodba', dan: 4, seme: 99 })); expect(b.pisi(1, g.izvozi()).ok).toBe(true);
+  });
+  it('če je prostora le za glavni zapis, napredek shrani brez kopije', () => {
+    const m = new Pomnilnik(), s = new Shramba(m); s.pisi(1, zapis(3)); const izv = m.setItem.bind(m); m.setItem = (k, v) => { if (k.endsWith('/kopija')) { const e = new Error('quota'); e.name = 'QuotaExceededError'; throw e; } izv(k, v); };
+    expect(s.pisi(1, zapis(4)).ok).toBe(true); const b = s.beri(1); expect(b.stanje === 'ok' && b.podatki.profil.kovanci).toBe(4);
+  });
+  it('zaščite ne odpravi, če brisanje ne uspe', () => {
+    const m = new Pomnilnik(), s = new Shramba(m); m.m.set(s.kljuc(1), 'x'); s.beri(1); m.removeItem = () => { throw new Error('zavrnjeno'); }; expect(s.izbrisi(1).ok).toBe(false); expect(s.pisi(1, zapis(1)).ok).toBe(false); expect(m.m.get(s.kljuc(1))).toBe('x');
+  });
 });

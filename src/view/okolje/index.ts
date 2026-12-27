@@ -47,9 +47,9 @@ function lisa(k: Kup, x: number, z: number, y: number, w: number, d: number, pos
 function pas(k: Kup, x: number, z0: number, z1: number, y: number, w: number, posev: number, v0: number, v1: number): void { k.stiri([x, y, z1], [x + w, y, z1], [x + w + posev, y, z0], [x + posev, y, z0], [0, 1, 0], [[0, v0], [1, v0], [1, v1], [0, v1]], 0xffffff); }
 
 /** Mehka stična senca pravokotnega podnožja: devet polj, rob se razlije za `rob` metrov. */
-function sticna(k: Kup, o: { x: number; z: number; yaw: number }, lx: number, lz: number, w: number, d: number, rob = 0.075): void {
+function sticna(k: Kup, o: { x: number; z: number; yaw: number }, lx: number, lz: number, w: number, d: number, rob = 0.075, y = VISINA_PULTA + 0.0009): void {
   const c = Math.cos(o.yaw), s = Math.sin(o.yaw), X = [-w / 2 - rob, -w / 2 + 0.03, w / 2 - 0.03, w / 2 + rob], Z = [-d / 2 - rob, -d / 2 + 0.03, d / 2 - 0.03, d / 2 + rob], U = [0, 0.5, 0.5, 1];
-  const t = (i: number, j: number): [number, number, number] => { const a = lx + X[i]!, b = lz + Z[j]!; return [o.x + a * c + b * s, VISINA_PULTA + 0.0009, o.z - a * s + b * c]; };
+  const t = (i: number, j: number): [number, number, number] => { const a = lx + X[i]!, b = lz + Z[j]!; return [o.x + a * c + b * s, y, o.z - a * s + b * c]; };
   for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) k.stiri(t(i, j + 1), t(i + 1, j + 1), t(i + 1, j), t(i, j), [0, 1, 0], [[U[i]!, U[j + 1]!], [U[i + 1]!, U[j + 1]!], [U[i + 1]!, U[j]!], [U[i]!, U[j]!]], 0xffffff);
 }
 
@@ -101,6 +101,7 @@ export class Okolje {
   private krilo = new Group(); private zvon = new Group(); private zvonKot = 0; private zvonHit = 0; private odprto = 0;
   private visece: Group[] = [];
   private lisePult = new Group();
+  private kupljeneSence!: { mreza: Mesh; kosi: [zac: number, kon: number][]; vsi: Float32Array; vidni: number };
 
   /** `poglavje` naj bo kar shranjeno poglavje, da se ulica ob nalaganju ne gradi dvakrat. */
   constructor(private r: WebGLRenderer, poglavje: Poglavje = 1) {
@@ -164,6 +165,14 @@ export class Okolje {
   }
   get visinaPulta(): number { return this.visina; }
 
+  /** Stične sence dodatnih pečic (1..3) in razširitev vitrine (0..2). Ob nespremenjenem stanju ne naredi ničesar. */
+  nastaviNaprave(pecic: number, razsiritev: number): void {
+    const s = this.kupljeneSence, k = pecic * 4 + razsiritev; if (k === s.vidni) return; s.vidni = k;
+    const p = s.mreza.geometry.getAttribute('position'), a = p.array as Float32Array;
+    for (let i = 0; i < s.kosi.length; i++) { const [z, e] = s.kosi[i]!, vidna = i < 2 ? pecic > i + 1 : razsiritev > i - 2; for (let j = z * 3; j < e * 3; j++) a[j] = vidna ? s.vsi[j]! : s.vsi[z * 3 + (j % 3)]!; }
+    p.needsUpdate = true;
+  }
+
   /** 0 = zaprto, 1 = odprto (navzven). Premik vrat zaziblje zvonček. */
   vrata(odprto: number): void {
     const o = Math.max(0, Math.min(1, odprto)); this.zvonHit += Math.abs(o - this.odprto) * 5; this.odprto = o; this.krilo.rotation.y = -o * 1.75;
@@ -196,10 +205,14 @@ export class Okolje {
     for (const [x, w, a, b] of [[-0.55, 0.5, 0.1, 0.9], [0.25, 0.62, 0.05, 0.75], [-2.6, 0.6, 0.1, 0.9], [-1.6, 0.4, 0, 0.6]] as const) pas(po, x, -0.86, -0.24, y + 0.0015, w, 0.34, a, b);
     for (const [x, w] of [[1.55, 0.6], [0.85, 0.5], [-1.0, 0.5]] as const) pas(po, x, 1.78, 2.36, y + 0.0015, w, 0.3, 0.1, 0.9);
     for (const x of [-2.1, -0.62, 0.72]) pas(pl, x - 0.6, -0.86, -0.24, y + 0.0013, 1.2, 0, 0.25, 0.75); for (const x of [-1.2, 1.25]) pas(pl, x - 0.6, 1.77, 2.37, y + 0.0013, 1.2, 0, 0.25, 0.75);
-    const st = new Kup(); // naprave, ki so na pultu ves čas
-    for (const [n, w, d] of [['mesalnik', 0.3, 0.24], ['blagajna', 0.34, 0.3], ['pecica1', 0.56, 0.4]] as const) { const q = NAPRAVE[n]; sticna(st, OKVIRJI[q.postaja], q.na[0], q.na[2], w, d); }
+    // stične sence naprav: ena mreža; kosi kupljivih naprav se skrijejo tako, da se stisnejo v točko
+    const st = new Kup(), n = (ime: keyof typeof NAPRAVE, w: number, d: number): void => { const q = NAPRAVE[ime]; sticna(st, OKVIRJI[q.postaja], q.na[0], q.na[2], w, d, 0.06); };
+    n('mesalnik', 0.3, 0.24); n('blagajna', 0.34, 0.3); n('kovancnik', 0.12, 0.12); n('cvrtnik', 0.27, 0.27); n('ponev', 0.2, 0.2); n('vafelj', 0.2, 0.2); n('stojalo', 0.15, 0.15); n('ozemalnik', 0.16, 0.16); n('pecica1', 0.56, 0.4);
     sticna(st, OKVIRJI.vitrina, VITRINA.x, -0.09, VITRINA.sirina, 0.42);
+    const kupljivo: [zac: number, kon: number][] = [], dodatna = (f: () => void): void => { const a = st.p.length / 3; f(); kupljivo.push([a, st.p.length / 3]); };
+    dodatna(() => n('pecica2', 0.56, 0.4)); dodatna(() => n('pecica3', 0.56, 0.4)); for (const x of VITRINA.razX) dodatna(() => sticna(st, OKVIRJI.vitrina, x, -0.09, VITRINA.razSirina, 0.42));
     const sm = naKupu(st.geometrija(), snovSence(), 'sticne', false, false); sm.renderOrder = 1; this.lisePult.add(sm);
+    const pol = sm.geometry.getAttribute('position'); this.kupljeneSence = { mreza: sm, kosi: kupljivo, vsi: Float32Array.from(pol.array), vidni: -1 }; this.nastaviNaprave(1, 0);
     const m = (k: Kup, v: 'okna' | 'luci', q: Group): void => { const x = naKupu(k.geometrija(), snovLis(v), `lise:${v}`, false, false); x.renderOrder = 3; q.add(x); };
     m(t, 'okna', this.koren); m(l, 'luci', this.koren); m(po, 'okna', this.lisePult); m(pl, 'luci', this.lisePult);
   }

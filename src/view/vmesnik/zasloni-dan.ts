@@ -108,10 +108,9 @@ export function zaslonSlavje(p: Plosca, m: ModelSlavja, _ikone: Ikone): void {
     const W = (w - 92 - 4 * 12) / 5;
     m.poglavja.forEach((q, i) => {
       const x = 46 + i * (W + 12); kartica(c, x, 300, W, 226, { r: 24 });
-      narisiIkono(c, IKONE_POGLAVIJ[i] ?? 'vas', x + W / 2, 344, 70);
-      odstavek(c, q.ime, x + 8, 382, W - 16, 52, { vel: 22, min: 19, poravnava: 'sredina', navpicno: 'sredina', razmik: 1.05 });
-      odstavek(c, q.opis, x + 10, 436, W - 20, 50, { vel: 19, min: 17, poravnava: 'sredina', navpicno: 'sredina', barva: BARVE.drugotno, razmik: 1.05 });
-      narisiIkono(c, 'zvezda', x + W / 2 - 40, 504, 30); vrstica(c, `${q.zvezdice} / 18`, x + W / 2 - 18, 504, 90, { vel: 22 });
+      narisiIkono(c, IKONE_POGLAVIJ[i] ?? 'vas', x + W / 2, 358, 96);
+      odstavek(c, q.ime, x + 8, 410, W - 16, 66, { vel: 26, min: 21, poravnava: 'sredina', navpicno: 'sredina', razmik: 1.05 });
+      narisiIkono(c, 'zvezda', x + W / 2 - 46, 498, 34); vrstica(c, `${q.zvezdice} / 18`, x + W / 2 - 22, 498, 100, { vel: 25 });
     });
     gumb(c, d, { id: 'dnevi', napis: 'Ponovi izbrani dan', ikona: 'ponovi', x: 46, y: 538, w: 440, h: 70, vrsta: 'glavni', vel: 28 });
     gumb(c, d, { id: 'meni', napis: 'Glavni meni', ikona: 'hisa', x: 504, y: 538, w: 450, h: 70, vrsta: 'pomozni', vel: 28 });

@@ -1,6 +1,6 @@
 import type { Platno } from './sint';
 
-export type Ucinek = 'prijem'|'odlozi'|'padec'|'sestavina'|'tekocina'|'mesalnikStart'|'mesalnikKonec'|'gneti'|'valjar'|'rez'|'oblikuj'|'namazi'|'posip'|'napolni'|'zvij'|'obrni'|'vrataPecicaOdpri'|'vrataPecicaZapri'|'cvrtje'|'peceno'|'opozoriloPeke'|'zazgano'|'zvonecVrat'|'blagajna'|'kovanci'|'uspeh'|'napaka'|'gumb'|'hover'|'stran'|'teleport'|'obrat'|'zvezdica'|'dosezek'|'odklep'|'konecDneva'|'pakiranje'|'kos'|'robot'|'robotCaka'|'stisni'|'svecke'|'korak';
+export type Ucinek = 'prijem'|'odlozi'|'padec'|'sestavina'|'tekocina'|'mesalnikStart'|'mesalnikKonec'|'gneti'|'valjar'|'rez'|'oblikuj'|'namazi'|'posip'|'napolni'|'zvij'|'obrni'|'vrataPecicaOdpri'|'vrataPecicaZapri'|'cvrtje'|'peceno'|'surovo'|'opozoriloPeke'|'zazgano'|'zvonecVrat'|'blagajna'|'kovanci'|'uspeh'|'napaka'|'gumb'|'hover'|'stran'|'teleport'|'obrat'|'zvezdica'|'dosezek'|'odklep'|'konecDneva'|'pakiranje'|'kos'|'robot'|'robotCaka'|'stisni'|'svecke'|'korak';
 
 export interface OpisUcinka {
   /** Glasnost učinka pred skupnim vodilom (umerjeno s scripts/zvok-izris.mjs). */
@@ -65,6 +65,7 @@ export const UCINKI: Record<Ucinek, OpisUcinka> = {
   } },
   cvrtje: { moc: 1.48, prednost: 2, igraj: (p) => { p.sum({ f: 3000, f2: 5600, d: .85, a: .04, v: .32, q: .7 }); for (let i = 0; i < 9; i++) { const f = nakljucno(260, 620); p.ton({ f, f2: f * 1.8, t: .02 + i * .07 + nakljucno(0, .04), d: .05, a: .006, v: .16 }); } } },
   peceno: { moc: 0.57, prednost: 3, odmev: .2, hrtf: true, igraj: (p) => { niz(p, 'celesta', .9, .34, [[1046.5, 0], [1318.5, .16], [1568, .32]]); p.zvon(2093, .32, .7, .1); } },
+  surovo: { moc: 0.45, prednost: 2, odmev: .1, hrtf: true, igraj: (p) => niz(p, 'les', .16, .4, [[392, 0], [329.6, .14]]) },
   opozoriloPeke: { moc: 0.71, prednost: 3, odmev: .12, hrtf: true, igraj: (p) => niz(p, 'les', .22, .5, [[659.3, 0], [523.3, .15], [659.3, .5], [523.3, .65]]) },
   zazgano: { moc: 0.69, prednost: 3, odmev: .1, hrtf: true, igraj: (p) => { p.sum({ tip: 'lowpass', f: 1500, f2: 350, d: .6, a: .06, v: .42, barva: 'roza' }); [311, 277, 233].forEach((f, i) => p.ton({ f, f2: f * .97, t: .1 + i * .2, d: i === 2 ? .45 : .2, a: .02, r: .1, v: .26, val: 'klarinet', lp: 1300 })); } },
   zvonecVrat: { moc: 0.90, prednost: 3, odmev: .3, hrtf: true, igraj: (p) => { for (const [f, t, v] of [[1480, 0, 1], [1865, .085, .75], [1480, .19, .6], [1865, .3, .42], [1480, .43, .25]]) p.zvon(f, t, .85, .26 * v, 'zvonec'); } },

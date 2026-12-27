@@ -64,7 +64,7 @@ describe('Zvok', () => {
     expect(z.dejavnih).toBe(0);
     for (const v of Object.keys(ZANKE) as Zanka[]) { const p = ctx.viri().length; z.zanka(v, 'x', true); z.zanka(v, 'x', true); const n = ctx.viri().slice(p); expect(n.length, v).toBeGreaterThan(0); expect(n.every((x) => x.konec === Infinity)).toBe(true); z.zanka(v, 'x', false); expect(n.every((x) => x.konec < Infinity), v).toBe(true); }
     for (const l of Object.keys(GLASOVI)) for (const r of ['vesel', 'zaskrbljen'] as const) { const p = ctx.viri().length; z.govor(l, 6, [0, 1, -1], r); expect(ctx.viri().length, l).toBeGreaterThan(p); teci(5); }
-    expect(Object.keys(UCINKI)).toHaveLength(43); expect(Object.keys(GLASOVI)).toHaveLength(16);
+    expect(Object.keys(UCINKI)).toHaveLength(44); expect(Object.keys(GLASOVI)).toHaveLength(16);
     expect(new Set(Object.values(GLASOVI).map((g) => `${g.f0}/${g.cev}`)).size).toBe(16);
   });
   it('glasnost je omejena, izklop utiša in ne troši virov', () => {

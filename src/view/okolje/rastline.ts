@@ -17,6 +17,7 @@ const T = new Vector3(), N = new Vector3(), B = new Vector3(), _c = new Color(),
 const OBLIKE = {
   srce: [[0, 0], [0.26, -0.13], [0.5, 0.1], [0.36, 0.58], [0, 1]],
   oval: [[0, 0], [0.33, 0.18], [0.34, 0.6], [0, 1]],
+  sirok: [[0, 0], [0.32, 0.14], [0.42, 0.45], [0.3, 0.8], [0, 1]],
   ozek: [[0, 0], [0.1, 0.35], [0, 1]],
   cvet: [[0, 0], [0.22, 0.45], [0.2, 0.9], [0, 1]],
 } as const;
@@ -87,9 +88,13 @@ export function rastlina(z: Zbir, vrsta: VrstaRastline, na: V3, r: number, seme 
     }
   };
   if (vrsta === 'bazilika' || vrsta === 'grm') {
-    const n = vrsta === 'grm' ? 90 : 44;
-    z.g.dodaj(krogla(r * 0.5, 8, 6), { barva: 0x3c7a2c, na: [na[0], na[1] + r * 0.4, na[2]], merilo: [1, 0.9, 1] });
-    kupola(n, 1.15, (p, s, h) => list(k, 'oval', p, [s[0] + (q() - 0.5) * 0.5, s[1] * 0.4 + 0.15, s[2] + (q() - 0.5) * 0.5], [s[0] * 0.4, 1, s[2] * 0.4], r * (vrsta === 'grm' ? 0.38 + q() * 0.16 : 0.46 + q() * 0.18), zelen(h), odtenek(zelen(h), 1.14), 0.2));
+    // listi se prekrivajo kot strešniki: rastejo z oble krošnje navzven in proti robu rahlo povesijo
+    const n = vrsta === 'grm' ? 84 : 42, v0 = vrsta === 'grm' ? 0.36 : 0.44;
+    z.g.dodaj(krogla(r * 0.52, 9, 6), { barva: 0x4c8f34, na: [na[0], na[1] + r * 0.4, na[2]], merilo: [1, 0.95, 1] });
+    for (let i = 0; i < n; i++) {
+      const h = 1 - ((i + 0.5) / n) * 1.25, f = i * 2.39996 + q() * 0.4, s = Math.sqrt(Math.max(0, 1 - h * h)), c = Math.cos(f), d = Math.sin(f), R = r * (0.5 + 0.16 * q()), b = zelen(Math.max(0, h));
+      list(k, 'sirok', [na[0] + c * s * R, na[1] + r * 0.42 + h * R, na[2] + d * s * R], [c * (0.55 + 0.45 * h) + (q() - 0.5) * 0.5, 0.42 - s * 0.75, d * (0.55 + 0.45 * h) + (q() - 0.5) * 0.5], [c * s * 0.9, h + 0.55, d * s * 0.9], r * (v0 + q() * 0.16), b, odtenek(b, 1.16), 0.12);
+    }
   } else if (vrsta === 'rozmarin') {
     for (let i = 0; i < 9; i++) {
       const f = i * 2.4, nag = 0.1 + 0.4 * (i / 9), vis = r * (2.1 - i * 0.07), sx = Math.cos(f) * nag, sz = Math.sin(f) * nag;

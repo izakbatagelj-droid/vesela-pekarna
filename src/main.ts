@@ -34,5 +34,11 @@ function zacni(): void {
   void app.vstopi().then((koda) => { if (koda) stran.stanje({ vrsta: 'napaka', koda: koda as KodaNapake }); });
 }
 /** Brez očal lahko obiskovalec pogleda pekarno v oknu brskalnika. */
-async function ogled(): Promise<void> { const a = await pripravi(); a.world.renderMode = 'continuous'; stran.skrij(true); document.body.classList.add('ogled'); }
+async function ogled(): Promise<void> {
+  let a: Aplikacija; try { a = await pripravi(); } catch (e) { console.error(e); nalaganje = null; stran.stanje({ vrsta: 'napaka', koda: 'splosno' }); return; }
+  a.world.renderMode = 'continuous'; stran.skrij(true); document.body.classList.add('ogled');
+  const nazaj = document.createElement('button'); nazaj.type = 'button'; nazaj.textContent = 'Nazaj'; nazaj.className = 'ogled-nazaj';
+  nazaj.addEventListener('click', () => { nazaj.remove(); document.body.classList.remove('ogled'); a.world.renderMode = 'on-demand'; stran.skrij(false); stran.stanje(podprto ? { vrsta: 'pripravljeno' } : { vrsta: 'napaka', koda: 'nepodprto' }); });
+  document.body.append(nazaj); nazaj.focus();
+}
 void preveri();

@@ -24,7 +24,7 @@ export type Cilj =
   | { t: 'prodaj'; izdelek: IzdelekId; n: number }
   | { t: 'speci'; izdelek: IzdelekId; n: number }
   | { t: 'postrezi'; n: number }
-  | { t: 'gost'; kdo: StrankaId; izdelek?: IzdelekId }
+  | { t: 'gost'; kdo: StrankaId; izdelek?: IzdelekId; /** najmanj toliko postreženih gostov skupaj */ vseh?: number }
   | { t: 'dogodek'; id: DogodekId }
   | { t: 'vitrina'; izdelek: IzdelekId; n: number }
   | { t: 'zasluzi'; n: number }
@@ -180,7 +180,7 @@ export const DNEVI: Dan[] = [
     izziva: [c({ t: 'kakovost', n: 8 }, 'Prodaj osem odličnih izdelkov.'), c({ t: 'zapored', n: 5 }, 'Postrezi pet gostov zapored brez napake.')],
     gostje: [g('sara', 'sok1 rogljicek1'), g('zala', 'rogljicek1 caj1', 'b', { limona: true }), g('oskar', 'rogljicek2 potica1 caj1', 'b', { dogodek: 'kritik', limona: false }), g('jaka', 'potica1', 'v'), g('ela', 'sok1'), g('brin', 'potica2'), g('neza', 'kakav1')] },
   { n: 30, naslov: 'Slovesno odprtje', zgodba: 'Nad vrati visi trak, na mostu igra godba. Vsi so prišli. Zadnja v vrsti je Marica.', nagrada: 100,
-    glavni: c({ t: 'gost', kdo: 'marica', izdelek: 'krof' }, 'Postrezi znanim gostom in na koncu Marici izroči dva krofa.'),
+    glavni: c({ t: 'gost', kdo: 'marica', izdelek: 'krof', vseh: 5 }, 'Postrezi štiri znane goste in na koncu Marici izroči dva krofa.'),
     izziva: [c({ t: 'postrezi', n: 8 }, 'Postrezi osem gostov.'), nihce],
     gostje: [g('vid', 'sok1 krof1'), g('ana', 'caj1 rogljicek1', 'b', { limona: false }), g('brin', 'burek2'), g('nika', 'rogljicek1'), g('neza', 'kakav1 krof1'), g('ela', 'sok1'), g('jaka', 'rogljicek2', 'v'), g('vinko', 'caj1', 'b', { limona: true }), g('marica', 'krof2', 'v', { dogodek: 'slovesnost' })] },
 ];
