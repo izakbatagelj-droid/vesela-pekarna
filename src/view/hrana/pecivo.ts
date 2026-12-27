@@ -207,7 +207,7 @@ const rogljicek: Graditelj = ({ h }, s) => {
     const s0 = (v - 0.06) / 0.88 * N - N / 2; const zam2 = Math.sin(th) * 0.0, a = Math.abs(s0 + zam2) + 0.5; return [a - Math.floor(a), Math.floor(a)];
   };
   const Rk = dol / (2 * naj(0.02, kot));
-  h.cev((v, p) => { const a = (v * 2 - 1) * kot; p.set(Math.sin(a) * Rk * (1 - 0.06 * krivo), 0, zam + (1 - Math.cos(a)) * Rk - krivo * 0.022); }, 0, (v, th) => {
+  h.cev((v, p) => { const a = (v * 2 - 1) * kot; p.set(Math.sin(a) * Rk * (1 - 0.06 * krivo), -deb * 0.42 * zav * Math.pow(Math.abs(v * 2 - 1), 2.4), zam + (1 - Math.cos(a)) * Rk - krivo * 0.022); }, 0, (v, th) => {
     const a = Math.abs(v * 2 - 1), osn = deb * me(1, Math.pow(naj(0, 1 - Math.pow(a, 2.1)) * 0.8 + 0.2, 0.9), zav) * (v === 0 || v === 1 ? 0 : v < 0.013 || v > 0.987 ? 0.8 : 1), [q] = seg(v, th);
     return osn * (1 + zav * (0.34 * Math.pow(naj(0, Math.sin(Math.pow(q, 0.7) * Math.PI)), 0.72) - 0.2));
   }, 17, (c, x, y, z, _nx, ny, _nz, u, v) => {

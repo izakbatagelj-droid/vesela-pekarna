@@ -85,9 +85,9 @@ export function policaNadevov(): Group {
 export function kos(): Group {
   return enkratno('kos', () => {
     const g = new Gradnik();
-    g.dodaj(vrtenina([[0, -0.92], [0.098, -0.92], [0.106, -0.912], [0.13, -0.03], [0.128, -0.006]], 24), { barva: P.vanilija, snov: L, dno: 0.2 });
-    for (const y of [-0.86, -0.12]) g.dodaj(obroc(0.1 + (y + 0.92) * 0.0285 + 0.006, 0.006, 20, 4), { barva: EMAJL, snov: L, na: [0, y, 0], kot: [Math.PI / 2, 0, 0] });
-    g.dodaj(vrtenina([[0.13, -0.022], [0.143, -0.014], [0.147, 0.004], [0.143, 0.022], [0.13, 0.03], [0.113, 0.026], [0.103, 0.014], [0.1, 0.0045]], 32), { barva: (x, y, z, _a, _b, _c, c) => { c.set(P.koralna); if (y < 0.02 && Math.hypot(x, z) < 0.108) c.multiplyScalar(0.45); }, snov: L });
+    g.dodaj(vrtenina([[0, -0.92], [0.098, -0.92], [0.106, -0.912], [0.13, -0.03], [0.128, -0.006]], 18), { barva: P.vanilija, snov: L, dno: 0.2 });
+    for (const y of [-0.86, -0.12]) g.dodaj(obroc(0.1 + (y + 0.92) * 0.0285 + 0.006, 0.006, 16, 4), { barva: EMAJL, snov: L, na: [0, y, 0], kot: [Math.PI / 2, 0, 0] });
+    g.dodaj(vrtenina([[0.13, -0.022], [0.143, -0.014], [0.147, 0.004], [0.143, 0.022], [0.13, 0.03], [0.113, 0.026], [0.103, 0.014], [0.1, 0.0045]], 22), { barva: (x, y, z, _a, _b, _c, c) => { c.set(P.koralna); if (y < 0.02 && Math.hypot(x, z) < 0.108) c.multiplyScalar(0.45); }, snov: L });
     // temna globina: proti sredini črna, da je odprtina videti globoka tudi nad ploščo pulta
     const luknja = vrtenina([[0.102, 0.0055], [0.09, 0.0045], [0.05, 0.004], [0, 0.004]], 24), nl = luknja.getAttribute('normal');
     for (let i = 0; i < nl.count; i++) nl.setXYZ(i, 0, 0.6, 0.8); // normale proti igralcu: skoraj brez odseva neba
