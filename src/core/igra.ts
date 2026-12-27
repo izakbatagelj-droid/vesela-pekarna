@@ -969,14 +969,14 @@ export class Igra {
   /** Igralec pokaže na gosta pri pultu in pritisne sprožilec: gost pove zgodbico. */
   ogovori(): Izid {
     const g = this.gostPriPultu(); if (!g || this.premor) return NE(besedila.igra.priPultuNiGosta);
-    if ((g.tisina ?? 9) < 4) return DA; // naj najprej konča stavek
+    if ((g.tisina ?? 9) < 8) return DA; // naj najprej konča stavek
     this.poveZgodbico(g); return DA;
   }
 
   private oceni(g: Gost): void {
     const k = g.ocena ?? 0.8, ocena = Math.max(1, Math.min(5, Math.round(k * 5))), uspeh = ocena >= 4;
     const last = [[besedila.igra.skorja, besedila.igra.jeRavnoPravHrustljava, besedila.igra.jeMaloPrevecZapecena], [besedila.igra.sredica, besedila.igra.jeRahlaKotOblak, besedila.igra.jeNekolikoSuha], [besedila.igra.oblika, besedila.igra.jeNatancnaDoKonice, besedila.igra.biBilaLahkoLepsa]][Math.floor(this.nakljucno() * 3)]!;
-    const b = besedila.igra.ocenaOd5(last[0], uspeh ? last[1] : last[2], ocena);
+    const b = `${besedila.igra.ocenaOd5(last[0], uspeh ? last[1] : last[2], ocena)} ${uspeh ? STRANKE.oskar.hvala[0]! : STRANKE.oskar.odhod[0]!}`;
     if (uspeh) { this.profil.kovanci += 25; this.t.stat.zasluzek += 25; this.stej('kritik', 1); if (!this.t.stat.dogodki.includes('kritik')) this.t.stat.dogodki.push('kritik'); }
     this.odda({ t: 'posebno', id: 'kritik', uspeh, besedilo: b }); this.odda({ t: 'govor', gost: g.id, besedilo: b, razpolozenje: uspeh ? 'vesel' : 'zaskrbljen' });
     this.osveziCilje(); this.odpravi(g);

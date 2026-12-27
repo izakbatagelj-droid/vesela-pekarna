@@ -30,13 +30,13 @@ describe('govor gostov', () => {
   });
   it('neposnet stavek izpusti, napako na pladnju pa pove na splošno', () => {
     expect(kosiGovora('brin', 'Tega ni v posnetkih. Tri žemlje, prosim.')).toEqual(['tri žemlje', 'prosim']);
-    expect(kosiGovora('brin', 'Neznan stavek.')).toEqual([]); expect(kosiGovora('brin', 'Pet tort je odveč.', true)).toEqual(['hm to še ni čisto prav']);
+    expect(kosiGovora('brin', 'Neznan stavek.')).toEqual([]); expect(kosiGovora('brin', 'En krof? Tega nisem naročil.', true)).toEqual(['hm to še ni čisto prav']); expect(kosiGovora('brin', 'Še trije kruhi, prosim.', true)).toEqual(['še', 'prosim']); expect(kosiGovora('brin', 'Še en burek, prosim.', true)).toEqual(['še', 'en burek', 'prosim']); expect(kosiGovora('brin', 'Pet tort je odveč.', true)).toEqual(['hm to še ni čisto prav']);
   });
   it('gost med čakanjem pove dve različni zgodbici, ogovorjen pa še naslednjo', () => {
     const g: Igra = nova({ gostje: [{ kdo: 'brin', kaj: [{ izdelek: 'kruh', n: 1 }], embalaza: 'brez' }] }), vse: string[] = [];
     for (let i = 0; i < 60; i++) { cakaj(g, 1); for (const d of g.preberiDogodke()) if (d.t === 'govor') vse.push(d.besedilo); }
     expect(new Set(vse.filter((b) => (ZGODBICE.brin as string[]).includes(b))).size).toBe(2);
-    cakaj(g, 6); g.preberiDogodke(); expect(g.ogovori().ok).toBe(true); expect(g.preberiDogodke().filter((d) => d.t === 'govor')).toHaveLength(1);
+    cakaj(g, 9); g.preberiDogodke(); expect(g.ogovori().ok).toBe(true); expect(g.preberiDogodke().filter((d) => d.t === 'govor')).toHaveLength(1);
     expect(g.ogovori().ok).toBe(true); expect(g.preberiDogodke()).toHaveLength(0); // ne prekine samega sebe
   });
 });

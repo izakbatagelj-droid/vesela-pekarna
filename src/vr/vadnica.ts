@@ -51,5 +51,6 @@ export const NAMIGI: Record<string, { naslov: string; besedilo: string }> = {
   ozemalnik: { naslov: besedila.vadnica.ozemalnik, besedilo: besedila.vadnica.drziSprozilecDaSeKozarecPolni },
   blagajna: { naslov: besedila.vadnica.blagajna, besedilo: besedila.vadnica.koJeNarociloNaPladnjuPritisni },
   robot: { naslov: besedila.vadnica.drobtincek, besedilo: besedila.vadnica.sSprozilcemGaProsiNajPekac },
+  gost: { naslov: besedila.vadnica.pogovor, besedilo: besedila.vadnica.pokaziNaGostaInPritisniSprozilec },
   stojalo: { naslov: besedila.vadnica.vrtljivoStojalo, besedilo: besedila.vadnica.primiRobInGaZavrtiKremo },
 };

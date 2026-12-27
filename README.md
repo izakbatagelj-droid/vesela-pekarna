@@ -14,7 +14,7 @@ Slika je posnetek dejanske igre v emulatorju IWER. Konceptne reference so v mapi
 - **Pet posebnih dogodkov**: Maričin spomin, Oskarjeva ocena, Pikina torta, šolska skupina, trije krogi za Brina.
 - **Štirje načini** (Zgodba, Neskončni dan, Brez časa, Prosto pečenje) in **tri težavnosti**.
 - **Trgovina, okraski, 30 dosežkov, pet mini iger**, robot Drobtinček in tri ločena mesta za shranjevanje.
-- Gostje govorijo slovensko: naročijo na glas, se zahvalijo in med čakanjem povejo zgodbico. Usta sledijo glasu. S prazno roko pokaži na gosta pri pultu in pritisni sprožilec, da ga ogovoriš.
+- Gostje govorijo slovensko: naročijo na glas, se zahvalijo in med čakanjem povejo zgodbico. Usta sledijo glasu. S prazno roko pokaži na gosta pri pultu in pritisni sprožilec, da ti pove zgodbico. Če še govori, počakaj, da konča.
 - Vsi modeli, zvočni učinki in glasba nastanejo v kodi, posneti so le glasovi gostov. Brez računov, oglasov, sledilnikov in zahtevkov na tuje strežnike.
 
 ## Krmiljenje
@@ -22,7 +22,7 @@ Slika je posnetek dejanske igre v emulatorju IWER. Konceptne reference so v mapi
 | Vhod | Kaj naredi |
 |---|---|
 | Stranski gumb (levi ali desni) | Drži za prijem, spusti za odlaganje |
-| Sprožilec (levi ali desni) | Izbere, zažene napravo, nanaša kremo |
+| Sprožilec (levi ali desni) | Izbere, zažene napravo, zapre paket, nanaša kremo, s prazno roko ogovori gosta pri pultu |
 | Leva palica naprej | Lok do označenega kroga, ob vrnitvi v sredino teleport |
 | Desna palica levo ali desno | En obrat za 30° |
 | A | Pomoč za trenutno opravilo |
@@ -63,10 +63,10 @@ Ukaz zgradi igro in izpiše naslov, na primer `https://192.168.1.20:8443/vesela-
 | Ukaz | Kaj preveri |
 |---|---|
 | `npm run typecheck` | Strogi TypeScript |
-| `npm test` | Pravila, podatke, slovnico, shranjevanje, zvok, mini igre in simulacijo 30 dni |
+| `npm test` | Pravila, podatke, slovnico, shranjevanje, zvok, govor gostov, mini igre in simulacijo 30 dni |
 | `npm run build` | Produkcijsko gradnjo v `dist/` |
 | `npm run simulacija` | Izpiše rezultate po dnevih za vse tri težavnosti (`-- tezka` za eno) |
-| `npm run e2e` | Po gradnji odigra scenarije v aktivni seji WebXR z emulatorjem IWER, tudi cel 1. in 6. dan (dobro uro; `-- marica` za enega) |
+| `npm run e2e` | Po gradnji odigra scenarije v aktivni seji WebXR z emulatorjem IWER, tudi cel 1. in 6. dan ter govor gostov (12 zagonov, do ure in pol; `-- marica` za izbranega) |
 
 Zadnji rezultati so v [STANJE.md](STANJE.md), odločitve v [ODLOCITVE.md](ODLOCITVE.md), načrt z dokazi v [NACRT.md](NACRT.md).
 
@@ -74,16 +74,16 @@ Zadnji rezultati so v [STANJE.md](STANJE.md), odločitve v [ODLOCITVE.md](ODLOCI
 
 | Datoteka | Vsebina |
 |---|---|
-| `src/data/pogovori.ts` | Zgodbice gostov. Posnetki so v `public/glas`, seznam in razrez v `scripts/glasovi`; neposnet stavek se izpiše, gost pa ga le zamrmra |
-| `src/data/besedila.ts` | Vsi stavki, napisi in namigi zunaj drugih podatkovnih datotek |
+| `src/data/pogovori.ts` | Zgodbice gostov. Posnetki so v `public/glas`, njihovo kazalo v `src/data/posnetki.json`. Če stavek spremeniš, se izpiše, gost pa ga izpusti ali zamrmra, dokler ga ne posnameš znova. `scripts/glasovi` pripravi seznam in razreže posnetke, govor ustvariš posebej v ElevenLabs |
+| `src/data/besedila.ts` | Skoraj vsi stavki, napisi in namigi zunaj drugih podatkovnih datotek |
 | `src/data/izdelki.ts`, `recepti.ts` | Oblike besed, cene, dnevi odklepa, sestavine in koraki |
-| `src/data/stranke.ts` | Značaj, potrpljenje in stavki gostov |
+| `src/data/stranke.ts` | Značaj, potrpljenje in stavki gostov (tudi ti so posneti) |
 | `src/data/dnevi.ts`, `poglavja.ts` | Zgodba, cilji, gostje in naročila |
 | `src/data/nadgradnje.ts`, `dosezki.ts` | Trgovina, cene videza, dosežki |
 | `src/data/postavitev.ts` | Tloris, mesta predmetov, talni cilji |
 | `src/core/tezavnost.ts` | Časi, potrpljenje in omejitve po težavnosti |
 
-Testi preverijo enoličnost ID-jev, povezave med datotekami in to, da je vsak dan izvedljiv. Zgradba kode je opisana v [docs/ARHITEKTURA.md](docs/ARHITEKTURA.md). Po spremembi likov poženi `node scripts/speci-like.mjs`.
+Testi preverijo enoličnost ID-jev, povezave med datotekami in to, da je vsak dan izvedljiv. Opozorijo tudi, če po spremembi naročil, zgodbic ali glavnih stavkov manjka posnetek. Zgradba kode je opisana v [docs/ARHITEKTURA.md](docs/ARHITEKTURA.md). Po spremembi likov poženi `node scripts/speci-like.mjs`.
 
 ## Objava na GitHub Pages
 
@@ -96,7 +96,9 @@ Zahtevek za združitev sproži samo preverjanje, objave ne.
 ## Kaj ni preverjeno in znane omejitve
 
 - **Igra ni bila preizkušena na fizičnih očalih.** Cilj 72 slik na sekundo je zato nepreverjen, prav tako občutek prijema, tresljaji, berljivost skozi leče in glasnost.
-- Zvoki so izmerjeni (glasnost, kliki, podobnost), nihče pa jih še ni poslušal.
+- Naročnik je poslušal vzorec vseh 15 glasov in mu je všeč. Učinkov, glasbe in govora v sami igri še ni poslušal nihče; zvoki so le izmerjeni (glasnost, kliki, podobnost).
+- Usta v emulatorju sledijo posnetku. Kako prepričljivo je to na očalih, še ni preverjeno.
+- Pri redkejših napakah na pladnju gost reče le »Hm, to še ni čisto prav.«, podrobnost pa piše v oblačku.
 - Čas nalaganja na očalih ni izmerjen. V oblačnem brskalniku s programskim izrisom traja 10–25 sekund.
 - Simulirani igralec se ne zmoti. Da simulacija doseže vse zvezdice, še ne pomeni, da je težavnost za ljudi prav uglašena.
 - Sledenje rokam brez kontrolerjev ni podprto.
@@ -112,7 +114,7 @@ Zahtevek za združitev sproži samo preverjanje, objave ne.
 7. **Padec.** Žemljo spusti na tla, drugo poberi pred iztekom dveh sekund. Pričakovano: prva se po dveh sekundah vrne na varno mesto, druga ostane v roki.
 8. **Pečica.** Speci kruh in ga enkrat pusti predolgo. Pričakovano: jasno ločiš »Surovo«, »Pečeno« in »Zažgano« po napisu, videzu in zvoku. Zažgan kruh gre v koš.
 9. **Okraševanje.** V prostem pečenju pripravi torto. Z eno roko vrti stojalo, z drugo drži sprožilec na vrečki s kremo. Pričakovano: krema sledi konici, B odstrani zadnji okras.
-10. **Naročilo.** Za dva krofa na pladenj položi enega in počakaj. Pričakovano: gost reče »Še en krof, prosim.«, prvi krof ostane.
+10. **Naročilo.** Poslušaj naročilo za dva krofa, na pladenj položi enega in počakaj. Nato s prazno roko pokaži na gosta in pritisni sprožilec. Pričakovano: gost naroči na glas in premika usta, reče »Še en krof, prosim.«, prvi krof ostane, ob ogovoru pa pove zgodbico.
 11. **Plačilo.** Popolno naročilo potrdi z zelo hitrim dvojnim pritiskom z obema rokama. Pričakovano: kovanci se prištejejo enkrat, na vrsto pride naslednji gost.
 12. **Šumniki.** V nastavitvah odpri preizkus črk. Pričakovano: č, š, ž, Č, Š, Ž in »Že pečeš štrudelj?« so ostri in pravilni.
 13. **Premor.** Med peko pritisni Y, nato še gumb Meta in snemi očala. Pričakovano: ura, peka in potrpljenje stojijo, nadaljuješ brez časovnega preskoka.

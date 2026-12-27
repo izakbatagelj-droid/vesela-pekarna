@@ -20,8 +20,11 @@ function sestavi(kdo: string, besedilo: string): string[] | null {
 /** Posneti kosi za izgovor besedila. Neposnete stavke izpusti; ob napaki na pladnju jih nadomesti splošen stavek. Prazno pomeni, da govora ni. */
 export function kosiGovora(kdo: string, besedilo: string, napaka = false): string[] {
   const vse = sestavi(kdo, besedilo); if (vse) return vse;
-  const deli = (besedilo.match(/[^.!?…]+[.!?…]*/g) ?? []).flatMap((s) => sestavi(kdo, s) ?? []);
-  return deli.length ? deli : napaka && imaPosnetek(kdo, NI_PRAV) ? [normaliziraj(NI_PRAV)] : [];
+  // pri napaki samo delček stavka (»En krof?«) zveni kot novo naročilo
+  if (napaka) return /^Še /.test(besedilo) ? ['še', 'prosim'] : imaPosnetek(kdo, NI_PRAV) ? [normaliziraj(NI_PRAV)] : [];
+  const st = besedilo.match(/[^.!?…]+[.!?…]*/g) ?? [], deli: string[] = [];
+  for (let i = 0; i < st.length;) { let j = st.length, k: string[] | null = null; while (j > i && !(k = sestavi(kdo, st.slice(i, j).join('')))) j--; if (k) { deli.push(...k); i = j; } else i++; }
+  return deli;
 }
 /** Med različicami ima prednost posneta. */
 export function sGlasom(kdo: StrankaId, a: string[]): string[] { const p = a.filter((s) => imaPosnetek(kdo, s)); return p.length ? p : a; }

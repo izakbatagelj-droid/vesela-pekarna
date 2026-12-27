@@ -205,14 +205,16 @@ export class Zvok {
   }
   /** Zaporedoma izgovori posnete kose. Vrne false, če posnetka ni mogoče predvajati in naj lik mrmra. */
   async izreci(lik: string, kljuci: string[], na: V3): Promise<boolean> {
-    if (!kljuci.length) return false; if (!this.sme(false)) return true;
+    if (!kljuci.length || !this.sme(false)) return false; // brez zvoka lik vsaj premika usta
     const st = ++this.stIzreka, prej = this.izreka.get(lik); if (prej?.glas && this.glasovi.includes(prej.glas)) this.prekini(prej.glas, this.ctx!.currentTime); this.izreka.set(lik, { kosi: [], glas: null, st });
     const d = await this.pripraviGlas(lik), kosi = kljuci.map((k) => kosGovora(lik, k)); if (!d || !this.ctx || kosi.some((k) => !k)) return false;
     let zvoki: AudioBuffer[]; try { zvoki = await Promise.all(kosi.map((k) => this.ctx!.decodeAudioData(d.slice(k![0], k![0] + k![1])))); } catch { return false; }
     // medtem je lik začel drug stavek ali se je igra ustavila
     if (!this.ctx || this.izreka.get(lik)?.st !== st || !this.sme(false)) return true;
     const g = this.glas(`govor:${lik}`, 4, POSNETEK_MOC, 1, na, true, .05, 1, false); if (!g) return true;
-    let t = this.ctx.currentTime + .05; const izrek = this.izreka.get(lik)!; izrek.glas = g;
+    // drug gost še govori (hvala odhajajočega in pozdrav naslednjega): počakaj na konec
+    let t = this.ctx.currentTime + .05; for (const x of this.glasovi) if (x !== g && x.vrsta.startsWith('govor:')) t = Math.max(t, x.konec + .15);
+    const izrek = this.izreka.get(lik)!; izrek.glas = g;
     zvoki.forEach((z, i) => {
       const v = this.ctx!.createBufferSource(); v.buffer = z; v.connect(g.g); g.platno.vir(v, t, t + z.duration); izrek.kosi.push({ od: t, do: t + z.duration, o: kosi[i]![3], u: kosi[i]![4] });
       t += z.duration + (kljuci[i] === 'in' || kljuci[i] === 'še' || kljuci[i] === 'prosim za' ? -.05 : .03);
@@ -221,8 +223,9 @@ export class Zvok {
     return true;
   }
   /** Odprtost in zaokroženost ust natanko ob slišanem zvoku; null, ko lik ne govori posnetka. */
-  usta(lik: string): { odprto: number; okroglo: number } | null {
+  usta(lik: string, na?: { x: number; z: number }): { odprto: number; okroglo: number } | null {
     const i = this.izreka.get(lik); if (!i?.glas || !this.ctx) return null; if (!this.glasovi.includes(i.glas)) { i.glas = null; return null; }
+    if (na) { const p = i.glas.vozlisca[1] as PannerNode; p.positionX.value = na.x; p.positionZ.value = na.z; } // glas hodi z gostom
     const t = this.ctx.currentTime - (this.ctx.outputLatency || 0), k = i.kosi.find((x) => t >= x.od && t < x.do), U = this.ustnice; U.odprto = U.okroglo = 0;
     if (k) { const j = Math.min(k.o.length - 1, Math.floor((t - k.od) * 30)); U.odprto = parseInt(k.o[j]!, 36) / 35; U.okroglo = parseInt(k.u[j]!, 36) / 35; }
     return U;

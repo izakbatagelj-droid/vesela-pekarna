@@ -2,14 +2,20 @@
 
 ```
 src/core      pravila igre (čisti TypeScript, brez DOM in three)
-src/data      izdelki, recepti, stranke, dnevi, poglavja, nadgradnje, dosežki, besedila, postavitev
+src/data      izdelki, recepti, stranke, pogovori, kazalo posnetkov, dnevi, poglavja, nadgradnje, dosežki, besedila, postavitev
 src/sim       igralec za simulacijo, ki kliče iste ukaze kot VR
-src/view      prikaz: kit (gradnik, snovi, svetloba, pisave), hrana, okolje, liki, vmesnik, zvok, minigre
+src/view      prikaz: kit (gradnik, snovi, svetloba, pisave), hrana, naprave, okolje, liki, vmesnik, zvok
+src/minigre   mini igre: pravila (brez prikaza) in prikaz
+src/stran     začetna spletna stran
 src/vr        IWSDK: seja, vnosi, roke, prijem, teleport, kretnje
 dev/          razvojna galerija modelov (ni v produkciji)
 ```
 
 Pravila hranijo stanje, prikaz ga bere. Prikaz nikoli ne spreminja stanja mimo ukazov.
+
+## Govor gostov
+
+`src/core/govor.ts` besedilo iz oblačka razdeli na posnete kose, `src/view/zvok/index.ts` jih predvaja zaporedoma iz `public/glas`. Odprtost ust je izračunana vnaprej (30 vrednosti na sekundo) in shranjena v `src/data/posnetki.json`. Če posnetka ni, lik mrmra s sintetičnim glasom iz `src/view/zvok/govor.ts`.
 
 ## Pravila za modele
 

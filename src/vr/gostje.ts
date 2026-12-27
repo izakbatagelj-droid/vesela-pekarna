@@ -39,7 +39,7 @@ export class Gostje {
   private odstrani(id: number, v: Vid): void { v.lik.koren.removeFromParent(); v.nosi?.removeFromParent(); this.bazen.set(v.lik.id, v.lik); this.vidi.delete(id); }
 
   /** Vir gibanja ust; nastavi ga aplikacija, ker pozna zvok. */
-  usta: (lik: string) => { odprto: number; okroglo: number } | null = () => null;
+  usta: (lik: string, na: Vector3) => { odprto: number; okroglo: number } | null = () => null;
   obVstopu: (lik: string) => void = () => undefined;
   /** Glava gosta pri pultu, če je že prišel. */
   glavaPriPultu(g: Igra, v: Vector3): Vector3 | null { const x = g.gostPriPultu(), k = x && this.vidi.get(x.id); return k?.dosegel ? v.copy(k.lik.koren.position).setY(k.lik.visina * 0.85) : null; }
@@ -77,7 +77,7 @@ export class Gostje {
     this.vrataOdprta = 0; let n = 0; const gl = this.glava();
     for (const [id, v] of this.vidi) {
       const x = tek.gostje.find((y) => y.id === id); if (!x && !v.odhaja) this.odhod(v);
-      this.hodi(v, dt); v.lik.usta = this.usta(v.lik.id); v.lik.posodobi(dt, t);
+      this.hodi(v, dt); v.lik.usta = this.usta(v.lik.id, v.lik.koren.position); v.lik.posodobi(dt, t);
       const p = v.lik.koren.position; if (Math.abs(p.z - VRATA.z) < 0.95 && Math.abs(p.x - VRATA.x) < 0.8) this.vrataOdprta = 1;
       const r = Math.hypot(p.x - gl.x, p.z - gl.z), d = v.dalec ? r > BLIZU : r > DALEC; if (d !== v.dalec) { v.dalec = d; v.lik.dalec = d; }
       if (n < 16) this.sence.setMatrixAt(n++, _m.compose(_v.set(p.x, p.y + 0.004, p.z), _q.setFromAxisAngle(Y, v.lik.koren.rotation.y), v.lik.senca.scale));

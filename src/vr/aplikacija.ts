@@ -33,6 +33,8 @@ import { Teleport } from './teleport';
 import { KORAKI_VADNICE, NAMIGI, Vadnica } from './vadnica';
 import { Vnos } from './vnos';
 import { kosGovora, kosiGovora } from '../core/govor';
+import { ZGODBICE } from '../data/pogovori';
+import type { StrankaId } from '../data/stranke';
 import { besedila } from '../data/besedila';
 
 type Zaslon = 'mesta' | 'novaIgra' | 'meni' | 'dnevi' | 'uvod' | 'povzetek' | 'slavje' | 'premor' | 'nastavitve' | 'trgovina' | 'okraski' | 'dosezki' | 'mini' | 'miniNavodila' | 'miniRezultat' | 'pomoc' | 'knjiga' | 'kako' | 'sumniki' | 'vprasanje';
@@ -83,7 +85,7 @@ export class Aplikacija {
     this.inter = new Interakcija(() => this.g, this.vnos, this.prizor, this.predmeti, {
       zvok: zv, sporocilo: (b) => this.obvesti({ vrsta: 'namig', naslov: b }, true), tresljaj: (r, m, ms) => { if (this.g.profil.nastavitve.vibracije) this.vnos.tresljaj(r, m, ms); }, delci: (v, p, m) => this.prizor.delci.sprozi(v, p, m),
     });
-    this.gostje.usta = (l) => this.zvok.usta(l); this.gostje.obVstopu = (l) => { void this.zvok.pripraviGlas(l); };
+    this.gostje.usta = (l, na) => this.zvok.usta(l, na); this.gostje.obVstopu = (l) => { void this.zvok.pripraviGlas(l); };
     this.inter.gost = (v) => this.gostje.glavaPriPultu(this.g, v);
     this.inter.obNapravi = (n) => this.namigNaprave(n);
     for (const r of ['leva', 'desna'] as const) roka[r].add(this.rokavice[r].koren);
@@ -408,6 +410,7 @@ export class Aplikacija {
         const kdo = v.lik.id, raz = d.t === 'govor' ? d.razpolozenje : 'vesel', kosi = kosiGovora(kdo, d.besedilo, d.t === 'govor' && d.napaka), p = v.lik.koren.position, kje: [number, number, number] = [p.x, v.lik.visina * 0.88, p.z];
         this.gostje.reci(d.gost, d.besedilo, this.t, kosi.reduce((n, k) => n + kosGovora(kdo, k)![2], 0));
         const mrmraj = (): void => { v.lik.govori(Math.min(3.2, d.besedilo.length * 0.06)); z.govor(kdo, Math.min(14, Math.ceil(d.besedilo.length / 5)), kje, raz); };
+        if ((ZGODBICE[kdo as StrankaId] as string[] | undefined)?.includes(d.besedilo)) this.namigNaprave('gost');
         if (!kosi.length) mrmraj(); else void z.izreci(kdo, kosi, kje).then((ok) => { if (!ok) mrmraj(); });
         break;
       }

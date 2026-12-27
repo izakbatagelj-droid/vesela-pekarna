@@ -37,7 +37,7 @@ export function tablaVadnice(p: Plosca, m: ModelVadnice, _ikone: Ikone): void {
 }
 /** Stalna tabla. Gumba (če `gumbi`): vadnica, zapri. */
 export function tablaKakoIgram(p: Plosca, m: { gumbi: boolean }, _ikone: Ikone): void {
-  const v = [['stranski', besedila.zasloniIgra.stranskiGumb, besedila.zasloniIgra.drziInPrimiSpustiInOdlozi], ['sprozilec', besedila.zasloniIgra.sprozilec, besedila.zasloniIgra.izberiZazeniNapravoAliOkrasiTorto],
+  const v = [['stranski', besedila.zasloniIgra.stranskiGumb, besedila.zasloniIgra.drziInPrimiSpustiInOdlozi], ['sprozilec', besedila.zasloniIgra.sprozilec, besedila.zasloniIgra.izberiZazeniNapravoAliOgovori],
     ['palica', besedila.zasloniIgra.levaPalicaNaprej, besedila.zasloniIgra.pokaziCiljSpustiPalicoInSe], ['palica', besedila.zasloniIgra.desnaPalica, besedila.zasloniIgra.nagniLevoAliDesnoInSe],
     ['tipkaA', besedila.zasloniIgra.desniKontroler, besedila.zasloniIgra.odpriAliZapriPomoc], ['tipkaX', besedila.zasloniIgra.leviKontroler, besedila.zasloniIgra.odpriAliZapriKnjigoReceptov], ['tipkaY', besedila.zasloniIgra.leviKontroler, besedila.zasloniIgra.odpriPremorAliNadaljuj]] as const;
   p.narisi((c, w, h, d) => {

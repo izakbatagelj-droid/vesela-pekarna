@@ -64,7 +64,9 @@ Oznake dokazov: **T** = samodejni test, **E** = aktivna seja WebXR v emulatorju 
 
 - [x] Slovnica: 1 krof, 2 krofa, 3 krofi, 4 krofi, 5 krofov; tožilnik v stavku; spol govorca (T) — **dokaz:** T: `podatki.test.ts` »slovnica«
 - [x] Preizkus šumnikov na strani in v VR (B, E) — **dokaz:** B: `docs/posnetki/stran.jpg`, E: `zaslon-sumniki.png`
-- [x] Zvok: različni učinki, glasba, ločeni glasnosti, izklop (T, B) — **dokaz:** T: `zvok.test.ts`; meritve `scripts/zvok-izris.mjs`. Nihče ga še ni poslušal.
+- [x] Zvok: različni učinki, glasba, ločeni glasnosti, izklop (T, B) — **dokaz:** T: `zvok.test.ts`; meritve `scripts/zvok-izris.mjs`. Učinkov in glasbe še ni poslušal nihče.
+- [x] Posneti glasovi 15 gostov, naročila na glas, premikanje ust, zgodbice in ogovor s sprožilcem (T, E) — **dokaz:** T: `govor.test.ts`; E: `govor`. Naročnik je poslušal vzorec glasov, v igri na očalih še ne.
+- [x] Cel 1. in 6. dan samo z gibi in gumbi krmilnikov (E) — **dokaz:** E: `dan 1`, `dan 6`
 - [x] Obremenitveni prizor in prikaz časa, klicev, trikotnikov (E) — **dokaz:** E: `scripts/e2e/zmogljivost.mjs`, `obremenitev.png`
 - [x] Workflowa za PR in objavo (pregled YAML, enaki ukazi lokalno) — **dokaz:** zagon »Preverjanje« na GitHubu uspešen; objava bo stekla šele po združitvi
 - [x] Gradnja pod `/vesela-pekarna/` brez 404 (B) — **dokaz:** E: `svet` (28 zahtevkov, vsi z istega izvora, brez 404)

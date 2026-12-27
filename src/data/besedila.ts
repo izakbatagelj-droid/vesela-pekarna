@@ -465,7 +465,7 @@ export const besedila = {
     stranskiGumb: 'Stranski gumb',
     drziInPrimiSpustiInOdlozi: 'Drži in primi. Spusti in odloži.',
     sprozilec: 'Sprožilec',
-    izberiZazeniNapravoAliOkrasiTorto: 'Izberi, zaženi napravo ali okrasi torto.',
+    izberiZazeniNapravoAliOgovori: 'Izberi, zaženi napravo ali ogovori gosta.',
     levaPalicaNaprej: 'Leva palica naprej',
     pokaziCiljSpustiPalicoInSe: 'Pokaži cilj. Spusti palico in se premakni.',
     desnaPalica: 'Desna palica',
@@ -769,6 +769,8 @@ export const besedila = {
     drobtincek: 'Drobtinček',
     sSprozilcemGaProsiNajPekac: 'S sprožilcem ga prosi, naj pekač odnese v vitrino.',
     vrtljivoStojalo: 'Vrtljivo stojalo',
+    pogovor: 'Pogovor z gostom',
+    pokaziNaGostaInPritisniSprozilec: 'Gost ima še več zgodb. S prazno roko pokaži nanj in pritisni sprožilec.',
     primiRobInGaZavrtiKremo: 'Primi rob in ga zavrti. Kremo nanašaš s sprožilcem.',
   },
 } as const;
