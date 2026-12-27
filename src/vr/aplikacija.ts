@@ -94,17 +94,17 @@ export class Aplikacija {
     this.kazalci.prijavi(this.kartica, () => { if (this.g.tek) this.g.tek.pripet = null; });
     const rv = (): RokaVnos => ({ p: new Vector3(), q: this.vnos.leva.q.clone(), sprozilec: false, sprozilecPritisk: false, prijem: false, prijemPritisk: false, prijemSpust: false, veljavna: false }); this.miniRokeV = { leva: rv(), desna: rv() };
     this.teleport.obTeleportu = (i) => { zv('teleport'); this.vadniKorak(this.vadnica.javi('teleport', CILJI[i]!.postaja)); }; this.teleport.obObratu = () => { zv('obrat'); this.vadniKorak(this.vadnica.javi('obrat')); };
-    this.vidnostSveta(); this.uporabiProfil();
+    this.poMenjaviDneva(); // takoj uporabi tudi svetlobo in videz prvega poglavja
   }
 
   static async ustvari(posoda: HTMLElement, stran: Stran | null, napredek: (d: number) => void): Promise<Aplikacija> {
     const world = await World.create(posoda, {
-      xr: { sessionMode: SessionMode.ImmersiveVR, referenceSpace: { type: ReferenceSpaceType.LocalFloor, required: true }, offer: 'none', features: { handTracking: false, layers: true } },
+      xr: { sessionMode: SessionMode.ImmersiveVR, referenceSpace: { type: ReferenceSpaceType.LocalFloor, required: true }, offer: import.meta.env.DEV ? 'once' : 'none', features: { handTracking: false, layers: true } },
       render: { fov: 60, near: 0.05, far: 160, camera: { position: [0, 1.6, 0.1], lookAt: [0, 1.25, -2] } }, input: { canvasPointerEvents: false },
       features: { locomotion: false, grabbing: false, physics: false, spatialUI: false },
     });
     world.renderMode = 'on-demand'; // zunaj seje ne izrisujemo v prazno
-    await naloziLike(); napredek(0.35); nastaviIzris(world.renderer); world.renderer.setPixelRatio(Math.min(2, devicePixelRatio)); world.renderer.xr.setFoveation?.(0.6); world.scene.background = new Color(0xbfe3f2);
+    await naloziLike().catch((n) => console.warn('Pripravljeni liki niso dosegljivi, sestavil jih bom sproti.', n)); napredek(0.35); nastaviIzris(world.renderer); world.renderer.setPixelRatio(Math.min(2, devicePixelRatio)); world.renderer.xr.setFoveation?.(0.6); world.scene.background = new Color(0xbfe3f2);
     await new Promise((r) => setTimeout(r)); const a = new Aplikacija(world, stran); napredek(0.75); await new Promise((r) => setTimeout(r));
     a.ikone = await narediIkone(world.renderer, 160); napredek(0.88);
     for (const id of STRANKA_IDS) a.ikone.set(id, await portret(world.renderer, id, 160)); napredek(1);
@@ -129,10 +129,12 @@ export class Aplikacija {
   }
   private vidnost(v: VisibilityState): void {
     this.world.renderMode = v === VisibilityState.NonImmersive && !document.body.classList.contains('ogled') ? 'on-demand' : 'continuous';
-    if (v === VisibilityState.Visible) { this.stran?.stanje({ vrsta: 'vSeji' }); this.stran?.skrij(true); this.umeriCez = 0.6; this.zvok.premor(false); if (!this.zaslon && !this.g.tek) this.odpri(this.mesto ? 'meni' : 'mesta'); }
+    if (v === VisibilityState.Visible) { this.stran?.stanje({ vrsta: 'vSeji' }); this.stran?.skrij(true); if (this.novaSeja) { this.novaSeja = false; this.umeriCez = 0.6; } // samo ob vstopu; po sistemskem meniju igralca ne premikamo
+      this.zvok.premor(false); if (!this.zaslon && !this.g.tek) this.odpri(this.mesto ? 'meni' : 'mesta'); }
     else if (v !== VisibilityState.NonImmersive) this.zacasniPremor(); // univerzalni meni ali sneta očala
   }
-  private konecSeje(): void { this.zacasniPremor(); this.shrani(); this.zvok.premor(true); this.stran?.skrij(false); this.stran?.stanje({ vrsta: 'pripravljeno' }); }
+  private novaSeja = true;
+  private konecSeje(): void { this.novaSeja = true; this.zacasniPremor(); this.shrani(); this.zvok.premor(true); this.stran?.skrij(false); this.stran?.stanje({ vrsta: 'pripravljeno' }); }
   /** Izguba fokusa: vse se ustavi, nadaljevanje je igralčeva odločitev. */
   private zacasniPremor(): void { if (this.g.tek && !this.g.tek.koncan && !this.zaslon && !this.mini) this.odpri('premor'); this.shrani(); }
 

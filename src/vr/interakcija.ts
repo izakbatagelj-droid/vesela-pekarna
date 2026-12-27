@@ -82,7 +82,7 @@ export class Interakcija {
         continue;
       }
       if (p.v === 'skleda' && p.zmes) { dodaj(`zmes`, _v, 0.075, v.koren, 'testo', { primi: (r) => this.povej(r, g.vzemiIzSklede(r)) }); _w.set(0.1, 0.09, 0).applyMatrix4(v.koren.matrixWorld); dodaj(`p${p.id}`, _w, 0.035, v.koren, 'skleda', { primi: (r) => g.vzemi(r, p.id) }); continue; }
-      const x: Partial<Tarca> = { primi: (r) => g.vzemi(r, p.id), prednost: vr ? 0.02 : 0 };
+      const x: Partial<Tarca> = { primi: (r) => g.vzemi(r, p.id), prednost: p.mesto.startsWith('roka.') ? -0.06 : vr ? 0.02 : 0 }; // predaja iz druge roke ima prednost pred tem, kar leži spodaj
       if (p.v === 'paket') x.sprozi = () => this.sproziPaket(p);
       if (p.ref === 'caj' && korakKosa(p)?.op === 'odstrani') { x.primi = x.sprozi = () => g.delaj(p.id, 'odstrani'); }
       dodaj(`p${p.id}`, _v, p.v === 'kos' && jeVelik(p) ? 0.12 : p.v === 'paket' ? 0.09 : p.ref === 'valjar' ? 0.08 : 0.055, v.koren, p.v, x);

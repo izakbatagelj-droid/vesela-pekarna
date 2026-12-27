@@ -8,3 +8,18 @@ Vsaka vrstica: odločitev, razlog, učinek na igralca, preverjanje.
 4. **Pekač je obenem pladenj za prenos.** Izdelki gredo na pekač, pekač v pečico in nato v vitrino. Učinek: manj nošenja po en kos. Pekačev je za enega več, kot je pečic (rezervni pladenj).
 5. **Sendvič nastane iz pečene žemlje**, kot pravi preglednica receptov, čeprav slika 05 kaže toast. Specifikacija ima prednost pred ilustracijo.
 6. **Pisavi Baloo 2 in Caprasimo (OFL)** sta priloženi lokalno, s šumniki. Napisi v VR so izrisani na platno in se osvežijo samo ob spremembi.
+7. **Ena kretnja, en korak.** Kretnje brez gumba: dlan ali orodje se premika po kosu, pravila štejejo pot v metrih, ne sličic. Učinek: gib je enak pri 36 in 120 slikah na sekundo. Preverjanje: `tests/kretnje.test.ts`.
+8. **Napačna mešanica se zavrne takoj.** V skledo gre samo sestavina, s katero je še mogoč kak odklenjen recept. Učinek: igralec ne more pokvariti cele serije, zadnjo sestavino pa lahko vzame nazaj (B ali gumb »Razveljavi«).
+9. **Vitrina je vsak dan prazna.** Zaloga se ne prenaša v naslednji dan. Razlog: cilji dneva so primerljivi in merljivi. Pred prvim gostom je 20–40 sekund za pripravo.
+10. **Zvezdice.** Druga in tretja štejeta le, če je dosežen glavni cilj istega dne. Hrani se najboljši rezultat dneva.
+11. **Težavnost.** Vpliva na čas prihodov, potrpljenje, število dodatnih gostov, največ kosov na vrsto, čas do zažganega in pogostost namigov. Doseg rok in velikost tarč sta enaka. Večje naročilo dobi več potrpljenja.
+12. **Neskončni dan** se konča prostovoljno ali po treh gostih, ki odidejo nepostreženi, da ima rekord pomen.
+13. **Napitek se ohladi po 75 sekundah samo v zimskem poglavju.** Vsako poglavje ima eno svoje pravilo: potrpežljivi gostje, izdelek dneva, topli napitki, dva vala, dobro ime.
+14. **Dlan ne tone skozi pult.** Če je prava roka pod ploščo, se vidna rokavica s predmetom zadrži na njej. Globlje od 22 cm pod ploščo prijem ni mogoč.
+15. **Odprtje knjige ali pomoči ne izpusti predmeta.** Čas stoji. Če igralec medtem spusti stranski gumb, se predmet po zaprtju varno odloži. Testo in masa se nikoli ne izgubita.
+16. **Drobtinček je talni robot (0,95 m)** in ne namizni kot na sliki 03, ker mora pladenj peljati do vitrine. Pokličeš ga z žarkom od daleč.
+17. **Prosto pečenje, vadnica in mini igre odložijo začeti dan** in ga po izhodu vrnejo. Drugi načini pred prekinitvijo vprašajo.
+18. **Statična karta senc.** Sence se izrišejo samo ob spremembi prizora, premični predmeti imajo mehko stično senco. Razlog: Quest 3.
+19. **Seja zahteva 72 Hz**, če brskalnik to podpira, ker je to cilj specifikacije (privzeto je na Quest 3 lahko več).
+20. **Tipka B** ni v preglednici specifikacije. Dodana je kot bližnjica za razveljavitev; ista funkcija je vedno dosegljiva tudi z gumbom ob postaji.
+21. **Emulator brez CLI IWSDK.** `iwsdk dev up` zažene strežnik, njegov upravljani brskalnik pa se v oblaku ne prenese (`cdn.playwright.dev` je zunaj dovoljenega omrežja). Zato `scripts/e2e` vstavi isti emulator IWER neposredno v nameščeni Chromium in preizkuša produkcijsko gradnjo. Na domačem računalniku deluje tudi `npm run dev:iwsdk`, če Playwright sme prenesti brskalnik; tega nisem mogel potrditi.

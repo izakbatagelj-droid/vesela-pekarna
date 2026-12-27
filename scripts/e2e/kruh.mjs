@@ -17,7 +17,7 @@ try {
   // padec in vrnitev po 2 s, preklic ob prijemu
   await i.primiTarco(G, `p${k[0].id}`); const dom = `pekac:${pk}/0`; await i.vrzi(G, -0.6, 0.9, 1.0); preveri((await i.predmeti()).find((p) => p.id === k[0].id).mesto === 'tla', 'spuščen hlebec leži na tleh'); await e.cakaj(1.2); await i.primiTarco(G, `p${k[0].id}`); await e.cakaj(1.6); preveri((await i.predmeti()).find((p) => p.id === k[0].id).mesto === 'roka.desna', 'prijem prekliče vrnitev'); await i.vrzi(G, -0.6, 0.9, 1.0); await e.cakaj(2.6); preveri((await i.predmeti()).find((p) => p.id === k[0].id).mesto === dom, 'po dveh sekundah se vrne na pekač');
   // predaja med rokama
-  await i.primiTarco(G, `p${k[0].id}`); await i.primiTarco(D, `p${k[0].id}`); preveri(!(await i.drzi(G)) && (await i.drzi(D))?.id === k[0].id, 'predaja iz desne v levo roko'); await e.spusti(G); await i.na('prodaja'); preveri((await i.drzi(D))?.id === k[0].id, 'predmet se ob teleportu premakne z igralcem');
+  await i.primiTarco(G, `p${k[0].id}`); await i.primiTarco(D, `p${k[0].id}`); console.log('    predaja:', k[0].id, await i.drzi(G), await i.drzi(D)); preveri(!(await i.drzi(G)) && (await i.drzi(D))?.id === k[0].id, 'predaja iz desne v levo roko'); await e.spusti(G); await i.na('prodaja'); preveri((await i.drzi(D))?.id === k[0].id, 'predmet se ob teleportu premakne z igralcem');
   // obrat: en korak na odklon
   const y0 = await e.igra('(a)=>a.world.player.rotation.y'); await e.palica(G, 1, 0); await e.cakaj(0.5); const y1 = await e.igra('(a)=>a.world.player.rotation.y'); await e.palica(G, 0, 0); preveri(Math.abs(Math.abs(y1 - y0) - Math.PI / 6) < 1e-3, 'zadržana palica obrne natanko za 30°'); await e.palica(G, -1, 0); await e.palica(G, 0, 0);
   // premor

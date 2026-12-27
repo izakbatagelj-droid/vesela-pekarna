@@ -13,7 +13,8 @@
     "simulacija": "vite-node scripts/simulacija.ts",
     "build": "vite build",
     "preview": "vite preview --port 4173 --strictPort",
-    "e2e": "node scripts/e2e/zazeni.mjs"
+    "e2e": "node scripts/e2e/zazeni.mjs",
+    "dev:runtime": "IWSDK_DEV=1 vite"
   },
   "engines": {
     "node": ">=22.12.0"

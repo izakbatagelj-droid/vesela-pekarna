@@ -43,7 +43,7 @@ npm ci
 npm run dev
 ```
 
-Stran je na `http://127.0.0.1:8081/vesela-pekarna/`. Z `npm run dev:iwsdk` dobiš še emulator IWSDK. V običajnem brskalniku brez očal gumb »Poglej pekarno« odpre pogled v prostor.
+Stran je na `http://127.0.0.1:8081/vesela-pekarna/`. Z `npm run dev:iwsdk` zaženeš še razvojna orodja in emulator IWSDK (ob prvem zagonu preneseta svoj brskalnik). V običajnem brskalniku brez očal gumb »Poglej pekarno« odpre pogled v prostor.
 
 Uporabni dodatki k naslovu: `?razvoj` pokaže preizkus šumnikov, `?meritev` tablo z meritvami, `?obremenitev` ponovljiv prizor s šestimi gosti, polno vitrino, tremi pečicami, robotom in okrašeno torto.
 
