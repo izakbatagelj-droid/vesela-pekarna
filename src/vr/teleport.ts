@@ -4,7 +4,7 @@ import { CILJI } from '../data/postavitev';
 import { snovDodatna } from '../view/kit/snovi';
 import type { Vnos } from './vnos';
 
-const PIK = 22, _m = new Matrix4();
+const PIK = 27, _m = new Matrix4();
 /** Teleport na označena mesta in obrat po korakih. Brez drsenja in brez vsiljenih premikov glave. */
 export class Teleport {
   readonly koren = new Group();
@@ -17,6 +17,8 @@ export class Teleport {
   /** Mesta brez kupljene naprave niso cilj. */
   odprto: (i: number) => boolean = () => true;
   readonly cilji = CILJI;
+  /** Začetna hitrost loka v m/s: z enim skokom doseže vsak cilj v pekarni. */
+  readonly hitrost = 7;
   obTeleportu?: (i: number) => void; obObratu?: (smer: -1 | 1) => void;
 
   constructor(private world: World, private vnos: Vnos, private talni: Group[]) {
@@ -52,8 +54,8 @@ export class Teleport {
   get merim(): boolean { return this.meri; }
   get izbran(): number { return this.cilj; }
   private narisi(): void {
-    const r = this.vnos.leva; this.p.copy(r.zarekP); this.v.copy(r.zarekS).multiplyScalar(4.6); this.lok.visible = true; let n = 0, xz: [number, number] | null = null;
-    for (let i = 0; i < 60; i++) { this.p.addScaledVector(this.v, 0.02); this.v.y -= 9.8 * 0.02; if (i % 3 === 0 && n < PIK) { const s = 1 - n * 0.015; _m.makeScale(s, s, s).setPosition(this.p); this.lok.setMatrixAt(n++, _m); } if (this.p.y <= 0.02) { xz = [this.p.x, this.p.z]; break; } }
+    const r = this.vnos.leva; this.p.copy(r.zarekP); this.v.copy(r.zarekS).multiplyScalar(this.hitrost); this.lok.visible = true; let n = 0, xz: [number, number] | null = null;
+    for (let i = 0; i < 80; i++) { this.p.addScaledVector(this.v, 0.02); this.v.y -= 9.8 * 0.02; if (i % 3 === 0 && n < PIK) { const s = 1 - n * 0.013; _m.makeScale(s, s, s).setPosition(this.p); this.lok.setMatrixAt(n++, _m); } if (this.p.y <= 0.02) { xz = [this.p.x, this.p.z]; break; } }
     this.lok.count = n; this.lok.instanceMatrix.needsUpdate = true; this.cilj = -1;
     if (xz) { let naj = 0.85; CILJI.forEach((c, i) => { if (!this.odprto(i)) return; const d = Math.hypot(c.x - xz![0], c.z - xz![1]); if (d < naj) { naj = d; this.cilj = i; } }); }
     this.talni.forEach((t, i) => (t.userData.osvetli as ((b: boolean) => void) | undefined)?.(i === this.cilj));

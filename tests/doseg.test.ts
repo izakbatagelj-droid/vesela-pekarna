@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { Vector3 } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type * as Naprave from '../src/view/naprave';
@@ -61,5 +62,9 @@ describe('doseg brez koraka in sklanjanja', () => {
   });
   it('talni cilj ima prostor za telo in stoji zunaj pulta', () => {
     for (const c of CILJI) { const pred = new Vector3(-Math.sin(c.yaw), 0, -Math.cos(c.yaw)), o = OKVIRJI[c.postaja]; expect(Math.hypot(o.x - c.x, o.z - c.z), c.ime).toBeLessThan(1.4); expect(pred.length()).toBeCloseTo(1); }
+  });
+  it('z enim lokom teleporta je dosegljiv vsak cilj, tudi sede', () => {
+    const v = Number(/readonly hitrost = ([\d.]+)/.exec(readFileSync('src/vr/teleport.ts', 'utf8'))![1]), dlan = 0.75, domet = ((v * v) / 9.8) * Math.sqrt(1 + (2 * 9.8 * dlan) / (v * v)) + 0.85 - 0.1; // pristajalni krog 0,85 m
+    for (const a of CILJI) for (const b of CILJI) expect(Math.hypot(a.x - b.x, a.z - b.z), `${a.ime} → ${b.ime}`).toBeLessThan(domet);
   });
 });

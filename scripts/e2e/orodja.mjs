@@ -54,8 +54,8 @@ export class Emulator {
   async primi(r) { await this.gumb(r, 'squeeze', 1); await this.slicic(3); } async spusti(r) { await this.gumb(r, 'squeeze', 0); await this.slicic(3); }
   /** Teleport z levo palico: roka pomeri v talni krog, palica naprej in nazaj v sredino. */
   async pojdi(i) {
-    const c = await this.igra('(a,i)=>{const C=a.teleport.cilji.map(c=>[c.x,c.z]);const g=a.glava;return {c:C[i],g:[g.x,g.y,g.z],m:a.teleport.mesto}}', i); if (c.m === i) return true;
-    const dx = c.c[0] - c.g[0], dz = c.c[1] - c.g[2], d = Math.hypot(dx, dz) || 1, px = c.g[0] + (dx / d) * 0.25, pz = c.g[2] + (dz / d) * 0.25, y = 1.15, D = Math.max(0.05, d - 0.25), v = 4.6;
+    const c = await this.igra('(a,i)=>{const C=a.teleport.cilji.map(c=>[c.x,c.z]);const g=a.glava;return {c:C[i],g:[g.x,g.y,g.z],m:a.teleport.mesto,v:a.teleport.hitrost??4.6}}', i); if (c.m === i) return true;
+    const dx = c.c[0] - c.g[0], dz = c.c[1] - c.g[2], d = Math.hypot(dx, dz) || 1, px = c.g[0] + (dx / d) * 0.25, pz = c.g[2] + (dz / d) * 0.25, y = 1.15, D = Math.max(0.05, d - 0.25), v = c.v;
     // kot meta za domet D z višine y
     let naj = -1.5, m = 9; for (let k = -1.55; k < 0.6; k += 0.01) { const vy = v * Math.sin(k), vx = v * Math.cos(k), t = (vy + Math.sqrt(vy * vy + 2 * 9.8 * y)) / 9.8, e = Math.abs(vx * t - D); if (e < m) { m = e; naj = k; } }
     await this.roka('leva', px, y, pz, [(dx / d) * Math.cos(naj), Math.sin(naj), (dz / d) * Math.cos(naj)]); await this.palica('leva', 0, -1); await this.slicic(2); await this.palica('leva', 0, 0); await this.slicic(3); return (await this.igra('(a)=>a.teleport.mesto')) === i;
