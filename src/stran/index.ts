@@ -2,10 +2,11 @@ import './stran.css';
 import { ikonaSvg } from '../view/vmesnik/ikone';
 import { ilustracija } from './ilustracija';
 import { besedila } from '../data/besedila';
+import type { Soba } from '../skupaj/soba';
 
 export type KodaNapake = 'nepodprto' | 'zavrnjeno' | 'nivarno' | 'zasedeno' | 'splosno';
 export type StanjeStrani = { vrsta: 'preverjam' } | { vrsta: 'pripravljeno' } | { vrsta: 'nalagam'; delez: number } | { vrsta: 'vSeji' } | { vrsta: 'napaka'; koda: KodaNapake };
-export interface DejanjaStrani { zacni(): void; preveriZnova(): void; predogled?(): void }
+export interface DejanjaStrani { zacni(): void; preveriZnova(): void; predogled?(): void; skupaj?(soba: Soba): void }
 export interface Stran { stanje(s: StanjeStrani): void; opozorilo(besedilo: string | null): void; skrij(b: boolean): void }
 
 const NAPAKE: Record<KodaNapake, readonly [naslov: string, opis: string]> = {
@@ -26,6 +27,7 @@ export function ustvariStran(koren: HTMLElement, dejanja: DejanjaStrani): Stran 
   <h1 id="vp-naslov">Vesela pekarna</h1>
   <ul class="vp-navodila"><li>Primi s stranskim gumbom.</li><li>Izberi s sprožilcem.</li></ul>
   <button type="button" class="vp-zacni" disabled><span></span>${ikonaSvg('igraj')}</button>
+  <button type="button" class="vp-skupaj">${besedila.dvoje.igraj}</button>
   <button type="button" class="vp-demo">${besedila.stran.poglejDemo}</button>
   <div class="vp-napaka" role="alert" hidden><b></b><p></p><div class="vp-gumbi"><button type="button" class="vp-znova">Preveri znova</button></div></div>
   <div class="vp-stanje" role="status" aria-live="polite"></div>
@@ -38,6 +40,18 @@ export function ustvariStran(koren: HTMLElement, dejanja: DejanjaStrani): Stran 
   koren.append(el);
   const q = <T extends Element>(s: string): T => el.querySelector<T>(s)!;
   const slika = q<SVGSVGElement>('.vp-slika'), kartica = q<HTMLElement>('.vp-kartica'), zacni = q<HTMLButtonElement>('.vp-zacni'), napis = q<HTMLElement>('.vp-zacni span'), puscica = q<SVGElement>('.vp-zacni svg');
+  const skupaj = q<HTMLButtonElement>('.vp-skupaj'), soba = new URLSearchParams(location.search).get('soba') ?? '';
+  const prikaziSkupaj = (povabilo = ''): void => {
+    skupaj.disabled = true;
+    void import('./skupaj').then(({ pripraviSkupaj }) => {
+      pripraviSkupaj(el, povabilo, () => !zacni.disabled, (s) => dejanja.skupaj?.(s));
+      skupaj.disabled = false;
+      if (!povabilo) skupaj.click();
+    }).catch(() => { skupaj.disabled = false; opoz.textContent = besedila.dvoje.napaka; opoz.hidden = false; });
+  };
+  skupaj.hidden = !dejanja.skupaj;
+  skupaj.onclick = () => prikaziSkupaj();
+  if (dejanja.skupaj && /^\d{4}$/.test(soba)) prikaziSkupaj(soba);
   const napaka = q<HTMLElement>('.vp-napaka'), status = q<HTMLElement>('.vp-stanje'), trak = q<HTMLElement>('.vp-trak'), opoz = q<HTMLElement>('.vp-opozorilo'), znova = q<HTMLButtonElement>('.vp-znova');
 
   // Klic teče neposredno v obravnavi klika, ker brskalnik sejo XR dovoli samo ob uporabnikovi gesti.
@@ -56,7 +70,7 @@ export function ustvariStran(koren: HTMLElement, dejanja: DejanjaStrani): Stran 
 
   const stanje = (s: StanjeStrani): void => {
     const jeNapaka = s.vrsta === 'napaka', imelFokus = zacni === document.activeElement || znova === document.activeElement;
-    zacni.disabled = s.vrsta !== 'pripravljeno'; puscica.style.display = zacni.disabled ? 'none' : '';
+    zacni.disabled = s.vrsta !== 'pripravljeno'; el.dispatchEvent(new Event('pripravljena-pekarna')); puscica.style.display = zacni.disabled ? 'none' : '';
     napis.textContent = s.vrsta === 'preverjam' ? besedila.stran.preverjamOcala : s.vrsta === 'nalagam' ? 'Pripravljam …' : s.vrsta === 'vSeji' ? besedila.stran.igraTece : besedila.stran.zacniIgro;
     status.textContent = s.vrsta === 'nalagam' ? besedila.stran.peciceSeOgrevajo(Math.round(Math.max(0, Math.min(1, s.delez)) * 100)) : s.vrsta === 'vSeji' ? besedila.stran.nadeniSiOcalaPekarnaTeCaka : '';
     if (s.vrsta === 'vSeji' && film.open) film.close();

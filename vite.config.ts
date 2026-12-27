@@ -1,8 +1,15 @@
+import { execFileSync } from 'node:child_process';
 import { defineConfig } from 'vitest/config';
 import { iwsdkDev } from '@iwsdk/vite-plugin-dev';
 
 // Vtičnik IWSDK (emulator IWER, orodja) je samo za razvoj z `npm run dev:iwsdk`.
 // Navaden razvoj, testi in gradnja ga ne vključijo, zato emulatorja ni v produkciji.
+function razlicica(): string {
+  if (process.env.GITHUB_SHA) return process.env.GITHUB_SHA;
+  try { return execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(); }
+  catch { return 'lokalna'; }
+}
+
 const zIwsdk = process.env.npm_lifecycle_event === 'dev:iwsdk' || process.env.IWSDK_DEV === '1';
 
 export default defineConfig(({ command }) => ({
@@ -17,6 +24,6 @@ export default defineConfig(({ command }) => ({
     rollupOptions: { input: './index.html' },
   },
   optimizeDeps: { esbuildOptions: { target: 'esnext' } },
-  define: { __DEV__: JSON.stringify(command === 'serve') },
+  define: { __DEV__: JSON.stringify(command === 'serve'), 'import.meta.env.VITE_RAZLICICA': JSON.stringify(razlicica()) },
   test: { include: ['tests/**/*.test.ts'], testTimeout: 120_000 },
 }));

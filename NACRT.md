@@ -77,3 +77,13 @@ Oznake dokazov: **T** = samodejni test, **E** = aktivna seja WebXR v emulatorju 
 - [x] Pregled 3: napake in zmogljivost — **popravljeno:** puščanje tekstur, klici 232 → 154, zatikanje pri torti, niz in dobro ime ob odhodu gosta, nedosegljiv dosežek; **dokaz:** `tests/nakljucje.test.ts`, `scripts/e2e/zmogljivost.mjs`
 - [x] PR v `main`: izakbatagelj-droid/vesela-pekarna#1. Združitev in javno objavo je naročnik odobril 27. 12. 2026 po uspešnem preizkusu.
 - [ ] 72 FPS na Quest 3 (O) – **nepreverljivo brez naprave**
+
+## Igra v dvoje • veja `codex/igra-v-dvoje`
+
+Izhodišče je `5a36e93` z dostavo s kombijem. Prva izdaja pokriva zgodbo s 30 dnevi, 19 izdelki in 15 gosti iz obstoječe igre.
+
+- [x] Koda in povabilo, dva navidezna igralca in predaja krofa v aktivnih sejah IWER. Dokaz je `scripts/e2e/dvoje.mjs` z dvema ločenima kontekstoma.
+- [ ] Usklajene naprave, dostava in pravila za štiri roke, vključno s sočasnimi ukazi.
+- [ ] Skupen dan, premor, povzetek, odklop, varna odložitev in vrnitev.
+- [ ] Meritev omrežja in risanja, simulacija skupnega dela, dokumentacija, osnutek PR.
+- [ ] Ročni preizkus na dveh Quest 3, vključno s prijemom in stabilnostjo povezave.

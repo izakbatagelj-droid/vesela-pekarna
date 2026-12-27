@@ -80,3 +80,40 @@ html, body { margin: 0; height: 100%; background: #cdebfa; }
 .vp-film video { display: block; width: 100%; max-height: calc(92vh - 130px); aspect-ratio: 16 / 9; border-radius: 18px; background: #07383a; }
 .vp-zapri { margin-top: 12px; min-height: 52px; padding: 6px 34px; border-radius: 26px; font-size: 1.05em; background: linear-gradient(#ffe27a, #ffc92e); box-shadow: 0 5px 0 #d9950f; }
 @media (max-height: 520px) and (min-aspect-ratio: 1/1) { .vp-demo { margin-top: 12px; min-height: 40px; padding: 2px 22px; font-size: 16px; } .vp-film { padding: 8px; } .vp-zapri { margin-top: 8px; min-height: 42px; padding: 2px 28px; } }
+
+.vp-skupaj-okno {
+  width: min(28rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  border: 3px solid #338d81;
+  border-radius: 1.4rem;
+  padding: 1.25rem 1.4rem;
+  background: #fff0d4;
+  color: #07383a;
+  box-shadow: 0 1rem 3rem #07383a55;
+  text-align: center;
+}
+.vp-skupaj-okno::backdrop { background: #07383ab3; }
+.vp-skupaj-okno h2 { margin: 0; font-size: 1.65rem; }
+.vp-skupaj-okno p { margin: .4rem 0 .65rem; line-height: 1.22; }
+.vp-skupaj-okno button, .vp .vp-skupaj {
+  min-height: 44px;
+  padding: .38rem .8rem;
+  color: #07383a;
+  background: #ffda84;
+  border: 2px solid #b77c2c;
+  border-radius: .75rem;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.vp-skupaj-okno button:disabled { opacity: .48; cursor: default; }
+.vp-skupaj-okno button:focus-visible, .vp .vp-skupaj:focus-visible { outline: 3px solid #338d81; outline-offset: 3px; }
+.vp .vp-skupaj { background: #cfe6da; border-color: #338d81; margin-top: .35rem; }
+.vp-skupaj-okno .vp-vstopi-skupaj { background: #ffd348; }
+.vp-skupaj-okno .vp-skupaj-nazaj { background: #fff8e9; margin: .3rem; }
+.vp-skupaj-izbira button { margin: .2rem; }
+.vp-koda { display: block; font-size: 2.45rem; line-height: 1.1; font-weight: 800; letter-spacing: .24em; padding-left: .24em; margin: .35rem 0; }
+.vp-tipke { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .28rem; max-width: 16rem; margin: .5rem auto; }
+.vp-tipke button { font-size: 1.25rem; padding: 0; }
+.vp-tipke button:nth-child(10) { grid-column: 2; }
+.vp-skupaj-okno [hidden] { display: none; }

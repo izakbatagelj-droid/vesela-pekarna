@@ -13,20 +13,20 @@ class Pomnilnik implements Hramba { m = new Map<string, string>(); getItem(k: st
  * `vmesnoShranjevanje` sredi dneva zapiše igro, jo zapre in odpre v novem primerku.
  * `zvezdice90` po zgodbi ponavlja dneve, dokler nimajo treh zvezdic.
  */
-export function simuliraj(o: { tezavnost: Tezavnost; vmesnoShranjevanje?: boolean; zvezdice90?: boolean; nadgradnje?: boolean; tempo?: Tempo; najvecPoskusov?: number; porocilo?: boolean }): SimRezultat {
+export function simuliraj(o: { tezavnost: Tezavnost; vmesnoShranjevanje?: boolean; zvezdice90?: boolean; nadgradnje?: boolean; tempo?: Tempo; najvecPoskusov?: number; porocilo?: boolean; skupaj?: boolean }): SimRezultat {
   let g = new Igra({ ...novProfil(), tezavnost: o.tezavnost });
   const h = new Shramba(new Pomnilnik()), najvec = o.najvecPoskusov ?? 5, dnevi: DanRezultat[] = [];
   let ponovitev = 0, napaka: string | null = null;
 
   const odigraj = (dan: number, poskus: number): DanRezultat => {
     const seme = dan * 7919 + 17 + poskus * 104729, z = g.zacniDan({ nacin: 'zgodba', dan, seme }); if (!z.ok) throw new Error(z.razlog);
-    let ig = new Igralec(g, o.tempo ?? OBICAJEN), korakov = 0; const zav = new Map<string, number>();
+    let ig = new Igralec(g, o.tempo ?? OBICAJEN, 1, undefined, seme, o.skupaj), korakov = 0; const zav = new Map<string, number>();
     while (!g.tek!.koncan) {
       ig.poteza();
       if (o.vmesnoShranjevanje && ++korakov % 40 === 0 && !g.tek!.koncan) {
         const w = h.pisi(1, g.izvozi()); if (!w.ok) throw new Error(w.besedilo);
         const b = h.beri(1); if (b.stanje !== 'ok') throw new Error('Branje ni uspelo.');
-        g = new Igra(); g.uvozi(b.podatki); ig = new Igralec(g, o.tempo ?? OBICAJEN);
+        g = new Igra(); g.uvozi(b.podatki); ig = new Igralec(g, o.tempo ?? OBICAJEN, 1, undefined, seme, o.skupaj);
       }
       if (korakov > 200000 || g.tek!.cas > 4000) throw new Error(`Dan ${dan} se ne konča (seme ${seme}).`);
       g.preberiDogodke();

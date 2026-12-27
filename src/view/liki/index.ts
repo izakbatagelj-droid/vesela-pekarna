@@ -4,4 +4,4 @@ export { Drobtincek, type IzrazRobota } from './drobtincek';
 export { Rokavica } from './rokavica';
 export { KrmilnikVadnice, type GumbKrmilnika } from './krmilnik';
 export { naloziLike } from './priprava';
-export { portret } from './portret';
+export { portret, portreti } from './portret';

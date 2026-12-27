@@ -1,3 +1,4 @@
+import { jeRoka } from '../core/roke';
 import type { Igra } from '../core/igra';
 import type { Kazalec } from '../core/vodnik';
 import { besedila } from '../data/besedila';
@@ -41,8 +42,8 @@ export class Vadnica {
   /** Koraka s prijemom in napravo preveri kar stanje igre. */
   preveri(): boolean {
     const k = this.trenutni, g = this.g(); if (!k || !g.tek) return false; const valjar = g.tek.predmeti.find((p) => p.ref === 'valjar');
-    if (k.id === 'prijem' && valjar?.mesto.startsWith('roka.')) return this.naprej();
-    if (k.id === 'spust' && valjar && !valjar.mesto.startsWith('roka.') && valjar.mesto !== 'tla') return this.naprej();
+    if (k.id === 'prijem' && valjar && jeRoka(valjar.mesto)) return this.naprej();
+    if (k.id === 'spust' && valjar && !jeRoka(valjar.mesto) && valjar.mesto !== 'tla') return this.naprej();
     if (k.id === 'sprozilec' && g.tek.pecice[0]!.odprta) return this.naprej();
     return false;
   }

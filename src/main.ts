@@ -1,5 +1,6 @@
 import { naloziPisave } from './view/kit/pisave';
 import { ustvariStran, type KodaNapake } from './stran';
+import type { Soba } from './skupaj/soba';
 import type { Aplikacija } from './vr/aplikacija';
 
 const q = new URLSearchParams(location.search);
@@ -7,7 +8,7 @@ let app: Aplikacija | null = null, nalaganje: Promise<Aplikacija> | null = null,
 const prostor = document.getElementById('prostor') ?? document.body.appendChild(Object.assign(document.createElement('div'), { id: 'prostor' }));
 const stranKoren = document.getElementById('stran') ?? document.body.appendChild(Object.assign(document.createElement('div'), { id: 'stran' }));
 
-const stran = ustvariStran(stranKoren, { zacni, preveriZnova: () => void preveri(), predogled: () => void ogled() });
+const stran = ustvariStran(stranKoren, { zacni, preveriZnova: () => void preveri(), predogled: () => void ogled(), skupaj: zacniSkupaj });
 
 function pripravi(): Promise<Aplikacija> {
   nalaganje ??= (async () => {
@@ -32,6 +33,13 @@ async function preveri(): Promise<void> {
 function zacni(): void {
   if (!app) { void preveri(); return; }
   void app.vstopi().then((koda) => { if (koda) stran.stanje({ vrsta: 'napaka', koda: koda as KodaNapake }); });
+}
+function zacniSkupaj(s: Soba): void {
+  if (!app || !podprto) { s.zapri(); return; }
+  app.priklopiSobo(s);
+  void app.vstopi().then((koda) => {
+    if (koda) { app?.odklopiSobo(); stran.stanje({ vrsta: 'napaka', koda: koda as KodaNapake }); }
+  });
 }
 /** Brez očal lahko obiskovalec pogleda pekarno v oknu brskalnika. */
 async function ogled(): Promise<void> {
