@@ -5,6 +5,7 @@ import type { V3 } from '../kit/geo';
 import { BESEDILNA } from '../kit/pisave';
 import { platno, vTeksturo } from '../kit/snovi';
 import { pravokotnik } from './skupno';
+import { besedila } from '../../data/besedila';
 
 export type StanjeNapisa = 'prazno' | 'surovo' | 'pece' | 'peceno' | 'zazgano';
 const W = 1024, H = 512, SW = 384, SH = 96;
@@ -43,11 +44,11 @@ function vzemi(): NonNullable<typeof atlas> {
 
 type Slog = { ozadje: string; pisava: string; privzeto: string };
 const SLOG: Record<StanjeNapisa, Slog> = {
-  prazno: { ozadje: '#174844', pisava: '#cfe6da', privzeto: 'Prazno' },
-  surovo: { ozadje: '#2f5f86', pisava: '#ffffff', privzeto: 'Surovo' },
-  pece: { ozadje: '#9a4a12', pisava: '#fff3cf', privzeto: 'Peče se' },
-  peceno: { ozadje: '#17642a', pisava: '#ffffff', privzeto: 'Pečeno' },
-  zazgano: { ozadje: '#3a1512', pisava: '#ffc4b4', privzeto: 'Zažgano' },
+  prazno: { ozadje: '#174844', pisava: '#cfe6da', privzeto: besedila.nalepke.prazno },
+  surovo: { ozadje: '#2f5f86', pisava: '#ffffff', privzeto: besedila.nalepke.surovo },
+  pece: { ozadje: '#9a4a12', pisava: '#fff3cf', privzeto: besedila.nalepke.peceSe },
+  peceno: { ozadje: '#17642a', pisava: '#ffffff', privzeto: besedila.nalepke.peceno },
+  zazgano: { ozadje: '#3a1512', pisava: '#ffc4b4', privzeto: besedila.nalepke.zazgano },
 };
 
 /** Simbol stanja v kvadratu s stranico 2 okoli (0, 0): obroč, kapljica, plamen, kljukica, križec. */

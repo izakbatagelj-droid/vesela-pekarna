@@ -1,20 +1,21 @@
 import type { Igra } from '../core/igra';
+import { besedila } from '../data/besedila';
 
 export type DejanjeVadnice = 'pomocOdprta' | 'pomocZaprta' | 'knjigaOdprta' | 'knjigaZaprta' | 'premorOdprt' | 'premorZaprt' | 'teleport' | 'obrat';
 export interface KorakVadnice { id: string; naslov: string; povedi: [string] | [string, string]; stran: 'leva' | 'desna'; gumb: 'prijem' | 'sprozilec' | 'palica' | 'A' | 'X' | 'Y'; palica?: 'naprej' | 'levodesno' }
 
 export const KORAKI_VADNICE: KorakVadnice[] = [
-  { id: 'prijem', naslov: 'Kako primem?', povedi: ['Drži stranski gumb.', 'Primi valjar.'], stran: 'desna', gumb: 'prijem' },
-  { id: 'spust', naslov: 'Kako odložim?', povedi: ['Spusti stranski gumb.', 'Valjar se vrne na svoje mesto.'], stran: 'desna', gumb: 'prijem' },
-  { id: 'teleport', naslov: 'Kako se premaknem?', povedi: ['Levo palico potisni naprej.', 'Pokaži na krog pred pečico in spusti palico.'], stran: 'leva', gumb: 'palica', palica: 'naprej' },
-  { id: 'sprozilec', naslov: 'Kako zaženem napravo?', povedi: ['Dlan približaj rumenemu ročaju.', 'S sprožilcem odpri pečico.'], stran: 'desna', gumb: 'sprozilec' },
-  { id: 'obrat', naslov: 'Kako se obrnem?', povedi: ['Desno palico nagni levo ali desno.'], stran: 'desna', gumb: 'palica', palica: 'levodesno' },
-  { id: 'pomocOdpri', naslov: 'Kje je pomoč?', povedi: ['Pritisni A.', 'Odpre se pomoč.'], stran: 'desna', gumb: 'A' },
-  { id: 'pomocZapri', naslov: 'Kje je pomoč?', povedi: ['Še enkrat pritisni A.', 'Pomoč se zapre.'], stran: 'desna', gumb: 'A' },
-  { id: 'knjigaOdpri', naslov: 'Kje so recepti?', povedi: ['Pritisni X.', 'Odpre se knjiga receptov.'], stran: 'leva', gumb: 'X' },
-  { id: 'knjigaZapri', naslov: 'Kje so recepti?', povedi: ['Še enkrat pritisni X.', 'Knjiga se zapre.'], stran: 'leva', gumb: 'X' },
-  { id: 'premorOdpri', naslov: 'Potrebuješ premor?', povedi: ['Pritisni Y.', 'Igra se ustavi.'], stran: 'leva', gumb: 'Y' },
-  { id: 'premorZapri', naslov: 'Potrebuješ premor?', povedi: ['Še enkrat pritisni Y.', 'Igra se nadaljuje.'], stran: 'leva', gumb: 'Y' },
+  { id: 'prijem', naslov: besedila.vadnica.kakoPrimem, povedi: [besedila.vadnica.drziStranskiGumb, besedila.vadnica.primiValjar], stran: 'desna', gumb: 'prijem' },
+  { id: 'spust', naslov: besedila.vadnica.kakoOdlozim, povedi: [besedila.vadnica.spustiStranskiGumb, besedila.vadnica.valjarSeVrneNaSvojeMesto], stran: 'desna', gumb: 'prijem' },
+  { id: 'teleport', naslov: besedila.vadnica.kakoSePremaknem, povedi: [besedila.vadnica.levoPalicoPotisniNaprej, besedila.vadnica.pokaziNaKrogPredPecicoIn], stran: 'leva', gumb: 'palica', palica: 'naprej' },
+  { id: 'sprozilec', naslov: besedila.vadnica.kakoZazenemNapravo, povedi: [besedila.vadnica.dlanPriblizajRumenemuRocaju, besedila.vadnica.sSprozilcemOdpriPecico], stran: 'desna', gumb: 'sprozilec' },
+  { id: 'obrat', naslov: besedila.vadnica.kakoSeObrnem, povedi: [besedila.vadnica.desnoPalicoNagniLevoAliDesno], stran: 'desna', gumb: 'palica', palica: 'levodesno' },
+  { id: 'pomocOdpri', naslov: besedila.vadnica.kjeJePomoc, povedi: [besedila.vadnica.pritisniA, besedila.vadnica.odpreSePomoc], stran: 'desna', gumb: 'A' },
+  { id: 'pomocZapri', naslov: besedila.vadnica.kjeJePomoc, povedi: [besedila.vadnica.seEnkratPritisniA, besedila.vadnica.pomocSeZapre], stran: 'desna', gumb: 'A' },
+  { id: 'knjigaOdpri', naslov: besedila.vadnica.kjeSoRecepti, povedi: [besedila.vadnica.pritisniX, besedila.vadnica.odpreSeKnjigaReceptov], stran: 'leva', gumb: 'X' },
+  { id: 'knjigaZapri', naslov: besedila.vadnica.kjeSoRecepti, povedi: [besedila.vadnica.seEnkratPritisniX, besedila.vadnica.knjigaSeZapre], stran: 'leva', gumb: 'X' },
+  { id: 'premorOdpri', naslov: besedila.vadnica.potrebujesPremor, povedi: [besedila.vadnica.pritisniY, besedila.vadnica.igraSeUstavi], stran: 'leva', gumb: 'Y' },
+  { id: 'premorZapri', naslov: besedila.vadnica.potrebujesPremor, povedi: [besedila.vadnica.seEnkratPritisniY, besedila.vadnica.igraSeNadaljuje], stran: 'leva', gumb: 'Y' },
 ];
 const DEJANJE: Record<string, DejanjeVadnice> = { teleport: 'teleport', obrat: 'obrat', pomocOdpri: 'pomocOdprta', pomocZapri: 'pomocZaprta', knjigaOdpri: 'knjigaOdprta', knjigaZapri: 'knjigaZaprta', premorOdpri: 'premorOdprt', premorZapri: 'premorZaprt' };
 
@@ -42,13 +43,13 @@ export class Vadnica {
 }
 
 export const NAMIGI: Record<string, { naslov: string; besedilo: string }> = {
-  mesalnik: { naslov: 'Mešalnik', besedilo: 'V skledo daj sestavine iz recepta. Nato potegni rumeno ročico.' },
-  pecica: { naslov: 'Pečica', besedilo: 'Vstavi pekač in zapri vrata. Vzemi ga, ko se prižge »Pečeno«.' },
-  cvrtnik: { naslov: 'Cvrtnik', besedilo: 'Vstavi do štiri krofe in zapri pokrov.' },
-  vafelj: { naslov: 'Pekač za vaflje', besedilo: 'Vlij maso, zapri pekač in ga pravočasno odpri.' },
-  ponev: { naslov: 'Ponev', besedilo: 'Počakaj na »Pečeno«. Lopatko podstavi pod palačinko in jo hitro dvigni.' },
-  ozemalnik: { naslov: 'Ožemalnik', besedilo: 'Drži sprožilec, da se kozarec polni. Spusti ga pri oznaki.' },
-  blagajna: { naslov: 'Blagajna', besedilo: 'Ko je naročilo na pladnju, pritisni rumeni gumb.' },
-  robot: { naslov: 'Drobtinček', besedilo: 'S sprožilcem ga prosi, naj pekač odnese v vitrino.' },
-  stojalo: { naslov: 'Vrtljivo stojalo', besedilo: 'Primi rob in ga zavrti. Kremo nanašaš s sprožilcem.' },
+  mesalnik: { naslov: besedila.vadnica.mesalnik, besedilo: besedila.vadnica.vSkledoDajSestavineIzRecepta },
+  pecica: { naslov: besedila.vadnica.pecica, besedilo: besedila.vadnica.vstaviPekacInZapriVrataVzemi },
+  cvrtnik: { naslov: besedila.vadnica.cvrtnik, besedilo: besedila.vadnica.vstaviDoStiriKrofeInZapri },
+  vafelj: { naslov: besedila.vadnica.pekacZaVaflje, besedilo: besedila.vadnica.vlijMasoZapriPekacInGa },
+  ponev: { naslov: besedila.vadnica.ponev, besedilo: besedila.vadnica.pocakajNaPecenoLopatkoPodstaviPod },
+  ozemalnik: { naslov: besedila.vadnica.ozemalnik, besedilo: besedila.vadnica.drziSprozilecDaSeKozarecPolni },
+  blagajna: { naslov: besedila.vadnica.blagajna, besedilo: besedila.vadnica.koJeNarociloNaPladnjuPritisni },
+  robot: { naslov: besedila.vadnica.drobtincek, besedilo: besedila.vadnica.sSprozilcemGaProsiNajPekac },
+  stojalo: { naslov: besedila.vadnica.vrtljivoStojalo, besedilo: besedila.vadnica.primiRobInGaZavrtiKremo },
 };

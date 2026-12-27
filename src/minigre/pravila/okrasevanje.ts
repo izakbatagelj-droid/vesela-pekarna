@@ -1,5 +1,6 @@
 import { gladko, parametricno, srce, type T2 } from './krivulje';
 import { Gumb, omeji, Pravila, premesaj, razdalja, ROKI, zasuci, type Roke, type RokaIme, type Tezavnost, type Tocka } from './skupno';
+import { besedila } from '../../data/besedila';
 
 /** Torta na vrtljivem stojalu: središče, polmer, višina zgornje ploskve. */
 export const TORTA = { x: 0, z: 0, r: 0.165, vrh: 0.19 } as const;
@@ -89,13 +90,13 @@ export class Okrasevanje extends Pravila {
       return;
     }
     const v = this.vrecka;
-    this.navodi(this.kepice.length >= NAJVEC_KEPIC ? 'Kreme je dovolj. Pritisni Končaj.' : !v.leva && !v.desna ? 'Primi vrečko s kremo.' : 'Drži sprožilec in sledi vzorcu.');
+    this.navodi(this.kepice.length >= NAJVEC_KEPIC ? besedila.okrasevanje.kremeJeDovoljPritisniKoncaj : !v.leva && !v.desna ? besedila.okrasevanje.primiVreckoSKremo : besedila.okrasevanje.drziSprozilecInSlediVzorcu);
     for (const i of ROKI) this.nanasaj(i, roke);
     this.prestej();
     const pritisk = this.gumba[0]!.preveri(dt, roke, this.drzi) ?? this.gumba[1]!.preveri(dt, roke, this.drzi);
     if (pritisk) {
       this.zvok('gumb'); this.tresi(pritisk);
-      if (this.pokritost < 0.1 && this.kepice.length < NAJVEC_KEPIC) { this.odzovi('Najprej nanesi nekaj kreme.'); return; }
+      if (this.pokritost < 0.1 && this.kepice.length < NAJVEC_KEPIC) { this.odzovi(besedila.okrasevanje.najprejNanesiNekajKreme); return; }
       this.zakljuciTorto();
     } else if (this.pokritost >= 0.97 && !this.brizga.leva && !this.brizga.desna) this.zakljuciTorto();
   }
@@ -162,7 +163,7 @@ export class Okrasevanje extends Pravila {
     const o = this.ocena(); this.ocene.push(o); this.prestej();
     const na = { x: TORTA.x, y: TORTA.vrh + 0.05, z: TORTA.z };
     this.zvok(o >= 0.5 ? 'uspeh' : 'odlozi', na); if (o >= 0.5) this.delci('iskrice', na);
-    this.odzovi(o >= 0.9 ? 'Čudovita torta!' : o >= 0.7 ? 'Lepa torta!' : o >= 0.5 ? 'Dobro ti gre.' : 'Naslednja bo lepša.', 1.8);
+    this.odzovi(o >= 0.9 ? besedila.okrasevanje.cudovitaTorta : o >= 0.7 ? besedila.okrasevanje.lepaTorta : o >= 0.5 ? besedila.okrasevanje.dobroTiGre : besedila.okrasevanje.naslednjaBoLepsa, 1.8);
     if (this.krog + 1 >= this.vzorci.length) { this.koncaj(); return; }
     this.prehod = 1.6; this.uraStoji = true;
   }
@@ -170,6 +171,6 @@ export class Okrasevanje extends Pravila {
   protected pred(): void { this.prestej(); this.vrecka = { leva: null, desna: null }; this.vrti = null; this.brizga = { leva: false, desna: false }; }
   protected povzetek(): string {
     const n = this.ocene.length;
-    return `Ujemanje z vzorci: ${this.tocke} %. Dokončane torte: ${n} od ${this.vzorci.length}.`;
+    return besedila.okrasevanje.ujemanjeZVzorciDokoncaneTorteOd(this.tocke, n, this.vzorci.length);
   }
 }

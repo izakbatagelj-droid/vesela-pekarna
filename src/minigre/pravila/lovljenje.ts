@@ -2,6 +2,7 @@ import type { IzdelekId, SestavinaId } from '../../core/tipi';
 import { IZDELKI } from '../../data/izdelki';
 import { RECEPTI } from '../../data/recepti';
 import { omeji, Pravila, premesaj, razdalja, ROKI, sklon, type Roke, type RokaIme, type Tezavnost, type Tocka } from './skupno';
+import { besedila } from '../../data/besedila';
 
 export const SKLEDA = { r: 0.125, rob: 0.105, dom: { x: 0, y: 0, z: 0.06 } } as const;
 export const PADANJE = { vrh: 0.9, z: 0.02, sirina: 0.34 } as const;
@@ -46,7 +47,7 @@ export class Lovljenje extends Pravila {
     this.pripraviRecept();
     let skupaj = 0; for (const r of this.recepti) for (const k of Object.values(RECEPTI[r].mesanica!.sestavine)) skupaj += k!;
     this.najvec = 0; for (let i = 1; i <= skupaj; i++) this.najvec += this.vrednost(i);
-    this.navodi('Primi skledo s stranskim gumbom.');
+    this.navodi(besedila.lovljenje.primiSkledoSStranskimGumbom);
     return n.cas;
   }
   private vrednost(niz: number): number { return 10 + Math.min(5, niz - 1) * 2; }
@@ -56,8 +57,8 @@ export class Lovljenje extends Pravila {
 
   protected korak(dt: number, roke: Roke): void {
     this.premakniSkledo(dt, roke);
-    if (this.drzi.leva || this.drzi.desna) this.navodi(`Ujemi sestavine za ${IZDELKI[this.recept].tozilnik[0]}.`);
-    else this.navodi('Primi skledo s stranskim gumbom.');
+    if (this.drzi.leva || this.drzi.desna) this.navodi(besedila.lovljenje.ujemiSestavineZa(IZDELKI[this.recept].tozilnik[0]));
+    else this.navodi(besedila.lovljenje.primiSkledoSStranskimGumbom);
     this.naslednji -= dt;
     if (this.naslednji <= 0) { this.spusti(); this.naslednji = this.nastavitve.razmik; }
     const v = this.nastavitve.hitrost * (this.mirna ? 0.8 : 1), L = this.nastavitve.lov;
@@ -121,14 +122,14 @@ export class Lovljenje extends Pravila {
     if (v && v.ima < v.treba) {
       v.ima++; this.ujetih++; this.niz++; this.najdaljsiNiz = Math.max(this.najdaljsiNiz, this.niz);
       this.tocke += this.vrednost(this.niz);
-      this.odzovi(this.niz >= 3 ? `Niz ${this.niz}! Kar tako naprej.` : 'Prava sestavina!', 1.2);
+      this.odzovi(this.niz >= 3 ? besedila.lovljenje.nizKarTakoNaprej(this.niz) : besedila.lovljenje.pravaSestavina, 1.2);
       this.zvok('sestavina', rob); this.delci('moka', rob);
       if (this.vrstice.every((q) => q.ima >= q.treba)) this.dokoncaj(rob);
-    } else if (v) this.odzovi('Tega imaš že dovolj.', 1.4);
+    } else if (v) this.odzovi(besedila.lovljenje.tegaImasZeDovolj, 1.4);
     else {
       this.napacnih++;
       if (!this.mirna) { this.niz = 0; this.tocke = Math.max(0, this.tocke - 5); }
-      this.odzovi(`Ups, ${IME_SESTAVINE[p.s]} ne sodi zraven.`, 1.8); this.zvok('napaka', rob);
+      this.odzovi(besedila.lovljenje.upsNeSodiZraven(IME_SESTAVINE[p.s]), 1.8); this.zvok('napaka', rob);
     }
   }
 
@@ -137,11 +138,11 @@ export class Lovljenje extends Pravila {
     if (this.krog + 1 >= this.recepti.length) { this.koncaj(); return; }
     this.krog++; this.pripraviRecept(); this.naslednji = 1.4;
     for (const p of this.padajoci) if (p.stanje === 'pada') { p.stanje = 'mimo'; p.t = 0; }
-    this.odzovi(`Odlično! Zdaj pa ${IZDELKI[this.recept].imenovalnik[0]}.`, 2);
+    this.odzovi(besedila.lovljenje.odlicnoZdajPa(IZDELKI[this.recept].imenovalnik[0]), 2);
   }
 
   protected pred(): void { this.odmik = { leva: null, desna: null }; }
   protected povzetek(): string {
-    return `V skledi: ${this.ujetih} ${sklon(this.ujetih, ['prava sestavina', 'pravi sestavini', 'prave sestavine', 'pravih sestavin'])}. Najdaljši niz: ${this.najdaljsiNiz}.`;
+    return besedila.lovljenje.vSklediNajdaljsiNiz(this.ujetih, sklon(this.ujetih, [besedila.lovljenje.pravaSestavina2, besedila.lovljenje.praviSestavini, besedila.lovljenje.praveSestavine, besedila.lovljenje.pravihSestavin]), this.najdaljsiNiz);
   }
 }

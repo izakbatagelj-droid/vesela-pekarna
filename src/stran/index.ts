@@ -1,6 +1,7 @@
 import './stran.css';
 import { ikonaSvg } from '../view/vmesnik/ikone';
 import { ilustracija } from './ilustracija';
+import { besedila } from '../data/besedila';
 
 export type KodaNapake = 'nepodprto' | 'zavrnjeno' | 'nivarno' | 'zasedeno' | 'splosno';
 export type StanjeStrani = { vrsta: 'preverjam' } | { vrsta: 'pripravljeno' } | { vrsta: 'nalagam'; delez: number } | { vrsta: 'vSeji' } | { vrsta: 'napaka'; koda: KodaNapake };
@@ -8,11 +9,11 @@ export interface DejanjaStrani { zacni(): void; preveriZnova(): void; predogled?
 export interface Stran { stanje(s: StanjeStrani): void; opozorilo(besedilo: string | null): void; skrij(b: boolean): void }
 
 const NAPAKE: Record<KodaNapake, readonly [naslov: string, opis: string]> = {
-  nepodprto: ['Očal ne najdem', 'Igra potrebuje očala za navidezno resničnost. Odpri to stran v brskalniku na očalih Meta Quest 3.'],
-  zavrnjeno: ['Vstop ni bil dovoljen', 'Brskalnik mora dobiti tvoje dovoljenje za navidezno resničnost. Preveri znova in ob vprašanju izberi »Dovoli«.'],
-  nivarno: ['Povezava ni varna', 'Navidezna resničnost deluje samo na varni povezavi. Naslov strani se mora začeti s https://.'],
-  zasedeno: ['Očala so zasedena', 'Na očalih že teče druga igra. Zapri jo in preveri znova.'],
-  splosno: ['Igra se ni odprla', 'Nekaj se je zataknilo. Preveri, ali sta očala in kontrolerja prižgana, nato preveri znova.'],
+  nepodprto: [besedila.stran.ocalNeNajdem, besedila.stran.igraPotrebujeOcalaZaNavideznoResnicnost],
+  zavrnjeno: [besedila.stran.vstopNiBilDovoljen, besedila.stran.brskalnikMoraDobitiTvojeDovoljenjeZa],
+  nivarno: [besedila.stran.povezavaNiVarna, 'Navidezna resničnost deluje samo na varni povezavi. Naslov strani se mora začeti s https://.'],
+  zasedeno: [besedila.stran.ocalaSoZasedena, besedila.stran.naOcalihZeTeceDrugaIgra],
+  splosno: [besedila.stran.igraSeNiOdprla, besedila.stran.nekajSeJeZatakniloPreveriAli],
 };
 
 export function ustvariStran(koren: HTMLElement, dejanja: DejanjaStrani): Stran {
@@ -41,7 +42,7 @@ export function ustvariStran(koren: HTMLElement, dejanja: DejanjaStrani): Stran 
   zacni.addEventListener('click', () => dejanja.zacni());
   znova.addEventListener('click', () => dejanja.preveriZnova());
   if (dejanja.predogled) {
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'vp-pogled'; b.textContent = 'Poglej pekarno'; b.addEventListener('click', () => dejanja.predogled!()); q('.vp-gumbi').append(b);
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'vp-pogled'; b.textContent = besedila.stran.poglejPekarno; b.addEventListener('click', () => dejanja.predogled!()); q('.vp-gumbi').append(b);
   }
   const pokonci = matchMedia('(max-aspect-ratio: 1/1), (max-width: 820px)'), nizko = matchMedia('(max-height: 520px) and (min-aspect-ratio: 1/1)');
   const izrez = (): void => { const p = pokonci.matches && !nizko.matches; slika.setAttribute('viewBox', p ? '676 180 780 700' : '0 0 1672 941'); slika.setAttribute('preserveAspectRatio', p ? 'xMidYMid slice' : 'xMaxYMid slice'); };
@@ -50,8 +51,8 @@ export function ustvariStran(koren: HTMLElement, dejanja: DejanjaStrani): Stran 
   const stanje = (s: StanjeStrani): void => {
     const jeNapaka = s.vrsta === 'napaka', imelFokus = zacni === document.activeElement || znova === document.activeElement;
     zacni.disabled = s.vrsta !== 'pripravljeno'; puscica.style.display = zacni.disabled ? 'none' : '';
-    napis.textContent = s.vrsta === 'preverjam' ? 'Preverjam očala …' : s.vrsta === 'nalagam' ? 'Pripravljam …' : s.vrsta === 'vSeji' ? 'Igra teče' : 'Začni igro';
-    status.textContent = s.vrsta === 'nalagam' ? `Pečice se ogrevajo: ${Math.round(Math.max(0, Math.min(1, s.delez)) * 100)} %` : s.vrsta === 'vSeji' ? 'Nadeni si očala. Pekarna te čaka.' : '';
+    napis.textContent = s.vrsta === 'preverjam' ? besedila.stran.preverjamOcala : s.vrsta === 'nalagam' ? 'Pripravljam …' : s.vrsta === 'vSeji' ? besedila.stran.igraTece : besedila.stran.zacniIgro;
+    status.textContent = s.vrsta === 'nalagam' ? besedila.stran.peciceSeOgrevajo(Math.round(Math.max(0, Math.min(1, s.delez)) * 100)) : s.vrsta === 'vSeji' ? besedila.stran.nadeniSiOcalaPekarnaTeCaka : '';
     trak.hidden = s.vrsta !== 'nalagam';
     if (s.vrsta === 'nalagam') { const d = Math.round(Math.max(0, Math.min(1, s.delez)) * 100); trak.setAttribute('aria-valuenow', String(d)); (trak.firstElementChild as HTMLElement).style.width = `${d}%`; }
     kartica.classList.toggle('stisnjena', jeNapaka); napaka.hidden = !jeNapaka;

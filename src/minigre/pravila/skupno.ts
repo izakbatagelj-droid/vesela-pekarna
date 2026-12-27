@@ -1,3 +1,4 @@
+import { besedila } from '../../data/besedila';
 /** Skupna podlaga pravil mini iger. Brez three in brez DOM; Vector3 in Quaternion ustrezata spodnjim oblikam. */
 
 export type MiniId = 'lovljenje' | 'okrasevanje' | 'presta' | 'spomin' | 'pecice';
@@ -115,7 +116,7 @@ export abstract class Pravila {
   protected dlan: Record<RokaIme, Dlan> = { leva: new Dlan(), desna: new Dlan() };
   /** Med prehodom v nov krog ura stoji. */
   protected uraStoji = false;
-  private navodilo = 'Pripravi se.';
+  private navodilo: string = besedila.skupno.pripraviSe;
   private odziv = '';
   private odzivCas = 0;
 
@@ -151,7 +152,7 @@ export abstract class Pravila {
     const zvezdice = zvezdiceZa(this.tocke, this.najvec);
     this.rezultat = { tocke: this.tocke, najvec: this.najvec, uspeh: zvezdice > 0, zvezdice, povzetek: this.povzetek() };
     this.odzivCas = 0;
-    this.navodilo = zvezdice === 3 ? 'Mojstrsko!' : zvezdice > 0 ? 'Lepo ti je šlo!' : 'Vaja dela mojstra. Poskusi znova.';
+    this.navodilo = zvezdice === 3 ? besedila.skupno.mojstrsko : zvezdice > 0 ? besedila.skupno.lepoTiJeSlo : besedila.skupno.vajaDelaMojstraPoskusiZnova;
     this.zvok(zvezdice > 0 ? 'uspeh' : 'odlozi');
   }
 

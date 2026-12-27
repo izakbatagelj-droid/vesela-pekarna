@@ -4,6 +4,7 @@ import type { GostSpec } from '../data/dnevi';
 import { BOROVNICE, JAGODE, PAKETI, SVECKE, kolicinaB, manjkaGlagol, manjkaOblike, oblika, prosnja, seProsim, stevnik, zacetnica } from './slovnica';
 import type { Narocilo, Predmet, Vrstica } from './stanje';
 import type { IzdelekId, Okras, ZeljaTorte } from './tipi';
+import { besedila } from '../data/besedila';
 
 export const jeKoncan = (p: Predmet): boolean => p.v === 'kos' && (p.korak ?? 0) >= RECEPTI[p.ref as IzdelekId].koraki.length && p.stanje !== 'zazgano';
 export const jePijaca = (i: IzdelekId): boolean => IZDELKI[i].vrsta === 'pijaca';
@@ -81,37 +82,37 @@ export function stavekNapake(x: Napaka, n: Narocilo, spol: 'm' | 'ž'): string {
     case 'prazno': return `${prosnja(n.vrstice, 0)}`;
     case 'manjka': return seProsim(x.n, x.izdelek);
     case 'odvec': return n.vrstice.some((v) => v.izdelek === x.izdelek)
-      ? `${zacetnica(kolicinaB(x.n, x.izdelek))} ${oblika(x.n, ['je', 'sta', 'so', 'je'])} odveč.`
-      : `${zacetnica(kolicinaB(x.n, x.izdelek))}? Tega nisem ${narocil}.`;
-    case 'surovo': return `${zacetnica(IZDELKI[x.izdelek].imenovalnik[0])} mora še v peko.`;
-    case 'zazgano': return `Ojoj, ${IZDELKI[x.izdelek].imenovalnik[0]} ${IZDELKI[x.izdelek].spol === 'ž' ? 'je zažgana' : 'je zažgan'}. Lahko dobim ${IZDELKI[x.izdelek].spol === 'ž' ? 'novo' : 'novega'}?`;
-    case 'nedokoncano': return `${zacetnica(IZDELKI[x.izdelek].imenovalnik[0])} še ni ${IZDELKI[x.izdelek].spol === 'ž' ? 'končana' : 'končan'}.`;
-    case 'slabo': return IZDELKI[x.izdelek].vrsta === 'pijaca' ? 'Napitek ni več svež. Lahko dobim novega?' : 'Ta kos ni najlepši. Lahko dobim drugega?';
-    case 'limona': return x.zeli ? `Čaj sem ${narocil} z limono.` : `Čaj sem ${narocil} brez limone.`;
-    case 'svecke': return x.n > 0 ? `Na torti ${manjkaOblike(x.n, 'ž', SVECKE)}.` : `Na torti ${oblika(-x.n, ['je', 'sta', 'so', 'je'])} ${stevnik(-x.n, 'ž')} ${oblika(-x.n, SVECKE)} preveč.`;
-    case 'jagode': return `Na torti ${manjkaOblike(x.n, 'ž', JAGODE)}.`;
-    case 'borovnice': return `Na torti ${manjkaOblike(x.n, 'ž', BOROVNICE)}.`;
-    case 'krema': return `Na torti bi rad${spol === 'ž' ? 'a' : ''} ${{ vanilija: 'vaniljevo', roza: 'rožnato', cokolada: 'čokoladno' }[n.torta?.krema ?? 'vanilija']} kremo.`;
-    case 'posip': return 'Na torti manjka pisan posip.';
-    case 'embalaza': return x.zeli === 'vrecka' ? 'Lahko dobim to v vrečki, prosim?' : 'Lahko dobim to v škatli, prosim?';
-    case 'odprtPaket': return 'Paket je še odprt. Ga zapreš, prosim?';
-    case 'paketov': return `${zacetnica(manjkaGlagol(x.n))} še ${stevnik(x.n, 'm')} ${oblika(x.n, PAKETI)}, prosim.`;
+      ? besedila.narocila.odvec(zacetnica(kolicinaB(x.n, x.izdelek)), oblika(x.n, ['je', 'sta', 'so', 'je']))
+      : besedila.narocila.tegaNisem(zacetnica(kolicinaB(x.n, x.izdelek)), narocil);
+    case 'surovo': return besedila.narocila.moraSeVPeko(zacetnica(IZDELKI[x.izdelek].imenovalnik[0]));
+    case 'zazgano': return besedila.narocila.ojojLahkoDobim(IZDELKI[x.izdelek].imenovalnik[0], IZDELKI[x.izdelek].spol === 'ž' ? besedila.narocila.jeZazgana : besedila.narocila.jeZazgan, IZDELKI[x.izdelek].spol === 'ž' ? 'novo' : 'novega');
+    case 'nedokoncano': return besedila.narocila.seNi(zacetnica(IZDELKI[x.izdelek].imenovalnik[0]), IZDELKI[x.izdelek].spol === 'ž' ? 'končana' : 'končan');
+    case 'slabo': return IZDELKI[x.izdelek].vrsta === 'pijaca' ? besedila.narocila.napitekNiVecSvezLahkoDobim : besedila.narocila.taKosNiNajlepsiLahkoDobim;
+    case 'limona': return x.zeli ? besedila.narocila.cajSemZLimono(narocil) : besedila.narocila.cajSemBrezLimone(narocil);
+    case 'svecke': return x.n > 0 ? besedila.narocila.naTorti(manjkaOblike(x.n, 'ž', SVECKE)) : besedila.narocila.naTortiPrevec(oblika(-x.n, ['je', 'sta', 'so', 'je']), stevnik(-x.n, 'ž'), oblika(-x.n, SVECKE));
+    case 'jagode': return besedila.narocila.naTorti(manjkaOblike(x.n, 'ž', JAGODE));
+    case 'borovnice': return besedila.narocila.naTorti(manjkaOblike(x.n, 'ž', BOROVNICE));
+    case 'krema': return besedila.narocila.naTortiBiRadKremo(spol === 'ž' ? 'a' : '', { vanilija: 'vaniljevo', roza: 'rožnato', cokolada: 'čokoladno' }[n.torta?.krema ?? 'vanilija']);
+    case 'posip': return besedila.narocila.naTortiManjkaPisanPosip;
+    case 'embalaza': return x.zeli === 'vrecka' ? besedila.narocila.lahkoDobimToVVreckiProsim : besedila.narocila.lahkoDobimToVSkatliProsim;
+    case 'odprtPaket': return besedila.narocila.paketJeSeOdprtGaZapres;
+    case 'paketov': return besedila.narocila.seProsim(zacetnica(manjkaGlagol(x.n)), stevnik(x.n, 'm'), oblika(x.n, PAKETI));
   }
 }
 
 /** Besedilo želja pod naročilom. */
 export function zelje(n: Narocilo): string[] {
   const z: string[] = [];
-  if (n.limona !== undefined) z.push(n.limona ? 'čaj z limono' : 'čaj brez limone');
+  if (n.limona !== undefined) z.push(n.limona ? besedila.narocila.cajZLimono : besedila.narocila.cajBrezLimone);
   if (n.torta) {
     const t = n.torta;
-    if (t.krema) z.push({ vanilija: 'vaniljeva krema', roza: 'rožnata krema', cokolada: 'čokoladna krema' }[t.krema]);
-    if (t.jagode) z.push(`vsaj ${t.jagode} ${oblika(t.jagode, JAGODE)}`);
-    if (t.borovnice) z.push(`vsaj ${t.borovnice} ${oblika(t.borovnice, BOROVNICE)}`);
+    if (t.krema) z.push({ vanilija: besedila.narocila.vaniljevaKrema, roza: besedila.narocila.roznataKrema, cokolada: besedila.narocila.cokoladnaKrema }[t.krema]);
+    if (t.jagode) z.push(besedila.narocila.vsaj(t.jagode, oblika(t.jagode, JAGODE)));
+    if (t.borovnice) z.push(besedila.narocila.vsaj(t.borovnice, oblika(t.borovnice, BOROVNICE)));
     if (t.svecke) z.push(`${t.svecke} ${oblika(t.svecke, SVECKE)}`);
-    if (t.posip) z.push('pisan posip');
+    if (t.posip) z.push(besedila.narocila.pisanPosip);
   }
-  if (n.paketov > 1) z.push(`v ${{ 2: 'dveh', 3: 'treh' }[n.paketov] ?? n.paketov} paketih`);
+  if (n.paketov > 1) z.push(besedila.narocila.vPaketih({ 2: 'dveh', 3: 'treh' }[n.paketov] ?? n.paketov));
   else if (n.embalaza === 'vrecka') z.push('v vrečki');
   else if (n.embalaza === 'skatla') z.push('v škatli');
   return z;

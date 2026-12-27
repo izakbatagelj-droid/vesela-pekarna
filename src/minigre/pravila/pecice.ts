@@ -1,5 +1,6 @@
 import type { IzdelekId, StanjePeke } from '../../core/tipi';
 import { Pravila, premesaj, razdalja, ROKI, sklon, type Roke, type RokaIme, type Tezavnost, type Tocka } from './skupno';
+import { besedila } from '../../data/besedila';
 
 const T: Record<Tezavnost, { pladnjev: number; okno: number; hitrost: number; cas: number }> = {
   lahka: { pladnjev: 8, okno: 10, hitrost: 1, cas: 75 },
@@ -40,7 +41,7 @@ export class Pecice extends Pravila {
     this.pladnji = []; this.oddani = []; this.vrata = [false, false, false, false]; this.naVrsti = 0; this.pecenih = this.zazganih = 0; this.dopolni = 0;
     this.najvec = n.pladnjev * 10;
     this.dostavi(4); this.dostavi(5);
-    this.navodi('Prestavi pladenj z mize v pečico.');
+    this.navodi(besedila.pecice.prestaviPladenjZMizeVPecico);
     return n.cas;
   }
   private dostavi(mesto: number): void {
@@ -75,7 +76,7 @@ export class Pecice extends Pravila {
     for (const o of this.oddani) o.t += dt;
     this.oddani = this.oddani.filter((o) => o.t < 1.8);
     const pecen = this.pladnji.some((p) => p.mesto >= 0 && p.mesto < 4 && this.stanje(p) === 'peceno');
-    this.navodi(ROKI.some((i) => this.drzi[i]) ? 'Spusti pladenj v pečico ali na rešetko.' : pecen ? 'Pečeno! Prestavi pladenj na rešetko.' : this.pladnji.some((p) => p.mesto >= 4) ? 'Prestavi pladenj z mize v pečico.' : 'Počakaj, da se speče.');
+    this.navodi(ROKI.some((i) => this.drzi[i]) ? besedila.pecice.spustiPladenjVPecicoAliNa : pecen ? besedila.pecice.pecenoPrestaviPladenjNaResetko : this.pladnji.some((p) => p.mesto >= 4) ? besedila.pecice.prestaviPladenjZMizeVPecico : besedila.pecice.pocakajDaSeSpece);
   }
 
   private peci(dt: number): void {
@@ -86,7 +87,7 @@ export class Pecice extends Pravila {
       if (this.mirna) p.peka = Math.min(p.peka, c); // v vaji se pečica ustavi sama
       const zdaj = this.stanje(p);
       if (prej === 'surovo' && zdaj !== 'surovo') this.zvok('peceno', m);
-      if (!p.opozorjen && !this.mirna && zdaj === 'peceno' && p.peka > c + this.okno * 0.6) { p.opozorjen = true; this.zvok('opozoriloPeke', m); this.odzovi('Pohiti, skoraj se bo zažgalo!', 1.6); }
+      if (!p.opozorjen && !this.mirna && zdaj === 'peceno' && p.peka > c + this.okno * 0.6) { p.opozorjen = true; this.zvok('opozoriloPeke', m); this.odzovi(besedila.pecice.pohitiSkorajSeBoZazgalo, 1.6); }
       if (prej !== 'zazgano' && zdaj === 'zazgano') { this.zvok('zazgano', m); this.delci('dim', m); }
     }
   }
@@ -118,7 +119,7 @@ export class Pecice extends Pravila {
     if (kam >= 10) {
       const s = this.stanje(p);
       if (s !== 'surovo') { this.oddaj(p, kam - 10, s); return; }
-      this.odzovi('Še ni pečeno. Naj se še malo peče.', 2); this.zvok('napaka', RESETKI[kam - 10]); kam = -1;
+      this.odzovi(besedila.pecice.seNiPecenoNajSeSe, 2); this.zvok('napaka', RESETKI[kam - 10]); kam = -1;
     }
     p.mesto = kam >= 0 ? kam : p.zadnje;
     this.zvok('odlozi', MESTA_PECIC[p.mesto]); this.tresi(i);
@@ -128,8 +129,8 @@ export class Pecice extends Pravila {
     this.pladnji.splice(this.pladnji.indexOf(p), 1);
     this.oddani.push({ id: p.id, vrsta: p.vrsta, peka: p.peka, resetka, t: 0, stanje });
     const m = RESETKI[resetka]!;
-    if (stanje === 'peceno') { this.pecenih++; this.tocke += 10; this.zvok('uspeh', m); this.delci('iskrice', m); this.odzovi('Zlato rjavo! Odlično.', 1.4); } else {
-      this.zazganih++; this.zvok('odlozi', m); this.odzovi('Zažgano. Naslednji bo boljši.', 1.8);
+    if (stanje === 'peceno') { this.pecenih++; this.tocke += 10; this.zvok('uspeh', m); this.delci('iskrice', m); this.odzovi(besedila.pecice.zlatoRjavoOdlicno, 1.4); } else {
+      this.zazganih++; this.zvok('odlozi', m); this.odzovi(besedila.pecice.zazganoNaslednjiBoBoljsi, 1.8);
     }
     if (this.pecenih + this.zazganih >= this.skupaj) this.koncaj();
   }
@@ -137,6 +138,6 @@ export class Pecice extends Pravila {
   protected pred(): void { for (const p of this.pladnji) if (p.roka) { p.roka = null; p.mesto = p.zadnje; } }
   protected povzetek(): string {
     const n = this.pecenih, z = this.zazganih;
-    return `${n} ${sklon(n, ['pečen pladenj', 'pečena pladnja', 'pečeni pladnji', 'pečenih pladnjev'])} od ${this.skupaj}.` + (z ? ` Zažganih: ${z}.` : '');
+    return besedila.pecice.od(n, sklon(n, [besedila.pecice.pecenPladenj, besedila.pecice.pecenaPladnja, besedila.pecice.peceniPladnji, besedila.pecice.pecenihPladnjev]), this.skupaj) + (z ? besedila.pecice.zazganih(z) : '');
   }
 }

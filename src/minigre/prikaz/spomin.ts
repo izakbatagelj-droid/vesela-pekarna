@@ -9,11 +9,12 @@ import { ROKI, sklon, type Roka } from '../pravila/skupno';
 import { MESTA, PLADENJ, type Spomin } from '../pravila/spomin';
 import { izdelek } from './modeli';
 import { Mnozica, Prikaz, VRH, Zaloga } from './osnova';
+import { besedila } from '../../data/besedila';
 
 export class PrikazSpomina extends Prikaz<Spomin> {
   private s: Zaloga<IzdelekId>; private merilo = new Map<IzdelekId, { m: number; y: number; h: number }>(); private sveze = new Map<number, number>();
   constructor(g: Spomin) {
-    super(g, 'Preizkus spomina'); this.odstotki = true;
+    super(g, besedila.spominPrikaz.preizkusSpomina); this.odstotki = true;
     this.s = this.hrani(new Zaloga<IzdelekId>((k) => new Mnozica(izdelek(k), 20, this.koren, { senca: true })));
     const d = new Gradnik();
     // stopničasta polica
@@ -25,7 +26,7 @@ export class PrikazSpomina extends Prikaz<Spomin> {
       d.dodaj(zaobljena(0.014, 0.024, PLADENJ.d + 0.006, 0.006), { barva: P.koralna, snov: 'lesk', na: [PLADENJ.x + (s * PLADENJ.w) / 2, 0.013, PLADENJ.z] }).dodaj(zaobljena(PLADENJ.w + 0.012, 0.024, 0.014, 0.006), { barva: P.koralna, snov: 'lesk', na: [PLADENJ.x, 0.013, PLADENJ.z + (s * PLADENJ.d) / 2] });
     }
     for (const m of MESTA) d.dodaj(valj(0.034, 0.034, 0.001, 24), { barva: 0xf3dcb4, na: [m.x, 0.018, m.z] });
-    this.staticno(d, 'polica'); this.dodajGumba(g.gumba, 'Potrdi');
+    this.staticno(d, 'polica'); this.dodajGumba(g.gumba, besedila.spominPrikaz.potrdi);
   }
   /** Vsi izdelki dobijo primerljivo velikost, da jih lahko primeš in zložiš na pladenj. */
   private vel(k: IzdelekId): { m: number; y: number; h: number } {
@@ -58,7 +59,7 @@ export class PrikazSpomina extends Prikaz<Spomin> {
     const g = this.g, X = x + w / 2, n = g.pladenj.filter(Boolean).length;
     if (g.del === 'sestavi') {
       for (let i = -1; i <= 1; i++) { kartica(c, X + i * 128 - 56, y + 8, 112, 118, { r: 24, barva: BARVE.turkizna, rob: BARVE.turkiznaTemna, debelina: 5 }); vrstica(c, '?', X + i * 128, y + 68, 100, { vel: 78, poravnava: 'sredina', barva: '#FFFFFF' }); }
-      vrstica(c, `Naročilo ${g.krog + 1} od ${g.krogov}. Na pladnju: ${n} ${sklon(n, ['kos', 'kosa', 'kosi', 'kosov'])}`, X, y + 166, w, { vel: 28, poravnava: 'sredina' }); return;
+      vrstica(c, besedila.spominPrikaz.narociloOdNaPladnju(g.krog + 1, g.krogov, n, sklon(n, ['kos', 'kosa', 'kosi', 'kosov'])), X, y + 166, w, { vel: 28, poravnava: 'sredina' }); return;
     }
     g.narocilo.forEach((v, i) => {
       const cx = this.stolpec(i, x, w), s = Math.min(178, w / g.narocilo.length) - 12, o = IZDELKI[v.izdelek].imenovalnik, ima = g.pladenj.filter((p) => p === v.izdelek).length, ok = ima === v.kolicina;

@@ -6,6 +6,7 @@ import { IME_VZORCA, KONICA, NAJVEC_KEPIC, STOJALO, TORTA, VRECKI, type Okraseva
 import { ROKI, type Roka } from '../pravila/skupno';
 import { kepicaKreme, modelTorte, vreckaKreme } from './modeli';
 import { Mnozica, Prikaz } from './osnova';
+import { besedila } from '../../data/besedila';
 
 const KREMA = { leva: 0x6b3a22, desna: 0xfff1cf } as const, DNO = 0.088;
 const _m = new Matrix4(), _p = new Vector3(), _q = new Quaternion(), _s = new Vector3(1, 1, 1);
@@ -15,7 +16,7 @@ export class PrikazOkrasevanja extends Prikaz<Okrasevanje> {
   private kepice: Mnozica; private pike: Mnozica; private rdeca: Mnozica; private narisanih = -1; private pokritih = -1; private krog = -1;
   private vrh: Record<'leva' | 'desna', { p: Vector3; q: Quaternion }> = { leva: { p: new Vector3(), q: new Quaternion() }, desna: { p: new Vector3(), q: new Quaternion() } };
   constructor(g: Okrasevanje) {
-    super(g, 'Hitro okraševanje'); this.odstotki = true;
+    super(g, besedila.okrasevanjePrikaz.hitroOkrasevanje); this.odstotki = true;
     this.torta.position.set(TORTA.x, 0, TORTA.z); this.koren.add(this.torta);
     const R = STOJALO.r, st = new Gradnik();
     st.dodaj(vrtenina([[0, 0], [0.1, 0], [0.104, 0.01], [0.085, 0.024], [0.045, 0.034], [0.045, 0.056], [0, 0.056]], 40), { barva: P.turkizna, snov: 'lesk' })
@@ -29,7 +30,7 @@ export class PrikazOkrasevanja extends Prikaz<Okrasevanje> {
     this.vrecke = { leva: this.hrani(new Mnozica(vreckaKreme(KONICA, 0xd9a47c, P.rumena), 1, this.koren)), desna: this.hrani(new Mnozica(vreckaKreme(KONICA, 0xffeccb, P.turkizna), 1, this.koren)) };
     const lonca = new Gradnik();
     for (const k of ROKI) { const v = VRECKI[k]; lonca.dodaj(vrtenina([[0, 0], [0.038, 0], [0.043, 0.008], [0.05, 0.062], [0.053, 0.066], [0.05, 0.07], [0.044, 0.064], [0.036, 0.01], [0, 0.01]], 28), { barva: k === 'leva' ? P.rumena : P.koralna, snov: 'lesk', na: [v.x, 0, v.z + KONICA.z * 0.82] }); this.vrh[k].p.set(v.x, v.y, v.z); }
-    this.staticno(lonca, 'lonca'); this.dodajGumba(g.gumba, 'Končaj');
+    this.staticno(lonca, 'lonca'); this.dodajGumba(g.gumba, besedila.okrasevanjePrikaz.koncaj);
   }
   protected override ponastavi(): void { this.krog = -1; }
   protected narisi(dt: number, roke: Record<'leva' | 'desna', Roka>): void {
@@ -69,7 +70,7 @@ g.kepice.forEach((k, i) => { if (i % 2 === 0) this.kepice.dodaj(k.x, TORTA.vrh -
     c.beginPath(); c.arc(cx, cy, s * 0.45, 0, 7); c.fillStyle = '#F8B5C0'; c.fill(); c.lineWidth = 4; c.strokeStyle = '#EE8FA0'; c.stroke();
     c.fillStyle = '#8A1236'; for (const t of g.tarce) { c.beginPath(); c.arc(cx + t.x * m, cy + t.z * m, 4.6, 0, 7); c.fill(); }
     const X = x + s + 62, W = w - s - 74;
-    vrstica(c, `Torta ${g.krog + 1} od ${g.vzorci.length}: ${IME_VZORCA[g.vzorci[g.krog]!]}`, X, y + 26, W, { vel: 29 });
-    this.napredek(c, X, y + 72, W, g.pokritost, 'Pokrit vzorec'); this.napredek(c, X, y + 144, W, g.natancnost, 'Natančnost');
+    vrstica(c, besedila.okrasevanjePrikaz.tortaOd(g.krog + 1, g.vzorci.length, IME_VZORCA[g.vzorci[g.krog]!]), X, y + 26, W, { vel: 29 });
+    this.napredek(c, X, y + 72, W, g.pokritost, besedila.okrasevanjePrikaz.pokritVzorec); this.napredek(c, X, y + 144, W, g.natancnost, besedila.okrasevanjePrikaz.natancnost);
   }
 }

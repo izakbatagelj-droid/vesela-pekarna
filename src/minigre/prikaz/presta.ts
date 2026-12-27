@@ -6,6 +6,7 @@ import { BARVE, kartica, vrstica, type Platno } from '../../view/vmesnik/risba';
 import type { T2 } from '../pravila/krivulje';
 import { DESKA, IME_OBLIKE, type Presta } from '../pravila/presta';
 import { Mnozica, Prikaz } from './osnova';
+import { besedila } from '../../data/besedila';
 
 const RAD = 10, NAJ = 260, R = 0.0175;
 const _c = new Color(), _d = new Color();
@@ -53,7 +54,7 @@ export class PrikazPreste extends Prikaz<Presta> {
   private vrv = this.hrani(new Vrv()); private pike: Mnozica; private kaz: Mnozica; private kepa: Mnozica; private sol: Mnozica;
   private dvig: number[] = []; private krog = -1; private nap = -1; private peka = 0;
   constructor(g: Presta) {
-    super(g, 'Oblikovanje prest'); this.odstotki = true;
+    super(g, besedila.prestaPrikaz.oblikovanjePrest); this.odstotki = true;
     const d = new Gradnik();
     d.dodaj(uvSkatla(zaobljena(0.56, DESKA.y, 0.4, 0.013), 1.4), { barva: 0xe2ac74, snov: 'les', na: [DESKA.x, DESKA.y / 2, DESKA.z] });
     // skodelica soli in moke ob strani
@@ -106,9 +107,9 @@ export class PrikazPreste extends Prikaz<Presta> {
     const crta = (t: readonly T2[], b: string, d: number): void => { c.beginPath(); t.forEach((p, i) => (i ? c.lineTo(cx + p.x * m, cy + p.z * m) : c.moveTo(cx + p.x * m, cy + p.z * m))); c.strokeStyle = b; c.lineWidth = d; c.lineCap = c.lineJoin = 'round'; c.stroke(); };
     crta(g.pot, '#E3C48F', 25); crta(g.pot, '#F6DFAF', 18); crta(g.pot.slice(0, g.sled.length), '#C9783A', 16);
     const X = x + 342, W = w - 354;
-    vrstica(c, `${g.krog + 1}. od ${g.oblike.length}: ${IME_OBLIKE[g.oblike[g.krog]!]}`, X, y + 26, W, { vel: 31 });
-    this.napredek(c, X, y + 74, W, g.napredek, 'Pot testa');
+    vrstica(c, besedila.prestaPrikaz.od(g.krog + 1, g.oblike.length, IME_OBLIKE[g.oblike[g.krog]!]), X, y + 26, W, { vel: 31 });
+    this.napredek(c, X, y + 74, W, g.napredek, besedila.prestaPrikaz.potTesta);
     const mm = Math.round(g.odstopanje * 1000);
-    vrstica(c, 'Odstopanje', X, y + 158, W, { vel: 25 }); vrstica(c, `${mm} mm`, X + W, y + 158, 120, { vel: 27, poravnava: 'desno', barva: mm > 20 ? BARVE.koralnaTemna : BARVE.zelena });
+    vrstica(c, besedila.prestaPrikaz.odstopanje, X, y + 158, W, { vel: 25 }); vrstica(c, besedila.prestaPrikaz.mm(mm), X + W, y + 158, 120, { vel: 27, poravnava: 'desno', barva: mm > 20 ? BARVE.koralnaTemna : BARVE.zelena });
   }
 }

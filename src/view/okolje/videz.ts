@@ -1,15 +1,16 @@
+import { besedila } from '../../data/besedila';
 export type VidezKljuc = 'stene' | 'tla' | 'pult' | 'luci' | 'rastline' | 'izvesek';
 /** Indeks različice 0..3; 0 je izhodiščni videz iz referenc. */
 export type Videz = Record<VidezKljuc, number>;
 export const VIDEZ_0: Videz = { stene: 0, tla: 0, pult: 0, luci: 0, rastline: 0, izvesek: 0 };
 
 export const IMENA_VIDEZA: Record<VidezKljuc, { ime: string; razlicice: [string, string, string, string] }> = {
-  stene: { ime: 'Stene', razlicice: ['Vaniljeve ploščice', 'Metina jasa', 'Breskvine črte', 'Modri porcelan'] },
-  tla: { ime: 'Tla', razlicice: ['Medeni les in šahovnica', 'Oreh in koralne ploščice', 'Terakota z rozetami', 'Bel javor in modra šahovnica'] },
-  pult: { ime: 'Pult', razlicice: ['Vanilija in med', 'Turkizna klasika', 'Koralni lak', 'Oreh in medenina'] },
-  luci: { ime: 'Luči', razlicice: ['Turkizni zvonci', 'Mlečne krogle', 'Pletene košare', 'Medeninasti venci'] },
-  rastline: { ime: 'Rastline', razlicice: ['Srčasti listi in zelišča', 'Bele marjetice', 'Dišeča sivka', 'Rožnate hortenzije'] },
-  izvesek: { ime: 'Izvesek', razlicice: ['Lesen oblak', 'Turkizna tabla', 'Velika žemljica', 'Medeninasti ščit'] },
+  stene: { ime: besedila.videz.stene, razlicice: [besedila.videz.vaniljevePloscice, besedila.videz.metinaJasa, besedila.videz.breskvineCrte, besedila.videz.modriPorcelan] },
+  tla: { ime: besedila.videz.tla, razlicice: [besedila.videz.medeniLesInSahovnica, besedila.videz.orehInKoralnePloscice, besedila.videz.terakotaZRozetami, besedila.videz.belJavorInModraSahovnica] },
+  pult: { ime: besedila.videz.pult, razlicice: [besedila.videz.vanilijaInMed, besedila.videz.turkiznaKlasika, besedila.videz.koralniLak, besedila.videz.orehInMedenina] },
+  luci: { ime: besedila.videz.luci, razlicice: [besedila.videz.turkizniZvonci, besedila.videz.mlecneKrogle, besedila.videz.pleteneKosare, besedila.videz.medeninastiVenci] },
+  rastline: { ime: besedila.videz.rastline, razlicice: [besedila.videz.srcastiListiInZelisca, besedila.videz.beleMarjetice, besedila.videz.disecaSivka, besedila.videz.roznateHortenzije] },
+  izvesek: { ime: besedila.videz.izvesek, razlicice: [besedila.videz.lesenOblak, besedila.videz.turkiznaTabla, besedila.videz.velikaZemljica, besedila.videz.medeninastiScit] },
 };
 
 export interface BarvePulta { plosca: number; fronta: number; rob: number; gumb: number; letev: number; steber: number }

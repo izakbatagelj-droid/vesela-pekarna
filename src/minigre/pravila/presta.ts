@@ -1,5 +1,6 @@
 import { gladko, parametricno, srce, type T2 } from './krivulje';
 import { omeji, Pravila, ROKI, type Roke, type RokaIme, type Tezavnost } from './skupno';
+import { besedila } from '../../data/besedila';
 
 export const DESKA = { x: 0, y: 0.03, z: 0.04 } as const;
 const KORAK = 0.006;
@@ -75,7 +76,7 @@ export class Presta extends Pravila {
         this.kdo = i; this.zadnja = { ...this.konec }; this.prijel(i, r.p); break;
       }
     }
-    this.navodi(this.predalec ? 'Vrni se k svetleči točki.' : this.kdo ? 'Počasi vleci po svetleči poti.' : 'Primi rumeni konec testa.');
+    this.navodi(this.predalec ? besedila.presta.vrniSeKSvetleciTocki : this.kdo ? besedila.presta.pocasiVleciPoSvetleciPoti : besedila.presta.primiRumeniKonecTesta);
     if (!this.kdo) { this.predalec = false; return; }
     const r = roke[this.kdo], cilj: T2 = { x: r.p.x - DESKA.x, z: r.p.z - DESKA.z }, od = this.zadnja!;
     // hiter gib razdelimo, da pot ne preskakuje zavojev
@@ -108,13 +109,13 @@ export class Presta extends Pravila {
     this.kdo = null; this.zadnja = null;
     const na = { x: DESKA.x, y: 0.08, z: DESKA.z };
     this.zvok('uspeh', na); this.delci('iskrice', na);
-    this.odzovi(o >= 0.9 ? 'Popolna oblika!' : o >= 0.7 ? 'Lepo oblikovano!' : o >= 0.5 ? 'Dobro ti gre.' : 'Malo vijugasto, a okusno.', 1.9);
+    this.odzovi(o >= 0.9 ? besedila.presta.popolnaOblika : o >= 0.7 ? besedila.presta.lepoOblikovano : o >= 0.5 ? besedila.presta.dobroTiGre : besedila.presta.maloVijugastoAOkusno, 1.9);
     if (this.krog + 1 >= this.oblike.length) { this.koncaj(); return; }
     this.prehod = 1.8; this.uraStoji = true;
   }
 
   protected pred(): void { this.prestej(); this.kdo = null; }
   protected povzetek(): string {
-    return `Ujemanje s potjo: ${this.tocke} %. Oblikovane preste: ${this.ocene.length} od ${this.oblike.length}.`;
+    return besedila.presta.ujemanjeSPotjoOblikovanePresteOd(this.tocke, this.ocene.length, this.oblike.length);
   }
 }

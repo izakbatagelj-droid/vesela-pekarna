@@ -11,6 +11,7 @@ import type { Prikaz } from './prikaz/osnova';
 import { PrikazPecic } from './prikaz/pecice';
 import { PrikazPreste } from './prikaz/presta';
 import { PrikazSpomina } from './prikaz/spomin';
+import { besedila } from '../data/besedila';
 
 export type { MiniDogodek, MiniId, MiniRezultat } from './pravila/skupno';
 export { oder } from './prikaz/oder';
@@ -41,29 +42,29 @@ export interface MiniIgra {
 
 export const MINI: Record<MiniId, { naslov: string; opis: string; navodila: string[]; upravljanje: string }> = {
   lovljenje: {
-    naslov: 'Lovljenje s skledo', opis: 'Prestrezi prave sestavine za recept.',
-    navodila: ['Primi skledo in jo premikaj pod sestavine.', 'Ujemi samo tiste, ki so na tabli.', 'Napačne pusti mimo. Niz pravih prinese več točk.'],
-    upravljanje: 'Drži stranski gumb za prijem sklede.',
+    naslov: besedila.minigre.lovljenjeSSkledo, opis: besedila.minigre.prestreziPraveSestavineZaRecept,
+    navodila: [besedila.minigre.primiSkledoInJoPremikajPod, besedila.minigre.ujemiSamoTisteKiSoNa, besedila.minigre.napacnePustiMimoNizPravihPrinese],
+    upravljanje: besedila.minigre.drziStranskiGumbZaPrijemSklede,
   },
   okrasevanje: {
-    naslov: 'Hitro okraševanje', opis: 'S kremo čim natančneje posnemi vzorec.',
-    navodila: ['Primi vrečko in konico približaj torti.', 'Drži sprožilec in sledi pikam.', 'Z drugo roko lahko zavrtiš stojalo.'],
-    upravljanje: 'Stranski gumb drži vrečko ali stojalo, sprožilec nanaša kremo.',
+    naslov: besedila.minigre.hitroOkrasevanje, opis: besedila.minigre.sKremoCimNatancnejePosnemiVzorec,
+    navodila: [besedila.minigre.primiVreckoInKonicoPriblizajTorti, besedila.minigre.drziSprozilecInSlediPikam, besedila.minigre.zDrugoRokoLahkoZavrtisStojalo],
+    upravljanje: besedila.minigre.stranskiGumbDrziVreckoAliStojalo,
   },
   presta: {
-    naslov: 'Oblikovanje prest', opis: 'Vleci testo po poti do lepe oblike.',
-    navodila: ['Primi rumeni konec testa.', 'Počasi vleci po svetleči poti.', 'Bližje kot si poti, lepša bo oblika.'],
-    upravljanje: 'Drži stranski gumb in premikaj roko tik nad desko.',
+    naslov: besedila.minigre.oblikovanjePrest, opis: besedila.minigre.vleciTestoPoPotiDoLepe,
+    navodila: [besedila.minigre.primiRumeniKonecTesta, besedila.minigre.pocasiVleciPoSvetleciPoti, besedila.minigre.blizjeKotSiPotiLepsaBo],
+    upravljanje: besedila.minigre.drziStranskiGumbInPremikajRoko,
   },
   spomin: {
-    naslov: 'Preizkus spomina', opis: 'Zapomni si naročilo in ga sestavi.',
-    navodila: ['Dobro si oglej naročilo, saj hitro izgine.', 'S police zloži prave izdelke na pladenj.', 'Pritisni rumeni gumb Potrdi.'],
-    upravljanje: 'Stranski gumb prime in odloži izdelek. Gumba se dotakni ali ob njem pritisni sprožilec.',
+    naslov: besedila.minigre.preizkusSpomina, opis: besedila.minigre.zapomniSiNarociloInGaSestavi,
+    navodila: [besedila.minigre.dobroSiOglejNarociloSajHitro, besedila.minigre.sPoliceZloziPraveIzdelkeNa, besedila.minigre.pritisniRumeniGumbPotrdi],
+    upravljanje: besedila.minigre.stranskiGumbPrimeInOdloziIzdelek,
   },
   pecice: {
-    naslov: 'Izziv s pečicami', opis: 'Štiri pečice, vsaka s svojim časom peke.',
-    navodila: ['Pladnje z mize prestavi v pečice.', 'Ko piše Pečeno, pladenj odnesi na rešetko.', 'Pohiti, preden se peka zažge.'],
-    upravljanje: 'Drži stranski gumb za pladenj. Vrata se odprejo, ko približaš roko.',
+    naslov: besedila.minigre.izzivSPecicami, opis: besedila.minigre.stiriPeciceVsakaSSvojimCasom,
+    navodila: [besedila.minigre.pladnjeZMizePrestaviVPecice, besedila.minigre.koPisePecenoPladenjOdnesiNa, besedila.minigre.pohitiPredenSePekaZazge],
+    upravljanje: besedila.minigre.drziStranskiGumbZaPladenjVrata,
   },
 };
 

@@ -13,10 +13,11 @@ import { Drobtincek } from '../view/liki';
 import { PLAST_SKRITA as PLAST_OBROBE } from './mirujoci';
 import { Okvirji, type ImePostaje } from './okvir';
 import { Izrez, meritveRazreza, razrezi, razstavi } from './razrez';
+import { besedila } from '../data/besedila';
 
 export interface Vir { vrsta: 'sestavina' | 'okras' | 'posoda' | 'embalaza'; id: string; postaja: ImePostaje; na: T3; koren: Object3D }
 const DESKE = ['deska.velika', 'deska.0', 'deska.1', 'deska.2', 'deska.3', 'deska.4', 'deska.5'] as const;
-const NAPISI = { prazno: 'Prazno', surovo: 'Surovo', pece: 'Peče se', peceno: 'Pečeno', zazgano: 'Zažgano' } as const;
+const NAPISI = { prazno: besedila.prizor.prazno, surovo: besedila.prizor.surovo, pece: besedila.prizor.peceSe, peceno: besedila.prizor.peceno, zazgano: besedila.prizor.zazgano } as const;
 const POTI_ROBOTA: Record<string, readonly [number, number]> = { 'pekac.testo': [1.75, 1.35], 'pekac.stedilnik': [-3.0, 1.35], 'pekac.vitrina': [-0.4, 0.15] };
 const IMENA_PECIC = ['pecica1', 'pecica2', 'pecica3'] as const;
 const DOM_ROBOTA = { x: -2.35, z: 0.88, yaw: 0.9 };

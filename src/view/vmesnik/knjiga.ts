@@ -6,6 +6,7 @@ import { platno, vTeksturo } from '../kit/snovi';
 import { narisiIkono } from './ikone';
 import { najdiGumb, Plosca, Poudarek, pravokotnik, zadetekRavnine } from './plosca';
 import { BARVE, gumb, kovanci, listici, odstavek, okrogla, slika, vrstica, zaobljen, type Gumb, type Ikone, type Platno } from './risba';
+import { besedila } from '../../data/besedila';
 
 export interface KorakKnjige { opis: string; ikona: string; stanje: 'opravljen' | 'trenutni' | 'caka' }
 export interface SestavinaVKnjigi { id: string; ime: string; kolicina: number }
@@ -173,11 +174,11 @@ function narisiKnjigo(c: Platno, m: ModelKnjige, ikone: Ikone, d: (g: Gumb) => v
     slika(c, ikone, q.id, x, y + iv / 2, iv, q.ime); kolicina(c, q.kolicina, x + iv * 0.5, y + 8, vr > 1 ? 16 : 19); vrstica(c, q.ime, x, y + iv + 11, cw - 3, { vel: 19, min: 13, poravnava: 'sredina' });
   });
   okrogla(c, d, 'prejsnji', L + 26, 460, 54, 'levo', 'pomozni', !m.prejsnji);
-  if (!m.zaklep) gumb(c, d, { id: 'pripni', napis: m.pripet ? 'Odpni' : 'Pripni', ikona: 'pin', x: cx - 76, y: 434, w: 152, h: 52, vrsta: m.pripet ? 'miren' : 'glavni', vel: 22, r: 24 });
+  if (!m.zaklep) gumb(c, d, { id: 'pripni', napis: m.pripet ? besedila.knjiga.odpni : besedila.knjiga.pripni, ikona: 'pin', x: cx - 76, y: 434, w: 152, h: 52, vrsta: m.pripet ? 'miren' : 'glavni', vel: 22, r: 24 });
 
   // desna stran: 420..770
   const D = 438, DW = 312, dx = D + DW / 2;
-  vrstica(c, 'Priprava', dx - 14, 84, DW - 100, { vel: 42, poravnava: 'sredina' }); okrogla(c, d, 'zapri', D + DW - 24, 78, 52, 'kriz', 'nevaren');
+  vrstica(c, besedila.knjiga.priprava, dx - 14, 84, DW - 100, { vel: 42, poravnava: 'sredina' }); okrogla(c, d, 'zapri', D + DW - 24, 78, 52, 'kriz', 'nevaren');
   okrogla(c, d, 'naslednji', D + DW - 26, 460, 54, 'desno', 'pomozni', !m.naslednji);
   if (m.zaklep) { narisiIkono(c, 'kljucavnica', dx, 210, 110); odstavek(c, m.zaklep, D + 16, 282, DW - 32, 110, { vel: 30, poravnava: 'sredina' }); return; }
   const k = m.koraki.length, t = m.koraki.findIndex((q) => q.stanje === 'trenutni'), NA = 8, od = k <= NA ? 0 : Math.max(0, Math.min(k - NA, (t < 0 ? 0 : t) - 3)), vid = m.koraki.slice(od, od + NA);
@@ -190,7 +191,7 @@ function narisiKnjigo(c: Platno, m: ModelKnjige, ikone: Ikone, d: (g: Gumb) => v
     odstavek(c, q.opis, D + 72, y + 2, DW - 74, rh - 4, { vel: rh < 50 ? 20 : 22, min: 15, navpicno: 'sredina', razmik: 1.04, barva: q.stanje === 'opravljen' ? BARVE.drugotno : BARVE.besedilo });
   });
   const op = m.koraki.filter((q) => q.stanje === 'opravljen').length;
-  vrstica(c, t >= 0 ? `Korak ${t + 1} od ${k}` : op === k && k ? 'Vse je pripravljeno.' : k === 1 ? '1 korak' : `Korakov: ${k}`, D + 12, 460, DW - 90, { vel: 22, barva: BARVE.drugotno });
+  vrstica(c, t >= 0 ? besedila.knjiga.korakOd(t + 1, k) : op === k && k ? besedila.knjiga.vseJePripravljeno : k === 1 ? '1 korak' : besedila.knjiga.korakov(k), D + 12, 460, DW - 90, { vel: 22, barva: BARVE.drugotno });
 }
 
 /* ---------- pripeta kartica ---------- */
@@ -201,7 +202,7 @@ export class KarticaRecepta extends Plosca {
   nastavi(m: ModelKartice, ikone: Ikone): void {
     this.narisi((c, w, h, d) => {
       const x = 24, W2 = w - 48;
-      slika(c, ikone, m.id, x + 20, 44, 44, m.ime); vrstica(c, m.ime, x + 50, 38, W2 - 96, { vel: 26, min: 18 }); vrstica(c, `Korak ${m.korak} od ${m.korakov}`, x + 50, 60, W2 - 96, { vel: 15, barva: BARVE.drugotno });
+      slika(c, ikone, m.id, x + 20, 44, 44, m.ime); vrstica(c, m.ime, x + 50, 38, W2 - 96, { vel: 26, min: 18 }); vrstica(c, besedila.knjiga.korakOd(m.korak, m.korakov), x + 50, 60, W2 - 96, { vel: 15, barva: BARVE.drugotno });
       okrogla(c, d, 'odpni', w - x - 18, 44, 38, 'kriz', 'nevaren');
       const ses = m.sestavine?.length ? m.sestavine : null, H1 = ses ? 62 : 96;
       zaobljen(c, x - 6, 76, W2 + 12, H1, 14); c.fillStyle = '#FFDD74'; c.fill(); slika(c, ikone, m.trenutni.ikona, x + 28, 76 + H1 / 2, Math.min(58, H1 - 6)); odstavek(c, m.trenutni.opis, x + 64, 79, W2 - 68, H1 - 6, { vel: 23, min: 16, navpicno: 'sredina', razmik: 1.06 });
@@ -209,7 +210,7 @@ export class KarticaRecepta extends Plosca {
         const n = ses.length, cw = W2 / Math.max(4, n);
         ses.forEach((q, i) => { const cx = w / 2 + (i - (n - 1) / 2) * cw; slika(c, ikone, q.id, cx, 166, 42, q.ime); vrstica(c, q.ime, cx, 197, cw - 3, { vel: 16, min: 12, poravnava: 'sredina' }); if (q.dodano) narisiIkono(c, 'opravljeno', cx + 22, 152, 24); else kolicina(c, q.kolicina, cx + 22, 152, 16); });
       }
-      if (m.naslednji) odstavek(c, `Nato: ${m.naslednji}`, x, ses ? 211 : 180, W2, h - (ses ? 211 : 180) - 18, { vel: ses ? 15 : 19, min: 13, navpicno: 'sredina', barva: BARVE.drugotno });
+      if (m.naslednji) odstavek(c, besedila.knjiga.nato(m.naslednji), x, ses ? 211 : 180, W2, h - (ses ? 211 : 180) - 18, { vel: ses ? 15 : 19, min: 13, navpicno: 'sredina', barva: BARVE.drugotno });
     });
   }
 }

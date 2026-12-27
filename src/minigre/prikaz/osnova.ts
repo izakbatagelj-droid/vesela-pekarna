@@ -11,6 +11,7 @@ import { Plosca } from '../../view/vmesnik/plosca';
 import { BARVE, kartica, odstavek, trak, vrstica, type Platno } from '../../view/vmesnik/risba';
 import { narisiIkono } from '../../view/vmesnik/ikone';
 import { steviloTock, type Gumb, type MiniDogodek, type Pravila, type Roka } from '../pravila/skupno';
+import { besedila } from '../../data/besedila';
 
 const _m = new Matrix4(), _q = new Quaternion(), _e = new Euler(), _p = new Vector3(), _s = new Vector3(), _c = new Color();
 
@@ -186,14 +187,14 @@ export abstract class Prikaz<T extends Pravila> {
       // levo čas, desno točke
       kartica(c, 48, 103, 158, 54, { r: 27, rob: cas >= 0 && cas <= 10 ? BARVE.koralna : BARVE.rob, debelina: cas >= 0 && cas <= 10 ? 5 : 2.5 });
       narisiIkono(c, cas < 0 ? 'neskoncno' : 'ura', 78, 130, 40, BARVE.turkizna);
-      vrstica(c, cas < 0 ? 'Vaja' : `${Math.floor(cas / 60)}:${String(cas % 60).padStart(2, '0')}`, 104, 130, 96, { vel: 30 });
+      vrstica(c, cas < 0 ? besedila.osnova.vaja : `${Math.floor(cas / 60)}:${String(cas % 60).padStart(2, '0')}`, 104, 130, 96, { vel: 30 });
       kartica(c, w - 206, 103, 158, 54, { r: 27 });
       narisiIkono(c, 'zvezda', w - 176, 129, 38); vrstica(c, this.odstotki ? `${g.tocke} %` : String(g.tocke), w - 150, 130, 96, { vel: 30 });
       vrstica(c, this.naslov, w / 2, 132, w - 440, { vel: 36, poravnava: 'sredina' });
       if (g.faza === 'konec' && g.rezultat) {
         const r = g.rezultat;
         for (let i = 0; i < 3; i++) narisiIkono(c, i < r.zvezdice ? 'zvezda' : 'zvezdaPrazna', w / 2 + (i - 1) * 104, 216 - (i === 1 ? 8 : 0), 92);
-        vrstica(c, this.odstotki ? `${r.tocke} od 100` : `${steviloTock(r.tocke)} od ${r.najvec}`, w / 2, 288, w - 120, { vel: 34, poravnava: 'sredina' });
+        vrstica(c, this.odstotki ? besedila.osnova.od100(r.tocke) : besedila.osnova.od(steviloTock(r.tocke), r.najvec), w / 2, 288, w - 120, { vel: 34, poravnava: 'sredina' });
         odstavek(c, r.povzetek, 56, 312, w - 112, 66, { vel: 25, poravnava: 'sredina', navpicno: 'sredina' });
       } else this.vsebina(c, 48, VRH, w - 96, 200);
       c.fillStyle = BARVE.bledoTurkizna; c.fillRect(0, h - 88, w, 88);

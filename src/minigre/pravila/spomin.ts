@@ -1,6 +1,7 @@
 import type { IzdelekId } from '../../core/tipi';
 import { IZDELKI } from '../../data/izdelki';
 import { Gumb, Pravila, premesaj, razdalja, ROKI, sklon, type Roke, type RokaIme, type Tezavnost, type Tocka } from './skupno';
+import { besedila } from '../../data/besedila';
 
 const T: Record<Tezavnost, { ponudba: number; kosov: number[]; vrst: number[]; osnova: number; naKos: number; cas: number }> = {
   lahka: { ponudba: 6, kosov: [1, 2, 3, 4], vrst: [1, 2, 2, 3], osnova: 2.4, naKos: 0.6, cas: 75 },
@@ -56,7 +57,7 @@ export class Spomin extends Pravila {
   private pokazi(): void {
     const n = T[this.tezavnost], k = this.narocilo.reduce((a, b) => a + b.kolicina, 0);
     this.del = 'pokazi'; this.ura = (n.osnova + n.naKos * k) * (this.mirna ? 1.5 : 1); this.uraStoji = true;
-    this.navodi('Zapomni si naročilo.');
+    this.navodi(besedila.spomin.zapomniSiNarocilo);
   }
 
   protected korak(dt: number, roke: Roke): void {
@@ -64,8 +65,8 @@ export class Spomin extends Pravila {
     if (this.del !== 'sestavi') {
       this.ura -= dt;
       if (this.ura <= 0) {
-        if (this.del === 'pokazi') { this.del = 'sestavi'; this.uraStoji = false; this.zvok('gumb'); this.navodi('Zloži naročilo na pladenj in potrdi.'); }
-        else if (this.mirna && !this.pravilno) { this.odzovi('Poglej še enkrat.', 1.6); this.pokazi(); }
+        if (this.del === 'pokazi') { this.del = 'sestavi'; this.uraStoji = false; this.zvok('gumb'); this.navodi(besedila.spomin.zloziNarociloNaPladenjInPotrdi); }
+        else if (this.mirna && !this.pravilno) { this.odzovi(besedila.spomin.poglejSeEnkrat, 1.6); this.pokazi(); }
         else { this.krog++; this.novKrog(); }
       }
     }
@@ -85,7 +86,7 @@ export class Spomin extends Pravila {
         this.pladenj[kje] = ima; this.zvok('odlozi', MESTA[kje]); this.tresi(i);
       } else {
         this.zvok('odlozi', r.p);
-        if (r.veljavna && nad && prosto < 0) this.odzovi('Pladenj je poln.');
+        if (r.veljavna && nad && prosto < 0) this.odzovi(besedila.spomin.pladenjJePoln);
       }
       return;
     }
@@ -104,7 +105,7 @@ export class Spomin extends Pravila {
 
   private potrdi(): void {
     if (this.pladenj.every((p) => !p)) {
-      if (this.mirna) this.pokazi(); else this.odzovi('Pladenj je prazen.');
+      if (this.mirna) this.pokazi(); else this.odzovi(besedila.spomin.pladenjJePrazen);
       return;
     }
     let zadetih = 0, treba = 0;
@@ -115,9 +116,9 @@ export class Spomin extends Pravila {
     this.pravilno = zadetih === treba && !odvec;
     this.del = 'preveri'; this.ura = 2; this.uraStoji = true;
     const na = { x: 0, y: 0.1, z: PLADENJ.z };
-    if (this.pravilno) { this.pravilnih++; this.zvok('uspeh', na); this.delci('iskrice', na); this.odzovi('Vse je pravilno!', 2); } else {
+    if (this.pravilno) { this.pravilnih++; this.zvok('uspeh', na); this.delci('iskrice', na); this.odzovi(besedila.spomin.vseJePravilno, 2); } else {
       const m = this.narocilo.find((v) => this.pladenj.filter((p) => p === v.izdelek).length < v.kolicina);
-      this.zvok('napaka', na); this.odzovi(m ? `Na pladnju manjka ${IZDELKI[m.izdelek].imenovalnik[0]}.` : 'Na pladnju je preveč izdelkov.', 2);
+      this.zvok('napaka', na); this.odzovi(m ? besedila.spomin.naPladnjuManjka(IZDELKI[m.izdelek].imenovalnik[0]) : besedila.spomin.naPladnjuJePrevecIzdelkov, 2);
     }
     // v mirni vaji šteje šele pravilna rešitev, zato poskusi ne odštevajo
     if (!this.mirna || this.pravilno) this.osvojeno += Math.max(0, zadetih - odvec);
@@ -128,6 +129,6 @@ export class Spomin extends Pravila {
   protected pred(): void { this.vRoki = { leva: null, desna: null }; }
   protected povzetek(): string {
     const n = this.pravilnih;
-    return `${n} ${sklon(n, ['pravilno naročilo', 'pravilni naročili', 'pravilna naročila', 'pravilnih naročil'])} od ${this.krogov}.`;
+    return besedila.spomin.od(n, sklon(n, [besedila.spomin.pravilnoNarocilo, besedila.spomin.pravilniNarocili, besedila.spomin.pravilnaNarocila, besedila.spomin.pravilnihNarocil]), this.krogov);
   }
 }

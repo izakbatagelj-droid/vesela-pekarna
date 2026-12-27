@@ -1,6 +1,7 @@
 import { IZDELEK_IDS } from '../data/izdelki';
 import { novProfil } from './igra';
 import { RAZLICICA, type Shranjeno } from './stanje';
+import { besedila } from '../data/besedila';
 
 /** Predpona vsebuje ime projekta: na istem izvoru GitHub Pages živijo tudi drugi projekti. */
 export const PREDPONA = 'izakbatagelj-droid/vesela-pekarna/v1';
@@ -60,28 +61,28 @@ export class Shramba {
   kljuc(m: Mesto, kopija = false): string { return `${PREDPONA}/mesto-${m}${kopija ? '/kopija' : ''}`; }
 
   beri(m: Mesto): IzidBranja {
-    if (!this.h) return { stanje: 'zavrnjeno', besedilo: 'Brskalnik ne dovoli shranjevanja. Igra se trenutno ne shranjuje.' };
+    if (!this.h) return { stanje: 'zavrnjeno', besedilo: besedila.shramba.brskalnikNeDovoliShranjevanjaIgraSe };
     try {
       const a = razberi(this.h.getItem(this.kljuc(m)));
       if (a.v === 'ok') { this.zascitena.delete(m); return { stanje: 'ok', podatki: a.p }; }
       const b = razberi(this.h.getItem(this.kljuc(m, true)));
-      if (a.v === 'novejse') { this.zascitena.add(m); return { stanje: 'novejse', besedilo: 'To igro je shranila novejša različica. Osveži stran.' }; }
-      if (b.v === 'ok') { return { stanje: 'obnovljeno', podatki: b.p, besedilo: 'Zadnji zapis je bil poškodovan. Obnovljena je prejšnja kopija.' }; }
+      if (a.v === 'novejse') { this.zascitena.add(m); return { stanje: 'novejse', besedilo: besedila.shramba.toIgroJeShranilaNovejsaRazlicica }; }
+      if (b.v === 'ok') { return { stanje: 'obnovljeno', podatki: b.p, besedilo: besedila.shramba.zadnjiZapisJeBilPoskodovanObnovljena }; }
       if (a.v === 'prazno' && b.v === 'prazno') { this.zascitena.delete(m); return { stanje: 'prazno' }; }
-      this.zascitena.add(m); return { stanje: 'poskodovano', besedilo: 'Shranjena igra je poškodovana. Izbriši jo, če želiš začeti znova.' };
-    } catch { return { stanje: 'zavrnjeno', besedilo: 'Brskalnik ne dovoli shranjevanja. Igra se trenutno ne shranjuje.' }; }
+      this.zascitena.add(m); return { stanje: 'poskodovano', besedilo: besedila.shramba.shranjenaIgraJePoskodovanaIzbrisiJo };
+    } catch { return { stanje: 'zavrnjeno', besedilo: besedila.shramba.brskalnikNeDovoliShranjevanjaIgraSe }; }
   }
 
   pisi(m: Mesto, p: Shranjeno): IzidPisanja {
-    if (!this.h) return { ok: false, razlog: 'zavrnjeno', besedilo: 'Igra se trenutno ne shranjuje.' };
-    if (this.zascitena.has(m)) return { ok: false, razlog: 'zasciteno', besedilo: 'Na tem mestu je zapis, ki ga igra ne zna prebrati. Ne bo prepisan.' };
+    if (!this.h) return { ok: false, razlog: 'zavrnjeno', besedilo: besedila.shramba.igraSeTrenutnoNeShranjuje };
+    if (this.zascitena.has(m)) return { ok: false, razlog: 'zasciteno', besedilo: besedila.shramba.naTemMestuJeZapisKi };
     const k = this.kljuc(m), nov = zavij(p);
     try {
       const star = this.h.getItem(k);
       if (star === nov) return { ok: true };
       // kopija nastane samo iz preverjeno dobrega zapisa
       const r = star === null || star === this.zadnji.get(m) ? null : razberi(star);
-      if (r?.v === 'ok' && jeDlje(r.p, p)) return { ok: false, razlog: 'drugje', besedilo: 'Ta igra je naprej odigrana v drugem zavihku. Izberi jo znova v meniju.' };
+      if (r?.v === 'ok' && jeDlje(r.p, p)) return { ok: false, razlog: 'drugje', besedilo: besedila.shramba.taIgraJeNaprejOdigranaV };
       // brez prostora za kopijo je še vedno bolje shraniti napredek; stari zapis ob neuspehu ostane
       if (star !== null && (!r || r.v === 'ok')) try { this.h.setItem(this.kljuc(m, true), star); } catch { /* glavni zapis poskusimo vseeno */ }
       this.h.setItem(k, nov);
@@ -90,12 +91,12 @@ export class Shramba {
       return { ok: true };
     } catch (e) {
       const polno = e instanceof Error && /quota|full/i.test(`${e.name} ${e.message}`);
-      return { ok: false, razlog: polno ? 'polno' : 'zavrnjeno', besedilo: polno ? 'Shramba brskalnika je polna. Igra se trenutno ne shranjuje.' : 'Brskalnik ne dovoli shranjevanja. Igra se trenutno ne shranjuje.' };
+      return { ok: false, razlog: polno ? 'polno' : 'zavrnjeno', besedilo: polno ? besedila.shramba.shrambaBrskalnikaJePolnaIgraSe : besedila.shramba.brskalnikNeDovoliShranjevanjaIgraSe };
     }
   }
   izbrisi(m: Mesto): IzidPisanja {
     try { this.h?.removeItem(this.kljuc(m)); this.h?.removeItem(this.kljuc(m, true)); this.zascitena.delete(m); this.zadnji.delete(m); return { ok: true }; }
-    catch { return { ok: false, razlog: 'zavrnjeno', besedilo: 'Brisanje ni uspelo.' }; }
+    catch { return { ok: false, razlog: 'zavrnjeno', besedilo: besedila.shramba.brisanjeNiUspelo }; }
   }
 }
 

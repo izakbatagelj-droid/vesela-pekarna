@@ -5,11 +5,12 @@ import { narisiIkono } from '../../view/vmesnik/ikone';
 import { IME_SESTAVINE, PADANJE, type Lovljenje } from '../pravila/lovljenje';
 import { modelSklede, sestavina } from './modeli';
 import { blizje, Mnozica, Prikaz, VRH, Zaloga } from './osnova';
+import { besedila } from '../../data/besedila';
 
 export class PrikazLovljenja extends Prikaz<Lovljenje> {
   private skleda: Mnozica; private s: Zaloga<SestavinaId>; private poskok = 0; private nagib = 0; private px = 0;
   constructor(g: Lovljenje) {
-    super(g, 'Lovljenje s skledo');
+    super(g, besedila.lovljenjePrikaz.lovljenjeSSkledo);
     this.skleda = this.hrani(new Mnozica(modelSklede(), 1, this.koren, { senca: true }));
     this.s = this.hrani(new Zaloga<SestavinaId>((k) => new Mnozica(sestavina(k), 24, this.koren)));
   }
@@ -46,7 +47,7 @@ export class PrikazLovljenja extends Prikaz<Lovljenje> {
       vrstica(c, `${v.ima} / ${v.treba}`, X - (ok ? 13 : 0), y + 153, s, { vel: 24, poravnava: 'sredina' });
       if (ok) narisiIkono(c, 'kljukica', X + 34, y + 151, 26, BARVE.zelena);
     });
-    vrstica(c, `Recept ${g.krog + 1} od ${g.recepti.length}: ${IZDELKI[g.recept].imenovalnik[0]}`, x + w / 2, y + 193, w - 180, { vel: 24, poravnava: 'sredina', barva: BARVE.drugotno });
+    vrstica(c, besedila.lovljenjePrikaz.receptOd(g.krog + 1, g.recepti.length, IZDELKI[g.recept].imenovalnik[0]), x + w / 2, y + 193, w - 180, { vel: 24, poravnava: 'sredina', barva: BARVE.drugotno });
     if (g.niz >= 2) vrstica(c, `Niz ×${g.niz}`, x + w, y + 193, 110, { vel: 25, poravnava: 'desno', barva: BARVE.koralnaTemna });
   }
 }

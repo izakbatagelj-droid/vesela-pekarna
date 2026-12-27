@@ -7,6 +7,7 @@ import { CAS_PEKE, MESTA_PECIC, RESETKI, type Pecice, type Pecivo } from '../pra
 import type { Roka } from '../pravila/skupno';
 import { izdelek } from './modeli';
 import { blizje, Mnozica, Napisi, Prikaz, Zaloga } from './osnova';
+import { besedila } from '../../data/besedila';
 
 const W = 0.236, H = 0.3, GL = 0.2, Z0 = -0.225; // Z0 = hrbet pečice
 type Stopnja = '0' | '0.5' | '1' | '1.5' | '2';
@@ -45,15 +46,15 @@ function pekac(): Gradnik {
 }
 
 const STANJA = [
-  { b: '#174844', p: '#cfe6da', n: 'Prazna', i: '' }, { b: '#9a4a12', p: '#fff3cf', n: 'Peče', i: 'ura' }, { b: '#17642a', p: '#ffffff', n: 'Pečeno', i: 'kljukica' },
-  { b: '#c9452f', p: '#ffffff', n: 'Pohiti!', i: 'opozorilo' }, { b: '#33211a', p: '#ffc4b4', n: 'Zažgano', i: 'kriz' },
+  { b: '#174844', p: '#cfe6da', n: besedila.pecicePrikaz.prazna, i: '' }, { b: '#9a4a12', p: '#fff3cf', n: besedila.pecicePrikaz.pece, i: 'ura' }, { b: '#17642a', p: '#ffffff', n: besedila.pecicePrikaz.peceno, i: 'kljukica' },
+  { b: '#c9452f', p: '#ffffff', n: besedila.pecicePrikaz.pohiti, i: 'opozorilo' }, { b: '#33211a', p: '#ffc4b4', n: besedila.pecicePrikaz.zazgano, i: 'kriz' },
 ] as const;
 
 export class PrikazPecic extends Prikaz<Pecice> {
   private vrata: Mnozica; private pekaci: Mnozica; private crte: Mnozica; private napisi: Napisi; private kosi: Zaloga<`${Pecivo}|${Stopnja}`>;
   private odprtost = [0, 0, 0, 0]; private merila = new Map<string, number>();
   constructor(g: Pecice) {
-    super(g, 'Izziv s pečicami');
+    super(g, besedila.pecicePrikaz.izzivSPecicami);
     const vse = new Gradnik(), t = telo(); for (let i = 0; i < 4; i++) vse.vkljuci(t, [MESTA_PECIC[i]!.x, 0, 0]);
     for (const r of RESETKI) { // hladilni rešetki
       for (let i = 0; i < 7; i++) vse.dodaj(valj(0.0032, 0.0032, 0.115, 6), { barva: 0xd9d6cf, snov: 'lesk', na: [r.x + (i - 3) * 0.027, r.y - 0.005, r.z], kot: [Math.PI / 2, 0, 0] });
@@ -105,7 +106,7 @@ export class PrikazPecic extends Prikaz<Pecice> {
   protected kljucTable(): string { const g = this.g; return `${g.pecenih}|${g.zazganih}|${g.pladnji.map((p) => p.mesto).join()}`; }
   protected vsebina(c: Platno, x: number, y: number, w: number): void {
     const g = this.g, X = x + w / 2, s = w / 3, ostane = g.skupaj - g.pecenih - g.zazganih;
-    ([['opravljeno', g.pecenih, 'Pečeno', BARVE.zelena], ['pecica', ostane, 'Še čaka', BARVE.turkizna], ['kriz', g.zazganih, 'Zažgano', BARVE.koralnaTemna]] as const).forEach(([i, n, ime, b], k) => {
+    ([['opravljeno', g.pecenih, besedila.pecicePrikaz.peceno, BARVE.zelena], ['pecica', ostane, besedila.pecicePrikaz.seCaka, BARVE.turkizna], ['kriz', g.zazganih, besedila.pecicePrikaz.zazgano, BARVE.koralnaTemna]] as const).forEach(([i, n, ime, b], k) => {
       const cx = X + (k - 1) * s; kartica(c, cx - s / 2 + 8, y, s - 16, 134, { r: 24 });
       narisiIkono(c, i, cx - 44, y + 50, 62, b); vrstica(c, String(n), cx + 40, y + 52, 100, { vel: 62, poravnava: 'sredina' }); vrstica(c, ime, cx, y + 108, s - 30, { vel: 27, poravnava: 'sredina' });
     });

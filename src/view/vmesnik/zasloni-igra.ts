@@ -5,6 +5,7 @@ import { Plosca } from './plosca';
 import {
   BARVE, glava, gumb, kartica, kovanci, nastaviPisavo, odstavek, okrogla, slika, trak, vezi, vrstica, zaobljen, znacka, zvezdice, type Ikone, type Platno,
 } from './risba';
+import { besedila } from '../../data/besedila';
 
 /* ---------- 13 pomoč za trenutno opravilo ---------- */
 export interface ModelPomoci { naslov: string; povedi: readonly string[]; ikona?: string }
@@ -31,22 +32,22 @@ export function tablaVadnice(p: Plosca, m: ModelVadnice, _ikone: Ikone): void {
     if (m.korak !== undefined && m.korakov) { // napredek: številka in trak
       vrstica(c, `${m.korak} / ${m.korakov}`, m0, h - 86, 90, { vel: 24, barva: BARVE.drugotno }); trak(c, m0 + 92, h - 96, w - 2 * m0 - 92 - (m.preskoci === false ? 0 : 218), 20, m.korak / m.korakov);
     }
-    if (m.preskoci !== false) gumb(c, d, { id: 'preskoci', napis: 'Preskoči', x: w - m0 - 200, y: h - 122, w: 200, h: 74, vrsta: 'glavni', vel: 29, r: 37 });
+    if (m.preskoci !== false) gumb(c, d, { id: 'preskoci', napis: besedila.zasloniIgra.preskoci, x: w - m0 - 200, y: h - 122, w: 200, h: 74, vrsta: 'glavni', vel: 29, r: 37 });
   });
 }
 /** Stalna tabla. Gumba (če `gumbi`): vadnica, zapri. */
 export function tablaKakoIgram(p: Plosca, m: { gumbi: boolean }, _ikone: Ikone): void {
-  const v = [['stranski', 'Stranski gumb', 'Drži in primi. Spusti in odloži.'], ['sprozilec', 'Sprožilec', 'Izberi, zaženi napravo ali okrasi torto.'],
-    ['palica', 'Leva palica naprej', 'Pokaži cilj. Spusti palico in se premakni.'], ['palica', 'Desna palica', 'Nagni levo ali desno in se obrni.'],
-    ['tipkaA', 'Desni kontroler', 'Odpri ali zapri pomoč.'], ['tipkaX', 'Levi kontroler', 'Odpri ali zapri knjigo receptov.'], ['tipkaY', 'Levi kontroler', 'Odpri premor ali nadaljuj.']] as const;
+  const v = [['stranski', besedila.zasloniIgra.stranskiGumb, besedila.zasloniIgra.drziInPrimiSpustiInOdlozi], ['sprozilec', besedila.zasloniIgra.sprozilec, besedila.zasloniIgra.izberiZazeniNapravoAliOkrasiTorto],
+    ['palica', besedila.zasloniIgra.levaPalicaNaprej, besedila.zasloniIgra.pokaziCiljSpustiPalicoInSe], ['palica', besedila.zasloniIgra.desnaPalica, besedila.zasloniIgra.nagniLevoAliDesnoInSe],
+    ['tipkaA', besedila.zasloniIgra.desniKontroler, besedila.zasloniIgra.odpriAliZapriPomoc], ['tipkaX', besedila.zasloniIgra.leviKontroler, besedila.zasloniIgra.odpriAliZapriKnjigoReceptov], ['tipkaY', besedila.zasloniIgra.leviKontroler, besedila.zasloniIgra.odpriPremorAliNadaljuj]] as const;
   p.narisi((c, w, h, d) => {
-    glava(c, d, w, 'Kako igram?', { zapri: m.gumbi });
+    glava(c, d, w, besedila.zasloniIgra.kakoIgram, { zapri: m.gumbi });
     const y0 = 126, r = (h - y0 - (m.gumbi ? 136 : 52)) / v.length;
     v.forEach(([ik, ime, opis], i) => {
       const y = y0 + i * r; if (i % 2 === 0) { zaobljen(c, 44, y, w - 88, r, 18); c.fillStyle = '#FFE8BE'; c.fill(); }
       narisiIkono(c, ik, 92, y + r / 2, r - 12); vrstica(c, ime, 136, y + r / 2, 250, { vel: 26 }); vrstica(c, opis, 396, y + r / 2, w - 396 - 56, { vel: 25 });
     });
-    if (m.gumbi) gumb(c, d, { id: 'vadnica', napis: 'Ponovi vadnico', ikona: 'ponovi', x: w / 2 - 180, y: h - 118, w: 360, h: 76, vrsta: 'glavni', vel: 28 });
+    if (m.gumbi) gumb(c, d, { id: 'vadnica', napis: besedila.zasloniIgra.ponoviVadnico, ikona: 'ponovi', x: w / 2 - 180, y: h - 118, w: 360, h: 76, vrsta: 'glavni', vel: 28 });
   });
 }
 
@@ -114,15 +115,15 @@ export interface GostNaTabli { id: string; ime: string; /** 0..1; null = počaka
 /** Portret iz `ikone.get(gost.id)`, če obstaja; sicer krog z začetnico. Brez gumbov. */
 export function tablaNarocil(p: Plosca, m: { gostje: readonly GostNaTabli[]; prazno?: string }, ikone: Ikone): void {
   p.narisi((c, w, h) => {
-    vrstica(c, 'Naročila', w / 2, 66, 400, { vel: 42, poravnava: 'sredina' });
-    if (!m.gostje.length) { narisiIkono(c, 'vesel', w / 2, h / 2 - 20, 130); vrstica(c, m.prazno ?? 'Trenutno nihče ne čaka.', w / 2, h / 2 + 88, w - 120, { vel: 32, poravnava: 'sredina' }); return; }
+    vrstica(c, besedila.zasloniIgra.narocila, w / 2, 66, 400, { vel: 42, poravnava: 'sredina' });
+    if (!m.gostje.length) { narisiIkono(c, 'vesel', w / 2, h / 2 - 20, 130); vrstica(c, m.prazno ?? besedila.zasloniIgra.trenutnoNihceNeCaka, w / 2, h / 2 + 88, w - 120, { vel: 32, poravnava: 'sredina' }); return; }
     const W = (w - 84 - 28) / 3, H = (h - 100 - 44 - 14) / 2;
     m.gostje.slice(0, 6).forEach((g, i) => {
       const x = 42 + (i % 3) * (W + 14), y = 100 + Math.floor(i / 3) * (H + 14);
       kartica(c, x, y, W, H, { barva: g.prvi ? BARVE.bledoRumena : BARVE.kartica, rob: g.prvi ? BARVE.rumenaTemna : BARVE.rob, r: 22, debelina: g.prvi ? 5 : 2.5 });
       if (ikone.has(g.id)) slika(c, ikone, g.id, x + 42, y + 38, 60, g.ime);
       else { c.beginPath(); c.arc(x + 42, y + 38, 27, 0, 7); c.fillStyle = g.barva ?? BARVE.turkizna; c.fill(); vrstica(c, g.ime[0] ?? '', x + 42, y + 38, 50, { vel: 32, poravnava: 'sredina', barva: '#FFFFFF' }); }
-      vrstica(c, g.ime, x + 78, y + 38, W - 92 - (g.prvi ? 92 : 0), { vel: 30 }); if (g.prvi) znacka(c, 'Na vrsti', x + W - 100, y + 38, { vel: 19, najvec: 92 });
+      vrstica(c, g.ime, x + 78, y + 38, W - 92 - (g.prvi ? 92 : 0), { vel: 30 }); if (g.prvi) znacka(c, besedila.zasloniIgra.naVrsti, x + W - 100, y + 38, { vel: 19, najvec: 92 });
       const n = g.vrstice.length, st = n <= 3 ? n : n === 4 ? 2 : 3, vr = Math.ceil(n / st), y0 = y + 74, HH = H - 74 - 52 - (g.opomba ? (g.opomba.length > 24 ? 50 : 28) : 0), cw = (W - 24) / st, ch = HH / vr;
       g.vrstice.slice(0, 6).forEach((v, j) => {
         const cx = x + 12 + (j % st) * cw, cy = y0 + (Math.floor(j / st) + 0.5) * ch, iv = Math.min(ch * 0.96, cw * 0.52, 78), sk = iv + 44, x0 = cx + (cw - sk) / 2;
@@ -132,7 +133,7 @@ export function tablaNarocil(p: Plosca, m: { gostje: readonly GostNaTabli[]; pra
       else if (g.opomba) vrstica(c, g.opomba, x + W / 2, y + H - 62, W - 24, { vel: 21, min: 17, poravnava: 'sredina', barva: BARVE.koralnaTemna });
       const q = g.potrpljenje ?? 1, ob = q > 0.6 ? 'vesel' : q > 0.28 ? 'miren' : 'zaskrbljen';
       narisiIkono(c, ob, x + 32, y + H - 28, 40);
-      if (g.potrpljenje === null) vrstica(c, 'Počaka brez skrbi.', x + 60, y + H - 28, W - 74, { vel: 21, barva: BARVE.drugotno });
+      if (g.potrpljenje === null) vrstica(c, besedila.zasloniIgra.pocakaBrezSkrbi, x + 60, y + H - 28, W - 74, { vel: 21, barva: BARVE.drugotno });
       else trak(c, x + 60, y + H - 38, W - 78, 20, q, q > 0.6 ? '#5AA53F' : q > 0.28 ? '#F0B429' : BARVE.koralna);
     });
   });
@@ -146,7 +147,7 @@ export function tablaStanja(p: Plosca, m: ModelStanja, _ikone: Ikone): void {
     const x = 38, D = w - 38;
     vrstica(c, m.naslov, x, 56, 200, { vel: 36 }); if (m.zvezdice !== undefined) zvezdice(c, m.zvezdice, 3, D - 58, 54, 38, 40);
     c.fillStyle = BARVE.rob; c.fillRect(x, 84, D - x, 3);
-    if (m.ura) { narisiIkono(c, 'ura', x + 20, 116, 42); vrstica(c, m.ura, x + 50, 116, 90, { vel: 30 }); } else { narisiIkono(c, 'list', x + 20, 116, 42); vrstica(c, 'Brez ure', x + 50, 116, 120, { vel: 26 }); }
+    if (m.ura) { narisiIkono(c, 'ura', x + 20, 116, 42); vrstica(c, m.ura, x + 50, 116, 90, { vel: 30 }); } else { narisiIkono(c, 'list', x + 20, 116, 42); vrstica(c, besedila.zasloniIgra.brezUre, x + 50, 116, 120, { vel: 26 }); }
     kovanci(c, m.kovanci, D, 116, 32, true);
     if (m.delezDneva !== undefined) trak(c, x, 144, D - x, 12, m.delezDneva, '#6CBFE8');
     narisiIkono(c, 'oseba', x + 20, 184, 34, BARVE.turkiznaTemna); vrstica(c, m.gostje, x + 50, 184, D - x - 50, { vel: 26 });
@@ -175,17 +176,17 @@ export function trakObvestila(p: Plosca, m: ModelObvestila, ikone: Ikone): void 
 /** Gumb: zapri. */
 export function zaslonSumnikov(p: Plosca, _m: Record<string, never>, _ikone: Ikone): void {
   p.narisi((c, w, _h, d) => {
-    glava(c, d, w, 'Preizkus črk', { zapri: true, rob: 40 });
-    vrstica(c, 'č š ž Č Š Ž', w / 2, 178, w - 100, { vel: 84, poravnava: 'sredina' }); vrstica(c, 'Vesela pekarna', w / 2, 272, w - 100, { vel: 56, poravnava: 'sredina', naslovna: true });
-    vrstica(c, 'Že pečeš štrudelj?', w / 2, 356, w - 100, { vel: 46, poravnava: 'sredina' });
-    odstavek(c, 'Žemlja, rogljiček, piškot in palačinka čakajo na mizi. Šest čebel šumi čez živo cvetje.', 56, 392, w - 112, 80, { vel: 25, poravnava: 'sredina', navpicno: 'sredina' });
+    glava(c, d, w, besedila.zasloniIgra.preizkusCrk, { zapri: true, rob: 40 });
+    vrstica(c, 'č š ž Č Š Ž', w / 2, 178, w - 100, { vel: 84, poravnava: 'sredina' }); vrstica(c, besedila.zasloniIgra.veselaPekarna, w / 2, 272, w - 100, { vel: 56, poravnava: 'sredina', naslovna: true });
+    vrstica(c, besedila.zasloniIgra.zePecesStrudelj, w / 2, 356, w - 100, { vel: 46, poravnava: 'sredina' });
+    odstavek(c, besedila.zasloniIgra.zemljaRogljicekPiskotInPalacinkaCakajo, 56, 392, w - 112, 80, { vel: 25, poravnava: 'sredina', navpicno: 'sredina' });
   });
 }
 export interface ModelZmogljivosti { ms: number; fps: number; p95: number; klici: number; trikotniki: number; dodatno?: string }
 export function tablaZmogljivosti(p: Plosca, m: ModelZmogljivosti): void {
   p.narisi((c, w, h) => {
     const s = (v: number, n = 0): string => v.toLocaleString('sl-SI', { minimumFractionDigits: n, maximumFractionDigits: n });
-    const v = [['Čas slike', `${s(m.ms, 1)} ms`], ['Slik na sekundo', s(m.fps)], ['95. percentil', `${s(m.p95, 1)} ms`], ['Izrisni klici', s(m.klici)], ['Trikotniki', s(m.trikotniki)]] as const;
+    const v = [[besedila.zasloniIgra.casSlike, besedila.zasloniIgra.ms(s(m.ms, 1))], [besedila.zasloniIgra.slikNaSekundo, s(m.fps)], ['95. percentil', besedila.zasloniIgra.ms(s(m.p95, 1))], [besedila.zasloniIgra.izrisniKlici, s(m.klici)], [besedila.zasloniIgra.trikotniki, s(m.trikotniki)]] as const;
     const r = (h - 60 - (m.dodatno ? 30 : 0)) / v.length;
     v.forEach(([a, b], i) => { const y = 30 + (i + 0.5) * r; vrstica(c, a, 34, y, w * 0.55, { vel: 24 }); vrstica(c, b, w - 34, y, w * 0.4, { vel: 26, poravnava: 'desno', barva: i === 0 && m.ms > 13.9 ? BARVE.koralnaTemna : BARVE.turkiznaTemna }); });
     if (m.dodatno) vrstica(c, m.dodatno, 34, h - 44, w - 68, { vel: 19, barva: BARVE.drugotno });
