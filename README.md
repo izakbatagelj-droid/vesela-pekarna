@@ -65,7 +65,7 @@ Ukaz zgradi igro in izpiše naslov, na primer `https://192.168.1.20:8443/vesela-
 | `npm test` | Pravila, podatke, slovnico, shranjevanje, zvok, mini igre in simulacijo 30 dni |
 | `npm run build` | Produkcijsko gradnjo v `dist/` |
 | `npm run simulacija` | Izpiše rezultate po dnevih za vse tri težavnosti (`-- tezka` za eno) |
-| `npm run e2e` | Po gradnji odigra scenarije v aktivni seji WebXR z emulatorjem IWER |
+| `npm run e2e` | Po gradnji odigra scenarije v aktivni seji WebXR z emulatorjem IWER, tudi cel 1. in 6. dan (približno eno uro; `-- marica` za enega) |
 
 Zadnji rezultati so v [STANJE.md](STANJE.md), odločitve v [ODLOCITVE.md](ODLOCITVE.md), načrt z dokazi v [NACRT.md](NACRT.md).
 
@@ -73,6 +73,7 @@ Zadnji rezultati so v [STANJE.md](STANJE.md), odločitve v [ODLOCITVE.md](ODLOCI
 
 | Datoteka | Vsebina |
 |---|---|
+| `src/data/besedila.ts` | Vsi stavki, napisi in namigi zunaj drugih podatkovnih datotek |
 | `src/data/izdelki.ts`, `recepti.ts` | Oblike besed, cene, dnevi odklepa, sestavine in koraki |
 | `src/data/stranke.ts` | Značaj, potrpljenje in stavki gostov |
 | `src/data/dnevi.ts`, `poglavja.ts` | Zgodba, cilji, gostje in naročila |
