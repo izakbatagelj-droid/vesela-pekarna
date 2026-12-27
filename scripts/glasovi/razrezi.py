@@ -1,6 +1,6 @@
 """Razreže posnetke govora na kose, izravna glasnost, izračuna gibanje ust in zapiše public/glas/*.bin + src/data/posnetki.json.
 Uporaba: python3 scripts/glasovi/razrezi.py <mapa s seznam.json in surovo/>   (potrebuje ffmpeg z libopus in rubberband ter numpy)
-Vsak <gost>-a.mp3 (stavki) in <gost>-b.mp3 (kosi naročil) ima zraven .json s časi besed."""
+Vsak <gost>-a.mp3 (stavki), <gost>-b.mp3 (kosi naročil) in <gost>-f.mp3 (cela naročila, dodatni stavki) ima zraven .json s časi besed."""
 import json, os, re, subprocess, sys
 import numpy as np
 
@@ -17,7 +17,7 @@ def ff(*a, vhod=None): return subprocess.run(['ffmpeg', '-v', 'error', *a], inpu
 seznam, kazalo, skupaj = json.load(open(f'{vir}/seznam.json')), {}, 0
 for gost, x in seznam.items():
     kosi, bin_ = {}, b''
-    for del_, atomi in (('a', x['A']), ('b', x['B'])):
+    for del_, atomi in (('a', x['A']), ('b', x['B']), ('f', x.get('F', []))):
         pot = f'{vir}/surovo/{gost}-{del_}'
         if not os.path.exists(pot + '.mp3'): print('manjka', gost, del_); continue
         z = np.frombuffer(ff('-i', pot + '.mp3', '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'), np.float32)

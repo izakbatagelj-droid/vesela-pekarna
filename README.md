@@ -98,7 +98,7 @@ Zahtevek za združitev sproži samo preverjanje, objave ne.
 - **Igra ni bila preizkušena na fizičnih očalih.** Cilj 72 slik na sekundo je zato nepreverjen, prav tako občutek prijema, tresljaji, berljivost skozi leče in glasnost.
 - Naročnik je poslušal vzorec vseh 15 glasov in mu je všeč. Učinkov, glasbe in govora v sami igri še ni poslušal nihče; zvoki so le izmerjeni (glasnost, kliki, podobnost).
 - Usta v emulatorju sledijo posnetku. Kako prepričljivo je to na očalih, še ni preverjeno.
-- Pri redkejših napakah na pladnju gost reče le »Hm, to še ni čisto prav.«, podrobnost pa piše v oblačku.
+- Pri redkejših napakah na pladnju gost pove le splošno pripombo (»Še nekaj manjka, prosim.«, »Nekaj je odveč.«), podrobnost pa piše v oblačku.
 - Čas nalaganja na očalih ni izmerjen. V oblačnem brskalniku s programskim izrisom traja 10–25 sekund.
 - Simulirani igralec se ne zmoti. Da simulacija doseže vse zvezdice, še ne pomeni, da je težavnost za ljudi prav uglašena.
 - Sledenje rokam brez kontrolerjev ni podprto.

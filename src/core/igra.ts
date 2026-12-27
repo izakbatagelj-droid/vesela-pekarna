@@ -964,7 +964,7 @@ export class Igra {
 
   private poveZgodbico(g: Gost): void {
     const z = g.zgodbic ?? 0, ob = this.profil.spomin[g.kdo]?.obiskov ?? 0; g.zgodbic = z + 1;
-    this.odda({ t: 'govor', gost: g.id, besedilo: ZGODBICE[g.kdo][(z + ob) % 2]!, razpolozenje: 'vesel' });
+    this.odda({ t: 'govor', gost: g.id, besedilo: ZGODBICE[g.kdo][(z + ob * 2) % ZGODBICE[g.kdo].length]!, razpolozenje: 'vesel' });
   }
   /** Igralec pokaže na gosta pri pultu in pritisne sprožilec: gost pove zgodbico. */
   ogovori(): Izid {

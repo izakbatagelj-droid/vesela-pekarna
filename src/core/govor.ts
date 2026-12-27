@@ -1,5 +1,5 @@
 import posnetki from '../data/posnetki.json';
-import { NI_PRAV } from '../data/pogovori';
+import { NEKAJ_MANJKA, NEKAJ_ODVEC, NI_PRAV } from '../data/pogovori';
 import { STRANKE, type StrankaId } from '../data/stranke';
 import { kolicinaB, kolicinaT } from './slovnica';
 import type { IzdelekId } from './tipi';
@@ -21,7 +21,7 @@ function sestavi(kdo: string, besedilo: string): string[] | null {
 export function kosiGovora(kdo: string, besedilo: string, napaka = false): string[] {
   const vse = sestavi(kdo, besedilo); if (vse) return vse;
   // pri napaki samo delček stavka (»En krof?«) zveni kot novo naročilo
-  if (napaka) return /^Še /.test(besedilo) ? ['še', 'prosim'] : imaPosnetek(kdo, NI_PRAV) ? [normaliziraj(NI_PRAV)] : [];
+  if (napaka) { const b = /^Še |[Mm]anjka|^Prosim/.test(besedilo) ? NEKAJ_MANJKA : /odveč|preveč|Tega nisem/.test(besedilo) ? NEKAJ_ODVEC : NI_PRAV; return [b, NI_PRAV].filter((x) => imaPosnetek(kdo, x)).slice(0, 1).map(normaliziraj); }
   const st = besedilo.match(/[^.!?…]+[.!?…]*/g) ?? [], deli: string[] = [];
   for (let i = 0; i < st.length;) { let j = st.length, k: string[] | null = null; while (j > i && !(k = sestavi(kdo, st.slice(i, j).join('')))) j--; if (k) { deli.push(...k); i = j; } else i++; }
   return deli;
