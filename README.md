@@ -14,7 +14,7 @@ Slika je posnetek dejanske igre v emulatorju IWER. Konceptne reference so v mapi
 - **Pet posebnih dogodkov**: Maričin spomin, Oskarjeva ocena, Pikina torta, šolska skupina, trije krogi za Brina.
 - **Štirje načini** (Zgodba, Neskončni dan, Brez časa, Prosto pečenje) in **tri težavnosti**.
 - **Trgovina, okraski, 30 dosežkov, pet mini iger**, robot Drobtinček in tri ločena mesta za shranjevanje.
-- Rumena puščica z napisom ves čas kaže naslednjo stvar: katero sestavino vzeti, kam jo dati, kaj odpreti. Če je za hrbtom, te obrne proti njej. Izklopiš jo v nastavitvah.
+- Rumena puščica z napisom te vsako novo stvar nauči prvič: katero sestavino vzeti, kam jo dati, kaj odpreti. Ko jo enkrat opraviš, puščice zanjo ni več. Vrne se, če dolgo ne napreduješ ali pritisneš A. Izklopiš jo v nastavitvah.
 - Gostje govorijo slovensko: naročijo na glas, se zahvalijo in med čakanjem povejo zgodbico. Usta sledijo glasu. S prazno roko pokaži na gosta pri pultu in pritisni sprožilec, da ti pove zgodbico. Če še govori, počakaj, da konča.
 - Vsi modeli, zvočni učinki in glasba nastanejo v kodi, posneti so le glasovi gostov. Brez računov, oglasov, sledilnikov in zahtevkov na tuje strežnike.
 

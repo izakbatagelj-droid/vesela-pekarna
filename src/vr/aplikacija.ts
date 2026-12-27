@@ -32,7 +32,7 @@ import { Prizor } from './prizor';
 import { Teleport } from './teleport';
 import type { Krog } from './hoja';
 import { Puscica } from './puscica';
-import { vodi, type Kazalec } from '../core/vodnik';
+import { snov, uciSe, vodi, zna, type Kazalec } from '../core/vodnik';
 import { KORAKI_VADNICE, NAMIGI, Vadnica } from './vadnica';
 import { Vnos } from './vnos';
 import { kosGovora, kosiGovora } from '../core/govor';
@@ -174,8 +174,14 @@ export class Aplikacija {
   /** Kam kaže puščica: v vadnici predmet vaje, sicer naslednja poteza. */
   private kazi(dt: number, t: number, svet: boolean): void {
     const g = this.g, n = g.profil.nastavitve; if (!svet || !g.tek || !n.puscica || g.tek.koncan) { this.kazalec = null; this.puscica.skrij(); return; }
-    this.kazalecCez -= dt; if (this.kazalecCez <= 0) { this.kazalecCez = 0.2; this.kazalec = this.vadnica.aktivna ? this.vadnica.kazalec() : vodi(g); }
+    this.kazalecCez -= dt; if (this.kazalecCez <= 0) { this.kazalecCez = 0.2; this.kazalec = this.vadnica.aktivna ? this.vadnica.kazalec() : this.pouk(vodi(g)); }
     const k = this.kazalec, je = !!k && this.inter.kjeJe(k.tarca, this.glava, this.ciljP); this.puscica.posodobi(dt, t, je ? this.ciljP : null, k?.napis ?? '', this.glava, this.smer);
+  }
+  private zastoj = 0; private zadnjiCilj = ''; private pomocDo = 0;
+  /** Novo stvar pokaže, znano pa le, če igralec dolgo ne napreduje ali prosi za pomoč (A). */
+  private pouk(k: Kazalec | null): Kazalec | null {
+    if (!k) { this.zastoj = 0; return null; } const c = `${k.tarca}|${k.napis}`; this.zastoj = c === this.zadnjiCilj && !k.napis.includes(besedila.vodnik.pocakaj) ? this.zastoj + 0.2 : 0; this.zadnjiCilj = c;
+    return !zna(this.g, snov(this.g, k)) || this.t < this.pomocDo || this.zastoj > PRAVILA[this.g.tek!.tezavnost].namigPo + 14 ? k : null;
   }
   private kakoHoja = true; private krogi: Krog[] = [];
   /** Gostje v pekarni in robot so ovire za hojo. */
@@ -343,7 +349,7 @@ export class Aplikacija {
   umeri(): void { const n = this.g.profil.nastavitve; n.visinaPulta = Math.max(0.55, Math.min(1.1, Math.round((this.glava.y - 0.68) * 100) / 100)); this.uporabiProfil(); }
 
   private preklopiPomoc(): void {
-    if (this.zaslon === 'pomoc') { if (this.nazajVMini()) return; this.nazajVIgro(); this.vadniKorak(this.vadnica.javi('pomocZaprta')); if (!this.vadnica.aktivna) this.pokaziPot(); return; }
+    if (this.zaslon === 'pomoc') { if (this.nazajVMini()) return; this.nazajVIgro(); this.vadniKorak(this.vadnica.javi('pomocZaprta')); if (!this.vadnica.aktivna) { this.pokaziPot(); this.pomocDo = this.t + 12; } return; }
     if (this.zaslon === 'knjiga' && !this.vadnica.aktivna) this.nazajVIgro();
     if (!this.zaslon && (this.g.tek || this.mini)) { this.odpri('pomoc'); this.vadniKorak(this.vadnica.javi('pomocOdprta')); }
   }
@@ -408,7 +414,7 @@ export class Aplikacija {
   /* ===================== dogodki pravil ===================== */
 
   private kje(id: number): Vector3 | undefined { return this.predmeti.polozaj(id, new Vector3()) ?? undefined; }
-  obdelajDogodke(): void { for (const d of this.g.preberiDogodke()) this.dogodek(d); }
+  obdelajDogodke(): void { for (const d of this.g.preberiDogodke()) { uciSe(this.g, d); this.dogodek(d); } }
   private dogodek(d: Dogodek): void {
     const z = this.zvok, P = this.prizor, na = (p?: Vector3): { na?: [number, number, number] } => (p ? { na: [p.x, p.y, p.z] } : {}); const napr = (n: string): Vector3 => { const v = new Vector3(); (n === 'cvrtnik' ? P.cvrtnik : n === 'vafelj' ? P.vafelj : n === 'ponev' ? P.ponev : n === 'skodelica' ? P.ozemalnik : P.pecice[Number(n.slice(6)) - 1]!).koren.getWorldPosition(v); v.y += 0.3; return v; };
     switch (d.t) {

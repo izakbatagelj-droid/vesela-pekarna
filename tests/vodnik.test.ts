@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { vodi, type Kazalec } from '../src/core/vodnik';
+import { snov, uciSe, vodi, zna, type Kazalec } from '../src/core/vodnik';
 import { korakKosa, type Igra } from '../src/core/igra';
 import { IZDELEK_IDS } from '../src/data/izdelki';
 import { DNEVI } from '../src/data/dnevi';
@@ -46,6 +46,17 @@ describe('vodnik s puščico', () => {
   it('puščica pripelje skozi vseh 30 dni zgodbe', () => {
     for (const d of DNEVI) { const p = novProfil(); p.dan = 30; p.tezavnost = 'lahka'; p.nadgradnje.pecica = 0; const g = new I(p); g.zacniDan({ nacin: 'brezCasa', dan: d.n, seme: 11 }); const s = odigraj(g, () => g.tek!.koncan, 9000); expect(g.tek!.koncan, `${d.n}. dan\n${pov(s)}`).toBe(true); expect(g.tek!.stat.odslo).toBe(0); expect(g.tek!.stat.postrezenih, `${d.n}. dan`).toBeGreaterThanOrEqual(d.gostje.length); expect(s.filter((x) => x.includes('! ni šlo')), `${d.n}. dan`).toEqual([]); expect(g.tek!.cilji[0], `${d.n}. dan: glavni cilj`).toBe(true); }
   }, 60_000);
+  it('vsako novo stvar uči samo prvič: naslednjič puščice ni', () => {
+    const p = novProfil(); p.tezavnost = 'lahka'; const g = new I(p), kazalo = new Map<string, number>(), delez: number[] = [];
+    for (const dan of [1, 2, 3, 4, 5, 6]) {
+      p.dan = dan; g.zacniDan({ nacin: 'brezCasa', dan, seme: 3 }); let vseh = 0, vidnih = 0, zadnji = '';
+      for (let i = 0; i < 9000 && !g.tek!.koncan; i++) { const x = vodi(g); if (x) { const n = snov(g, x), z = `${x.tarca}|${x.napis}`; if (z !== zadnji) { vseh++; if (!zna(g, n)) { vidnih++; kazalo.set(n, (kazalo.get(n) ?? 0) + 1); } } zadnji = z; sledi(g, x); } for (const d of g.preberiDogodke()) uciSe(g, d); cakaj(g, x ? 0.12 : 0.5); }
+      delez.push(vidnih / vseh);
+    }
+    for (const s of ['recept:zemlja', 'recept:kruh', 'recept:piskot', 'recept:krof', 'recept:caj', 'strezba', 'paket']) { expect(kazalo.get(s), s).toBeGreaterThan(0); expect(zna(g, s), s).toBe(true); }
+    expect([...kazalo.keys()].filter((x) => x.includes('undefined') || x.includes('null'))).toEqual([]); expect(delez[5], 'šesti dan ni ničesar novega').toBeLessThan(0.02);
+    p.namigi = p.namigi.filter((x) => !x.startsWith('zna:')); expect(zna(g, 'strezba')).toBe(false);
+  });
   it('v prostem pečenju in brez dneva puščice ni', () => { const g = new I(novProfil()); expect(vodi(g)).toBeNull(); g.zacniDan({ nacin: 'prosto' }); expect(vodi(g)).toBeNull(); });
   it('zažgano vodi v koš, napačna sestavina iz roke stran', () => {
     const g = nova({ gostje: [{ kdo: 'marica' as StrankaId, kaj: [{ izdelek: 'kruh', n: 1 }], embalaza: 'brez' }] }); cakaj(g, 3); g.vzemiSestavino('desna', 'jajce'); expect(vodi(g)!.tarca).toBe('kos:0'); g.varnoOdlozi('desna'); expect(vodi(g)).toEqual({ tarca: 'vir:moka', napis: 'Vzemi moko' });

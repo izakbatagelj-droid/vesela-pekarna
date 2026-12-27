@@ -3,7 +3,7 @@ import { besedila } from '../data/besedila';
 import { RECEPTI } from '../data/recepti';
 import { IMENA_SESTAVIN, jeVelik, korakKosa, type Igra } from './igra';
 import { jeKoncan, jePijaca } from './narocila';
-import type { Predmet } from './stanje';
+import type { Dogodek, Predmet } from './stanje';
 import type { IzdelekId, OrodjeId, SestavinaId } from './tipi';
 
 /**
@@ -183,3 +183,24 @@ function peka(g: Igra, peci: Predmet[]): Kazalec | null {
 }
 /** Tožilnik imen, kjer se razlikuje od imenovalnika na seznamih. */
 const IMENA_SESTAVIN_T: Partial<Record<SestavinaId, string>> = B.sestavineT;
+
+/* ---------- učenje: vsako novo stvar pokaži samo prvič ---------- */
+
+/** Kaj igralec ob tem koraku spoznava: `recept:<izdelek>`, `strezba`, `paket`, `kos` ali `okras`. */
+export function snov(g: Igra, x: Kazalec): string {
+  const [v, ref = ''] = x.tarca.split(':') as [string, string?], p = v === 'predmet' ? g.predmet(Number(ref)) : undefined, roka = g.vRoki('desna') ?? g.vRoki('leva');
+  if (v === 'kos' || p?.stanje === 'zazgano') return 'kos'; if (x.tarca === 'naprava:blagajna' || ref.startsWith('prodaja.')) return 'strezba';
+  if (p?.v === 'paket' || ref.startsWith('paket.') || ref === 'vrecka' || ref === 'skatla') return 'paket'; if (p?.v === 'kos' && jeKoncan(p)) return p.ref === 'torta' && p.mesto === 'stojalo.0' ? 'okras' : 'strezba';
+  if (ref.startsWith('vitrina.') || (roka?.v === 'kos' && jeKoncan(roka))) return 'strezba'; if (ref === 'jagoda' || ref === 'borovnica' || ref === 'svecka') return 'okras';
+  const delo = p?.v === 'kos' ? p : roka?.v === 'kos' ? roka : undefined, pekac = p?.v === 'pekac' ? p : roka?.v === 'pekac' ? roka : /^pecica\d/.test(ref) ? g.na(`pekac.${ref}`) : undefined;
+  return `recept:${delo?.ref ?? (pekac ? g.vsebina(pekac)[0]?.ref : undefined) ?? g.skleda.zmes?.izdelek ?? g.receptSklede() ?? g.aktivniRecept()}`;
+}
+export const zna = (g: Igra, s: string): boolean => g.profil.namigi.includes(`zna:${s}`);
+function nauci(g: Igra, s: string, krat = 1): void { for (let i = krat; i >= 1; i--) if (i === 1 ? g.namig(`zna:${s}`) : g.namig(`zna:${s}#${i}`)) return; }
+/** Dogodek igre lahko pomeni, da je igralec stvar že opravil sam; od takrat puščice zanjo ni več. */
+export function uciSe(g: Igra, d: Dogodek): void {
+  if (!g.tek || g.tek.nacin === 'prosto') return;
+  if (d.t === 'izdelano') { if (!g.tek.predmeti.some((p) => p.ref === d.izdelek && p.v === 'kos' && !jeKoncan(p) && p.stanje !== 'zazgano')) { nauci(g, `recept:${d.izdelek}`); if (d.izdelek === 'torta') nauci(g, 'okras'); } }
+  else if (d.t === 'prodano') { nauci(g, 'strezba', 2); if (g.tek.gostje.find((x) => x.id === d.gost)?.narocilo?.embalaza !== 'brez') nauci(g, 'paket'); }
+  else if (d.t === 'odstranjen' && d.razlog === 'kos') nauci(g, 'kos');
+}

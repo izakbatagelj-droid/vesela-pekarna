@@ -794,7 +794,7 @@ export const besedila = {
     odpriPecico: 'Odpri pečico', zapriPecico: 'Zapri pečico', odpriCvrtnik: 'Odpri cvrtnik', zapriCvrtnik: 'Zapri cvrtnik', odpriPekacZaVaflje: 'Odpri pekač za vaflje', zapriPekacZaVaflje: 'Zapri pekač za vaflje', pocakajPeko: 'Peče se. Počakaj', pocakajCaj: 'Čaj se namaka. Počakaj',
     poloziNaPladenj: 'Položi na pladenj', poloziVVitrino: 'Položi v vitrino', paketObPladenj: 'Odloži ob pladenj', zapakirajSSprozilcem: 'Zapakiraj s sprožilcem', zapriPaket: 'Zapri paket s sprožilcem', odpriPaket: 'Odpri paket s sprožilcem', pritisniZaPlacilo: 'Pritisni rumeni gumb',
     poloziNaTorto: 'Položi na torto', okrasiTorto: 'Okrasi torto', tortoNaStojalo: 'Torto položi na stojalo', dodajLimono: 'Dodaj limono v čaj', cajBrezLimone: 'Gost želi čaj brez limone',
-    pocakajGosta: 'Gost prihaja',
+    pocakaj: 'Počakaj',
     orodja: { valjar: 'valjar', noz: 'nož', strgalo: 'strgalo', modelcek: 'modelček', brizga: 'brizgo z marmelado', sito: 'sito s sladkorjem', soljenka: 'soljenko', lopatka: 'lopatko', zlica: 'žlico', kremavrecka: 'vrečko s kremo', posipalnik: 'posipalnik' },
     posode: { skodelica: 'rdečo skodelico', salcka: 'turkizno skodelico', kozarec: 'kozarec' }, okrasi: { jagoda: 'jagodo', borovnica: 'borovnico', svecka: 'svečko' },
     sestavineT: { moka: 'moko', voda: 'vodo', marmelada: 'marmelado', cokolada: 'čokolado', omaka: 'paradižnikovo omako', bazilika: 'baziliko', solata: 'solato', krema: 'kremo', smetana: 'smetano', pomaranca: 'pomarančo', cajvrecka: 'čajno vrečko', limona: 'limono', vrocavoda: 'vročo vodo' },
