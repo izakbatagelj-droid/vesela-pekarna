@@ -31,6 +31,7 @@ export const besedila = {
     naDeskoGreTesto: 'Na desko gre testo.',
     masaGreVModelcekNaPekacu: 'Masa gre v modelček na pekaču, v ponev ali v pekač za vaflje.',
     manjsiKosPoloziNaRobDeske: 'Manjši kos položi na rob deske.',
+    najprejPospraviPult: 'Najprej pospravi nekaj stvari s pultov.',
     najprejPospraviDesko: 'Najprej pospravi desko.',
     taKosPotrebujeCeloDesko: 'Ta kos potrebuje celo desko.',
     vCvrtnikGredoOblikovaniKrofi: 'V cvrtnik gredo oblikovani krofi.',
@@ -788,7 +789,15 @@ export const besedila = {
     primiRobInGaZavrtiKremo: 'Primi rob in ga zavrti. Kremo nanašaš s sprožilcem.',
   },
   /** src/core/vodnik.ts: napis ob puščici, vedno ena stvar. */
+  dobava: {
+    naslov: 'Naročilnica', gumb: 'Naroči sestavine', kombi: 'Kombi je na poti', naZalogi: (n: V): string => `Imaš ${n}`, zavoj: (n: V): string => `${n} porcij v zavoju`, naroci: (n: V): string => `Naroči za ${n}`,
+    predlagano: 'Označeno je, kar boš danes potreboval.', prazno: 'Za danes imaš vsega dovolj.', brez: 'Odpri brez naročila', skatel: (n: V, od: V): string => `Škatle: ${n} od ${od}`, izberi: 'Tapni sestavine', zaKovancev: (n: V): string => `Cena: ${n}`,
+    zmanjkalo: (s: V): string => `${s}: zaloge ni več. Naroči novo dobavo.`, niTreba: 'V tem načinu so posode vedno polne.', najprejRazlozi: 'Najprej odnesi škatle s praga.', izberiSestavine: 'Izberi vsaj eno sestavino.',
+    kombiJePoln: 'V kombi gredo največ tri škatle.', premaloKovancev: 'Za to nimaš dovolj kovancev.', odnesiNaMizo: 'Škatlo odnesi na mizo za razklad.', tuSeOdpiraDobava: 'Tu odpreš škatle s sestavinami.', skatloNajprejOdpakiraj: 'Škatlo najprej odpakiraj.',
+    odpriNaMizi: 'Škatlo na mizi odpri in vzemi iz nje zavoje.', narociPriMizi: 'Sestavine naročiš na tablici ob vratih.', prisel: 'Kombi je tu!', priselOpis: 'Odpri vrata in odnesi škatle na mizo.', odprto: 'Pekarna je odprta!', odprtoOpis: 'Prvi gost je že na poti.', maricaDoplaca: 'Kar ti manjka, plača Marica.', skatla: 'škatla s sestavinami', primiJo: 'Primi in odnesi na mizo', sprozilecOdpre: 'Sprožilec jo odpre', sprozilecVzame: 'Sprožilec vzame zavoj', se: (n: V): string => `Še ${n}`, prazna: 'Prazno. Naroči dobavo.', jutro: 'Pekarna je še zaprta', kombiPride: 'Dostava prihaja', dobavaDa: 'Dobava: da', dobavaNe: 'Dobava: ne', napolnjeno: (s: V): string => `${s}: posoda je polna`,
+  },
   vodnik: {
+    naroci: 'Naroči sestavine', pocakajKombi: 'Počakaj na kombi', primiSkatlo: 'Primi škatlo', skatloNaMizo: 'Škatlo odnesi na mizo', odpriSkatlo: 'Odpri škatlo', odpakiraj: 'Vzemi iz škatle',
     vzemi: (a: V): string => `Vzemi ${a}`,
     vzemiTesto: 'Vzemi testo iz sklede', vzemiMaso: 'Zajemi maso iz sklede', vzemiPekacIzPecice: 'Vzemi pekač iz pečice', vzemiZazgano: 'Zažgano. Vzemi in vrzi v koš', vzemiSPladnja: 'To je odveč. Vzemi s pladnja',
     vzemiVaniljevoKremo: 'Vzemi vaniljevo kremo', vzemiRoznatoKremo: 'Vzemi rožnato kremo', vzemiCokoladnoKremo: 'Vzemi čokoladno kremo',

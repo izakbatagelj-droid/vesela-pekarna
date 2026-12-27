@@ -6,7 +6,7 @@ export interface Krog { x: number; z: number; r: number }
 export const TELO = 0.2;
 export const HITROST = 1.6;
 /** Hodljivi del prostora; zadnja stran je rob kuhinjskega pulta. */
-export const TLA: Pravokotnik = { x0: -4, x1: 4, z0: -3.4, z1: 1.75 };
+export const TLA: Pravokotnik = { x0: -4, x1: 4, z0: -3.78, z1: 1.75 };
 /** Stalno pohištvo, odčitano iz modela pekarne (višina 0,12–1,55 m). */
 export const POHISTVO: readonly Pravokotnik[] = [
   { x0: -2.75, x1: 1.35, z0: -0.9, z1: -0.25 }, // prodajni pult
@@ -14,6 +14,8 @@ export const POHISTVO: readonly Pravokotnik[] = [
   { x0: 3.35, x1: 4.1, z0: -0.55, z1: 1.05 }, // pijače
   { x0: -4.1, x1: -3.52, z0: -3.6, z1: -1.05 }, // klop
   { x0: 3.15, x1: 4.1, z0: -3.6, z1: -3.0 }, // rastlina ob vratih
+  { x0: -4.1, x1: 2.2, z0: -4.4, z1: -3.4 }, { x0: 3.2, x1: 4.1, z0: -4.4, z1: -3.4 }, // sprednja stena; med njima so vrata, kjer se stopi na prag
+  { x0: 3.38, x1: 4.1, z0: -1.05, z1: -0.55 }, // miza za razklad
 ];
 export const OKROGLO: readonly Krog[] = [
   { x: 0.68, z: -0.07, r: 0.17 }, { x: 3.62, z: 1.2, r: 0.17 }, // koša

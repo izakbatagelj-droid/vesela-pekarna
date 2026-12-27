@@ -1,20 +1,22 @@
 # Stanje projekta
 
 - **Veja:** `claude/jolly-edison-n4mzng`
-- **Zahtevek:** [izakbatagelj-droid/vesela-pekarna#1](https://github.com/izakbatagelj-droid/vesela-pekarna/pull/1), združitev po uspešnem preizkusu je naročnik odobril 27. 12. 2026
-- **Zadnji v celoti preverjeni commit igre:** `1016de0` (poznejši commiti spreminjajo samo preizkus govora, dokumente in posnetke zaslona)
+- **Zahtevek:** [izakbatagelj-droid/vesela-pekarna#3](https://github.com/izakbatagelj-droid/vesela-pekarna/pull/3), združitev po uspešnih preizkusih je naročnik odobril 27. 12. 2026
+- **Zadnji v celoti preverjeni commit igre:** `53744e1` (poznejši commiti spreminjajo samo preizkuse in dokumente)
 
 ## Zadnji rezultati
 
 | Preverjanje | Rezultat |
 |---|---|
 | `npm run typecheck` | uspe |
-| `npm test` | 242 od 242 |
+| `npm test` | 286 od 286 |
 | `npm run build` | uspe, `dist/` brez emulatorja in referenc |
-| `npm run simulacija` | lahka: 30/30 dni, 90/90 zvezdic, ponovitev 0, kovancev 3949, dosežkov 22; srednja: 30/30 dni, 90/90 zvezdic, ponovitev 0, kovancev 4168, dosežkov 22; tezka: 30/30 dni, 90/90 zvezdic, ponovitev 0, kovancev 4678, dosežkov 22 |
-| `npm run e2e` | vseh 12 zagonov uspe, 0 napak konzole |
+| `npm run simulacija` | lahka: 30/30 dni, 90/90 zvezdic, ponovitev 0, kovancev 3765, dosežkov 22; srednja: 30/30 dni, 90/90 zvezdic, ponovitev 0, kovancev 3971, dosežkov 22; tezka: 30/30 dni, 90/90 zvezdic, ponovitev 0, kovancev 4416, dosežkov 22 |
+| `npm run e2e` | vsi scenariji uspejo, 0 napak konzole (opomba spodaj) |
 | Preverjanje na GitHubu | uspešno |
-| Fizična očala Quest 3 | **ni preizkušeno, naprave ni na voljo** |
+| Fizična očala Quest 3 | naročnik in Jakob sta igrala prejšnjo različico; dostave, novih prijemov in odlaganja še ne; 72 FPS ni izmerjenih |
+
+Nabor je tekel na treh zaporednih gradnjah. Na končni so bili ponovljeni `dan 6`, `govor`, `stran` in `kruh`. Na predzadnji (`533784f`, brez spremembe glasnosti) so uspeli `dan 1`, `marica` z obema rokama, `odlaganje`, `dve-roki`, `dobava`, `torta`, `vadnica`, `recepti` in `puscica`. `meniji`, `svet`, `mini`, `hoja` in `zmogljivost` so uspeli na `d899b9e`; poznejši popravek prijema iz druge roke in glasnosti jih ne zadeva. V 6. dnevu je preizkusni igralec postregel 5 od 6 gostov (2 zvezdici).
 
 Emulatorski scenariji tečejo v aktivni seji `immersive-vr` (IWER) nad produkcijsko gradnjo zgornjega commita. Nekateri scenariji začnejo s pripravljenim stanjem; igranje poteka z gibi in gumbi.
 
@@ -30,6 +32,11 @@ Emulatorski scenariji tečejo v aktivni seji `immersive-vr` (IWER) nad produkcij
 | `svet` | nakupi, okraski, robot, vsi načini, mini igra, 30. dan in slavje, polna shramba, omrežje |
 | `meniji` | vsak gumb zaslonov (od 30 dni vzorec) in pot nazaj |
 | `mini` | preostale štiri mini igre do rezultata |
+| `hoja`, `puscica` | hoja do vseh postaj, trki, prag; puščica, ki vsako stvar pokaže samo prvič |
+| `dobava` | naročilo, kombi, nošenje in odpakiranje škatel, odprtje pekarne |
+| `odlaganje` | predmeti na poljubnih ravnih površinah |
+| `dve-roki` | sosednja krofa z obema rokama: 12 parov v cvrtniku, 30 na deski |
+| `stran` | začetna stran brez očal, na telefonu in z emulatorjem |
 
 ## Prestani dnevi po težavnosti
 
@@ -76,20 +83,19 @@ Obremenitveni prizor (`?obremenitev`): šest gostov, 24 izdelkov, tri pečice, r
 
 | Pogled | Klici na oko | Trikotniki na oko |
 |---|---:|---:|
-| prodaja | 78 | 161.838 |
-| kuhinja | 84 | 105.694 |
-| okraševanje | 72 | 161.592 |
+| prodaja | 85 | 163.644 |
+| kuhinja | 76 | 105.106 |
+| okraševanje | 73 | 160.524 |
 
-Koda na sličico v oblaku: mediana 0,8 ms, 95. percentil 1,0 ms (ob treh pogledih posamič 0,7–1,6 ms). Najdaljši enkratni sunek pri združevanju mirujočih predmetov je bil 3,8 ms (v prejšnjih meritvah do 16 ms), priprava prostora ob menjavi poglavja 16 ms. Po petih krogih vseh poglavij geometrije (244) in teksture (76) ne rastejo. **72 FPS na Quest 3 ostaja nepreverjenih.**
+Koda na sličico v oblaku: mediana 1,1 ms, 95. percentil 3,0 ms (merjeno ob drugih preizkusih). Najdaljše združevanje mirujočih predmetov 8,8 ms, priprava prostora ob menjavi poglavja 39 ms. Po petih krogih vseh poglavij geometrije (250) in teksture (78) ne rastejo. **72 FPS na Quest 3 ostaja nepreverjenih.**
 
 ## Odprto
 
-1. Preizkus na očalih: 15 korakov v `README.md`, predvsem 72 FPS, doseg, berljivost, občutek prijema.
-2. Naročnik je poslušal vzorca glasov in mu je všeč. Učinkov, glasbe in govora v igri še ni slišal nihče.
-3. Dejanska težavnost in dolžina dni pri pravih igralcih. Preizkusni igralec je v enem od zagonov 6. dne izgubil prvo gostjo (Maja, trije izdelki), v zadnjem pa postregel vseh šest.
-4. Obvestilo o dosežku je v mini igri lahko delno za ploščo rezultata.
-5. Čas nalaganja na očalih ni znan.
+1. Preizkus nove različice na očalih: nošenje škatel, prijem, odlaganje kamor koli, 72 FPS.
+2. Dejanska težavnost in dolžina dni pri pravih igralcih; dostava dan podaljša.
+3. Obvestilo o dosežku je v mini igri lahko delno za ploščo rezultata.
+4. Čas nalaganja na očalih ni izmerjen.
 
 ## Naslednji korak
 
-Na očalih odpri https://izakbatagelj-droid.github.io/vesela-pekarna/ in opravi 15 preizkusov iz `README.md`. Nato `?obremenitev` in zapis vrednosti s table.
+Igranje v dvoje po `PROMPT_IGRA_V_DVOJE.md` na ločeni veji (naročnik ga bo dal Codexu). Slaščičarna in pizzerija sta ustavljeni, vrstni red je v `ZELJE.md`.

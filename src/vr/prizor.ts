@@ -13,6 +13,8 @@ import { Drobtincek } from '../view/liki';
 import { PLAST_SKRITA as PLAST_OBROBE } from './mirujoci';
 import { Okvirji, type ImePostaje } from './okvir';
 import { Izrez, meritveRazreza, razrezi, razstavi } from './razrez';
+import { PrikazZaloge } from './zaloga';
+import { Povrsine } from './povrsine';
 import { besedila } from '../data/besedila';
 
 export interface Vir { vrsta: 'sestavina' | 'okras' | 'posoda' | 'embalaza'; id: string; postaja: ImePostaje; na: T3; koren: Object3D }
@@ -32,6 +34,13 @@ export class Prizor {
   readonly blagajna = new N.Blagajna(); readonly kovancnik = new N.Kovancnik(); readonly vitrina = new N.Vitrina();
   readonly stojalo = new N.Stojalo(); readonly ozemalnik = new N.Ozemalnik(); readonly ura = N.ura(); readonly delci = new N.Delci();
   readonly robot = new Drobtincek(); readonly talni = talniCilji();
+  /** Ravne površine za odlaganje; na novo jih prebere, ko se oprema ali višina pulta spremeni. */
+  readonly povrsine = new Povrsine(); private kljucPovrsin = '';
+  private osveziPovrsine(g: Igra): void {
+    const k = `${this.okvirji.pulti.position.y}|${g.stPecic()}|${g.mestVitrine()}|${this.okolje.poglavje}|${this.kljuc}`; if (k === this.kljucPovrsin) return; this.kljucPovrsin = k;
+    this.povrsine.zgradi([this.okolje.koren, this.okvirji.pulti], (o) => /^(ulica|strop|vrata|visece|predmet:|postaja:prag|lise|mirujoci)/.test(o.name));
+  }
+  readonly zaloga = new PrikazZaloge(); readonly tablicaDobave = new Group();
   readonly viri: Vir[] = []; readonly nadevi: Vir[] = [];
   private lutka: Object3D | null = null; private lutkaV = -1; private kljucNadevov = ''; private robotPot = 0; private kljuc = '';
   private poglavje = 0; private sence = 0; private doNadevov = 0;
@@ -52,6 +61,7 @@ export class Prizor {
     const dodaj = (vrsta: Vir['vrsta'], id: string, postaja: ImePostaje, na: T3, m: Object3D): void => { m.position.set(...na); o.na(postaja).add(m); this.viri.push({ vrsta, id, postaja, na, koren: m }); };
     for (const v of VIRI) if (v.postaja !== 'testo') dodaj('sestavina', v.sestavina, v.postaja, v.na, H.posodaVira(v.sestavina));
     for (const v of DRUGI_VIRI) dodaj(v.id === 'vrecka' || v.id === 'skatla' ? 'embalaza' : v.postaja === 'okras' ? 'okras' : 'posoda', v.id, v.postaja, v.na, v.id === 'vrecka' || v.id === 'skatla' ? H.zlozenaEmbalaza(v.id) : v.postaja === 'okras' ? H.virOkrasa(v.id as 'jagoda') : H.posoda(v.id as 'skodelica'));
+    const miza = N.mizaZaRazklad(); o.na('razklad').add(miza, this.tablicaDobave); this.tablicaDobave.position.set(0, 0.62, -0.29); this.koren.add(this.zaloga.koren);
     this.zlijVire(); this.razrezi();
     this.robot.koren.position.set(DOM_ROBOTA.x, 0, DOM_ROBOTA.z); this.robot.koren.rotation.y = DOM_ROBOTA.yaw;
   }
@@ -95,8 +105,12 @@ export class Prizor {
     s.slice(0, 4).forEach((x: SestavinaId, i) => { const na = NADEVNA_MESTA[s.length <= 2 ? i + 1 : i]!, m = H.posodaVira(x); m.position.set(...na); m.scale.setScalar(0.3); this.okvirji.na('testo').add(m); this.nadevi.push({ vrsta: 'sestavina', id: x, postaja: 'testo', na, koren: m }); });
   }
 
-  posodobi(g: Igra, dt: number, t: number): void {
-    const tk = g.tek;
+  /** Kam gre odpakirana sestavina: v svojo posodo, nadevi pa na poličko nad desko. */
+  mestoVira(s: SestavinaId, ven: Vector3): Vector3 { const x = [...this.viri, ...this.nadevi].find((v) => v.id === s); if (x) x.koren.getWorldPosition(ven); else this.okvirji.svet('testo', [0, 0.1, -0.255], ven); ven.y += 0.06; return ven; }
+
+  posodobi(g: Igra, dt: number, t: number, glava = this._a): void {
+    const tk = g.tek; const tece = g.premor ? 0 : dt;
+    this.okolje.dostava(tece, t, tk?.kombi ? tk.kombi.cez : null, g.kombiPredVrati); this.zaloga.posodobi(g, [this.viri, this.nadevi], glava, dt);
     this.okolje.posodobi(dt, t); this.delci.posodobi(dt);
     for (const v of this.nadevi) if (v.koren.scale.x < 1) v.koren.scale.setScalar(Math.min(1, v.koren.scale.x + dt * 5));
     const st = g.stPecic(); this.pecice.forEach((p, i) => { p.koren.visible = i < st; });
@@ -115,6 +129,7 @@ export class Prizor {
       this.vodiRobota(g, dt);
     }
     for (const n of this.naprave) if (n.koren.visible) n.posodobi(dt, t);
+    if (tk) this.osveziPovrsine(g);
     if (this.sence > 0) { this.sence -= dt; if (this.sence <= 0) this.svetloba.osveziSence(); }
     this.izrez.posodobi();
   }

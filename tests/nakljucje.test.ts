@@ -6,6 +6,7 @@ import type { IzdelekId, Opravilo, OrodjeId, Roka, SestavinaId } from '../src/co
 import { korakKosa } from '../src/core/igra';
 import { IZDELEK_IDS, IZDELKI } from '../src/data/izdelki';
 import { CENE_VIDEZA, NADGRADNJE, type NadgradnjaId, type VidezId } from '../src/data/nadgradnje';
+import { CENE_ZAVOJEV } from '../src/data/dobava';
 import { MESTA, ORODJA } from '../src/data/postavitev';
 import { Igralec } from '../src/sim/igralec';
 import { cakaj, pripravi } from './pomoc';
@@ -23,6 +24,7 @@ class Opazovalec {
   placana = new Set<number>(); pekacev = 0;
   preveri(g: Igra): void {
     const t = g.tek; trdi(Number.isInteger(g.profil.kovanci) && g.profil.kovanci >= 0, `kovanci ${g.profil.kovanci}`);
+    trdi(Object.values(g.profil.zaloga).every((x) => Number.isInteger(x) && x >= 0), 'zaloga');
     if (!t) return;
     const mesta = new Set<string>(), ids = new Set<number>();
     for (const p of t.predmeti) {
@@ -33,6 +35,7 @@ class Opazovalec {
       if (m) { const k = g.predmet(Number(m[2])); trdi(k?.v === m[1], `vsebnik ${p.mesto} ne obstaja`); trdi(g.vsebina(k!).includes(p), 'vsebina'); if (m[1] === 'paket') trdi(jeKoncan(p) && !jePijaca(p.ref as IzdelekId), 'nedovoljeno v paketu'); }
       else trdi(/^roka\.(leva|desna)$|^robot$/.test(p.mesto) || g.mestoObstaja(p.mesto), `neznano mesto ${p.mesto}`);
       if (/^(vitrina|prodaja)\./.test(p.mesto)) trdi(p.v === 'kos' && jeKoncan(p), `nedokončan ${p.ref} na ${p.mesto}`);
+      if (p.v === 'dostava') trdi(p.zavoji!.length > 0 && p.zavoji!.length <= 4, 'prazna škatla');
       if (p.v === 'kos') trdi(korakKosa(p) || jeKoncan(p) || p.stanje === 'zazgano', 'kos brez koraka');
       if (p.kakovost !== undefined) trdi(p.kakovost >= 0 && p.kakovost <= 1, `kakovost ${p.kakovost}`);
     }
@@ -51,7 +54,7 @@ class Opazovalec {
 
 /** Iz poljubnega stanja, samo z javnimi ukazi: pospravi in speci žemlje. */
 function odSlepeUlice(s: Shranjeno): void {
-  const c = structuredClone(s); c.tek!.prihodi = [{ ob: 1e9, indeks: 0 }]; c.tek!.trajanje = 1e9; c.tek!.stat.odslo = -1e6;
+  const c = structuredClone(s); c.tek!.prihodi = [{ ob: 1e9, indeks: 0 }]; c.tek!.trajanje = 1e9; c.tek!.stat.odslo = -1e6; c.profil.nastavitve.dobava = false; delete c.tek!.jutro; // zalogo brez izhoda preverja dobava.test.ts
   const g = new Igra(); g.uvozi(c);
   const kos = (p: Predmet): void => { const i = g.vzemi('desna', p.id); if (!i.ok) throw new Error(`Ne morem prijeti ${p.ref} na ${p.mesto}: ${i.razlog}`); const k = g.vKos('desna'); if (!k.ok) throw new Error(k.razlog); };
   g.varnoOdlozi('leva'); g.varnoOdlozi('desna');
@@ -90,6 +93,7 @@ function odigraj(seme: number, nacin: Nacin, tezavnost: Tezavnost, ukazov: numbe
     pecica: [7, () => g.preklopiPecico(izb([1, 1, 2, 3, 4, 0] as (1 | 2 | 3)[]), izb([true, false, undefined]))], cvrtnik: [3, () => g.preklopiCvrtnik(izb([true, false, undefined]))], vafelj: [3, () => g.preklopiVafelj(izb([true, false, undefined]))],
     paket: [2, () => g.preklopiPaket(id((p) => p.v === 'paket'))], zapakiraj: [1, () => g.zapakiraj(id((p) => p.v === 'paket'), 1 + n(8))], vVitrino: [1, () => { g.zloziVVitrino(id()); }], placaj: [5, () => { const i = g.placaj(); trdi(!g.placaj().ok || g.tek!.placana.length > 1, 'dvojni pritisk'); return i; }],
     robot: [4, () => g.robotOdnesi(r() < 0.5 ? undefined : id())], cas: [12, () => { g.posodobi(izb([0.016, 0.1, 1, 4, 30, NaN, -1])); }],
+    naroci: [nacin === 'zgodba' ? 2 : 0, () => g.naroci(r() < 0.6 ? g.predlogNarocila() : { [izb(SESTAVINE.filter((s) => s in CENE_ZAVOJEV))]: 1 + n(14) })], odpakiraj: [nacin === 'zgodba' ? 6 : 0, () => g.odpakiraj(id((p) => p.v === 'dostava'))], vMizo: [nacin === 'zgodba' ? 4 : 0, () => { const p = g.tek!.predmeti.find((x) => x.v === 'dostava'); return p && g.vzemi(rk, p.id).ok && g.poloti(rk, 'razklad.0'); }],
     kupi: [0.6, () => g.kupi(izb(Object.keys(NADGRADNJE) as NadgradnjaId[]))], videz: [0.2, () => g.izberiVidez(izb(Object.keys(CENE_VIDEZA) as VidezId[]), n(5))],
     mini: [0.1, () => { g.zapisiMini('spomin', { tocke: n(9), uspeh: r() < 0.5, zvezdice: n(4), mirna: r() < 0.5 }); }],
     pomoc: [2, () => { g.naslednjaPoteza(); g.razlike(); g.manjkaVSkledi(); for (const x of ['pecica1', 'pecica3', 'cvrtnik', 'ponev', 'skodelica']) g.stanjeNaprave(x); g.napredekRecepta(izb(IZDELEK_IDS)); }],
@@ -122,6 +126,7 @@ function odigraj(seme: number, nacin: Nacin, tezavnost: Tezavnost, ukazov: numbe
       if (d.some((q) => q.t === 'prodano')) uspelo.prodaj = (uspelo.prodaj ?? 0) + 1;
       if (ime === 'kupi') { const k = (Object.keys(nadg) as NadgradnjaId[]).find((q) => nadg[q] !== g.profil.nadgradnje[q]); trdi(razlika === (k ? -NADGRADNJE[k].stopnje[nadg[k]]!.cena : 0), 'cena nakupa'); }
       else if (ime === 'videz') trdi(razlika <= 0, 'videz'); else if (ime === 'mini') trdi(razlika >= 0 && razlika <= 9, 'mini');
+      else if (d.some((q) => q.t === 'kombi' && q.faza === 'naroceno')) trdi(razlika <= 300, 'cena dobave');
       else if (razlika) trdi(razlika > 0 && d.some((q) => q.t === 'prodano' || q.t === 'konecDneva' || (q.t === 'posebno' && q.id === 'kritik')), `kovanci so se spremenili za ${razlika}`);
       if (i % 200 === 199 && g.tek && !g.tek.koncan && nacin !== 'prosto') odSlepeUlice(g.izvozi());
     } catch (e) { throw new Error(`${potek}: ${(e as Error).message}`, { cause: e }); }
@@ -135,7 +140,7 @@ describe('naključni ukazi', () => {
     for (let s = 1; s <= 9; s++) for (const [k, v] of Object.entries(odigraj(s * 101 + 7, nacin, (['lahka', 'srednja', 'tezka'] as const)[s % 3]!, 1800))) vsi[k] = (vsi[k] ?? 0) + v;
     if (process.env.IZPIS) process.stderr.write(`${nacin} ${JSON.stringify(vsi)}\n`);
     // preizkus ne sme biti prazen: nastati morajo pravi izdelki in prodaje
-    for (const k of ['mesalnik', 'delajPrav', 'pecica', 'poloti', ...(nacin === 'prosto' ? [] : ['robot', 'prodaj', 'zapakiraj'])]) expect(vsi[k] ?? 0, k).toBeGreaterThan(0);
+    for (const k of ['mesalnik', 'delajPrav', 'pecica', 'poloti', ...(nacin === 'prosto' ? [] : ['robot', 'prodaj', 'zapakiraj']), ...(nacin === 'zgodba' ? ['naroci', 'odpakiraj', 'vMizo'] : [])]) expect(vsi[k] ?? 0, k).toBeGreaterThan(0);
   });
   it('naključna naročila gredo na pladenj', () => {
     for (let s = 1; s <= 25; s++) { const g = new Igra({ ...novProfil(), dan: 30, tezavnost: 'tezka' }); g.zacniDan({ nacin: 'neskoncni', seme: s }); const t = g.tek!; for (let v = 0; v < 8; v++) (g as unknown as { novVal(): void }).novVal();

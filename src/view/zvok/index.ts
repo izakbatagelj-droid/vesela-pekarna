@@ -12,7 +12,8 @@ type V3 = [number, number, number];
 const NAJVEC_GLASOV = 14, NAJVEC_ISTIH = 3, NAJVEC_GOVOROV = 3, NAJVEC_ZANK = 10;
 /** Naprej razporejeno; dovolj za zatikanje slike, dovolj malo za odziven premor. */
 const POGLED = .3, KORAK_MS = 60;
-const GLASBA_MOC = .44, GOVOR_MOC = .3, POSNETEK_MOC = 1.2, VRH = .68;
+/* Razmerje po izmerjenih glasnostih: učinki in govor so v ospredju, glasba je ozadje. */
+const GLASBA_MOC = .14, UCINKI_MOC = 1.3, ZANKE_MOC = .45, IZHOD_MOC = 1.1, GOVOR_MOC = .3, POSNETEK_MOC = 1.05, VRH = .68;
 
 interface Glas { vrsta: string; prednost: number; konec: number; platno: Platno; vozlisca: AudioNode[]; g: GainNode; vmesnik: boolean }
 interface Vrsta { z: Zanka; na?: V3; viri?: AudioScheduledSourceNode[]; g?: GainNode; p?: PannerNode }
@@ -56,7 +57,7 @@ export class Zvok {
     for (let i = 0; i < N; i++) { const x = i / (N - 1) * 2 - 1, a = Math.abs(x); k[i] = a <= prag ? x : Math.sign(x) * (prag + (VRH - prag) * Math.tanh((a - prag) / (VRH - prag))); }
     omejilnik.curve = k; omejilnik.connect(c.destination);
     const komp = c.createDynamicsCompressor(); komp.threshold.value = -14; komp.knee.value = 10; komp.ratio.value = 3.5; komp.attack.value = .004; komp.release.value = .2;
-    komp.connect(g(.5, omejilnik));
+    komp.connect(g(IZHOD_MOC, omejilnik));
     this.izhod = g(0, komp);
     const odmev = c.createConvolver(); odmev.buffer = z.odmev(); odmev.connect(g(.9, this.izhod));
     this.vGlasba = g(0, this.izhod); this.dusilec = g(1, this.vGlasba); this.odmevGlasba = g(0, odmev);
@@ -88,7 +89,7 @@ export class Zvok {
     const t = this.ctx!.currentTime, { glasba, ucinki, tiho } = this.jakost;
     const n = (p: AudioParam, v: number): void => { if (tau) { p.cancelScheduledValues(t); p.setTargetAtTime(v, t, tau); } else p.value = v; };
     n(this.izhod.gain, tiho ? 0 : 1); n(this.vGlasba.gain, glasba ** 2 * GLASBA_MOC); n(this.odmevGlasba.gain, glasba ** 2 * GLASBA_MOC);
-    n(this.vUcinki.gain, ucinki ** 2); n(this.odmevUcinki.gain, ucinki ** 2);
+    n(this.vUcinki.gain, ucinki ** 2 * UCINKI_MOC); n(this.odmevUcinki.gain, ucinki ** 2 * UCINKI_MOC);
   }
 
   /** Ali je zvok ta trenutek smiselno sprožiti (nikoli ga ne kopiči v ustavljenem kontekstu)? */
@@ -155,7 +156,7 @@ export class Zvok {
   private zazeni(v: Vrsta): void {
     const c = this.ctx!, o = ZANKE[v.z], t = c.currentTime, g = v.g = c.createGain();
     // Zanka obstoječe naprave v premoru čaka na utišanem vodilu.
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(o.moc, t + o.vstop);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(o.moc * ZANKE_MOC, t + o.vstop);
     if (v.na) { v.p = this.panner(v.na, false); g.connect(v.p); v.p.connect(this.vIgra); } else g.connect(this.vIgra);
     v.viri = zgradiZanko(this.zaloga, v.z, g, t);
   }
@@ -219,7 +220,7 @@ export class Zvok {
       const v = this.ctx!.createBufferSource(); v.buffer = z; v.connect(g.g); g.platno.vir(v, t, t + z.duration); izrek.kosi.push({ od: t, do: t + z.duration, o: kosi[i]![3], u: kosi[i]![4] });
       t += z.duration + (kljuci[i] === 'in' || kljuci[i] === 'še' || kljuci[i] === 'prosim za' ? -.05 : .03);
     });
-    g.konec = t; const p = this.dusilec.gain, c = this.ctx.currentTime; p.cancelScheduledValues(c); p.setTargetAtTime(.45, c, .1); p.setTargetAtTime(1, t, .4); // glasba se umakne govoru
+    g.konec = t; const p = this.dusilec.gain, c = this.ctx.currentTime; p.cancelScheduledValues(c); p.setTargetAtTime(.3, c, .1); p.setTargetAtTime(1, t, .4); // glasba se umakne govoru
     return true;
   }
   /** Odprtost in zaokroženost ust natanko ob slišanem zvoku; null, ko lik ne govori posnetka. */

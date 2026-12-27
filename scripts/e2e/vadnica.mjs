@@ -10,7 +10,7 @@ try {
   await i.na('prodaja'); await naj('teleport'); await i.na('pecica'); await e.cakaj(0.3); await naj('sprozilec'); await e.poglej(-0.05, h + 0.25, 2); await e.slika('vadnica-pecica.png'); await i.sprozi(G, 'pecica1'); await e.cakaj(0.3); await naj('obrat'); await e.palica(G, 1, 0); await e.palica(G, 0, 0); await e.cakaj(0.2); await naj('pomocOdpri');
   await e.pritisni('leva', 'x-button'); await naj('pomocOdpri'); if ((await e.stanje()).zaslon) await e.pritisni('leva', 'x-button');
   await e.pritisni('desna', 'a-button'); await e.cakaj(0.2); await naj('pomocZapri'); await e.pritisni('desna', 'a-button'); await e.cakaj(0.2); await naj('knjigaOdpri'); await e.pritisni('leva', 'x-button'); await e.cakaj(0.2); await naj('knjigaZapri'); await e.pritisni('leva', 'x-button'); await e.cakaj(0.2); await naj('premorOdpri'); await e.pritisni('leva', 'y-button'); await e.cakaj(0.2); await naj('premorZapri'); await e.pritisni('leva', 'y-button'); await e.cakaj(0.4);
-  preveri((await kor()) === null && (await e.stanje()).zaslon === 'uvod', 'vadnica končana, sledi uvod v 1. dan'); await e.slika('sede-uvod.png'); await e.klik('odpri');
+  preveri((await kor()) === null && (await e.stanje()).zaslon === 'uvod', 'vadnica končana, sledi uvod v 1. dan'); await e.slika('sede-uvod.png'); await e.klik('odpri'); await e.cakaj(0.4); await i.dobava();
   // prvi dan: žemlje, sede
   await i.na('mesanje'); await e.poglej(2.45, h, 2.1); await e.slika('sede-mesanje.png'); for (const s of ['moka', 'voda', 'kvas', 'sol']) await i.sestavinaVSkledo(G, s); await i.sprozi(G, 'mesalnik'); await i.cakajNa('a.g.skleda.zmes'); await i.primiTarco(G, 'zmes'); await i.na('testo'); await i.spustiNa(G, 'deska.velika');
   // testo v roki preživi odprtje knjige

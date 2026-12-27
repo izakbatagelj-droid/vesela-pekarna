@@ -6,7 +6,7 @@ const GLAVA = [SOBA.x0, SOBA.x1].flatMap((x) => [0.05, SOBA.visina].flatMap((y) 
 /** Pod tem številom trikotnikov delitev ne odtehta dodatnega izrisnega klica. */
 const NAJMANJ = 1400;
 /** Deli okolja, ki se premikajo. */
-const GIBLJIVI = new Set(['vrata', 'visece', 'zvoncek', 'oblaki', 'mimoidoci', 'ptice', 'voda']);
+const GIBLJIVI = new Set(['kombi', 'kolo', 'vozicek', 'vrata', 'visece', 'zvoncek', 'oblaki', 'mimoidoci', 'ptice', 'voda']);
 const LOCNICA = { x: 0, z: 0.55 };
 /** Od tod naprej mrežo na strani prodaje deli še na levo in desno. */
 const VELIKA = 9000;

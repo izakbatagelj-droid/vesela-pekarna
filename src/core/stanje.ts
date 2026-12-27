@@ -8,7 +8,7 @@ export type Tezavnost = 'lahka' | 'srednja' | 'tezka';
 export type Nacin = 'zgodba' | 'neskoncni' | 'brezCasa' | 'prosto';
 export const RAZLICICA = 2;
 
-export type VrstaPredmeta = 'sestavina' | 'kos' | 'orodje' | 'skleda' | 'pekac' | 'paket' | 'okras' | 'porcija';
+export type VrstaPredmeta = 'sestavina' | 'kos' | 'orodje' | 'skleda' | 'pekac' | 'paket' | 'okras' | 'porcija' | 'dostava';
 
 /**
  * Predmet ima stabilen id in natanko eno mesto (niz):
@@ -47,6 +47,8 @@ export interface Predmet {
   // skleda
   vsebina?: SestavinaId[];
   zmes?: { izdelek: IzdelekId; porcij: number } | null;
+  /** dostavljena škatla: po en zavoj vsake sestavine */
+  zavoji?: SestavinaId[];
 }
 
 export interface Vrstica { izdelek: IzdelekId; n: number }
@@ -109,6 +111,10 @@ export interface Tek {
   mesalnik: { deluje: boolean; preostalo: number; skupaj: number };
   pecice: { odprta: boolean }[]; cvrtnikZaprt: boolean; vafeljZaprt: boolean;
   robot: Robot; stat: StatistikaDneva; dobroIme: number;
+  /** Jutro pred odprtjem: ura in gostje čakajo, da igralec naroči in odpakira sestavine. */
+  jutro?: 'naroci' | 'dostava';
+  /** Kombi na poti: sekunde do prihoda in škatle. */
+  kombi?: { cez: number; skatle: SestavinaId[][] } | null;
   val: number; koncan: boolean; pripet: IzdelekId | null;
   /** Glavni in dodatna cilja; doseženo se ne izgubi (razen »nihče ne odide«). */
   cilji: [boolean, boolean, boolean];
@@ -118,10 +124,13 @@ export interface Nastavitve {
   glasba: number; ucinki: number; tiho: boolean; sede: boolean; visinaPulta: number; vibracije: boolean;
   /** Prosta hoja z levo palico; false = teleport na označena mesta. */ hoja: boolean;
   /** Puščica nad stvarjo za naslednji korak. */ puscica: boolean;
+  /** Sestavine se v zgodbi porabljajo; pripelje jih kombi. */ dobava: boolean;
 }
 
 export interface Profil {
   kovanci: number;
+  /** Porcije sestavin v posodah. */
+  zaloga: Partial<Record<SestavinaId, number>>;
   /** Najvišji odklenjeni dan 1..30. */
   dan: number;
   /** Najboljši rezultat po dnevih 0..3. */
@@ -158,6 +167,7 @@ export type Dogodek =
   | { t: 'zavrnjeno'; gost: number; besedilo: string } | { t: 'paket'; id: number; odprt: boolean }
   | { t: 'cilj'; i: 0 | 1 | 2 } | { t: 'dosezek'; id: string } | { t: 'posebno'; id: DogodekId; uspeh: boolean; besedilo: string }
   | { t: 'robot'; stanje: Robot['stanje']; besedilo: string } | { t: 'namig'; besedilo: string } | { t: 'val'; n: number } | { t: 'konecDneva' }
+  | { t: 'kombi'; faza: 'naroceno' | 'prisel' } | { t: 'odpakirano'; id: number; s: SestavinaId | null; prazna: boolean } | { t: 'odprto' }
   | { t: 'nakup'; id: string } | { t: 'shrani'; razlog: string } | { t: 'padec'; id: number } | { t: 'vrnitev'; id: number };
 
 export interface Izid { ok: boolean; razlog?: string }

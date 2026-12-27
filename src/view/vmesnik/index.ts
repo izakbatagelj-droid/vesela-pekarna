@@ -23,5 +23,6 @@ export * as risba from './risba';
 export * from './zasloni-meni';
 export * from './zasloni-dan';
 export * from './zasloni-trgovina';
+export * from './zasloni-dobava';
 export * from './zasloni-igra';
 export * from './knjiga';

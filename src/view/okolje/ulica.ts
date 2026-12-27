@@ -7,10 +7,11 @@ import { mulberry } from '../kit/snovi';
 import { CAS, cerkev, drevo, hisa, klop, korito, mimoidoci, mrezaZunaj, smreka, svetilka, teren, UV_DESKE, vrba, zapeciZunaj, snovZunaj, type LucZunaj } from './kulisa';
 import { cssBarva, drevesca, hribi, mestece, oblak, ozadje, stolp, type Risba } from './ozadje';
 import { brezHrbtov, Kup, mesaj, odtenek, skoziOdprtine } from './pomoc';
+import { Kombi, vozicek } from './kombi';
 import { OKNO, OKNO_KUHINJA, OKNO_OKRAS } from './soba';
 
 export type Poglavje = 1 | 2 | 3 | 4 | 5;
-export interface Ulica { koren: Group; posodobi(dt: number, t: number): void; sprosti(): void }
+export interface Ulica { koren: Group; kombi: Kombi; vozicek: Mesh; posodobi(dt: number, t: number): void; sprosti(): void }
 
 const DAN: LucZunaj = { smer: [-0.6, 0.85, 0.95], sonce: 0xfff0d2, moc: 0.86, zgoraj: 0xe8f2ff, spodaj: 0xf5dfc0, mocNeba: 0.56, megla: 0xcfe6f2, doseg: 95 };
 const LUCI: Record<Poglavje, LucZunaj> = {
@@ -240,6 +241,7 @@ const W2 = 2048;
 
 /** Kje so lahko oči: vsa soba, sede do zelo visoko. */
 const OCI: V3[] = []; for (const x of [-3.8, -2.6, -1.3, 0, 1.3, 2.6, 3.8]) for (const y of [0.7, 1.35, 2.1]) for (const z of [-3.2, -2, -0.9, 0.2, 1.2, 2.2]) OCI.push([x, y, z]);
+for (const x of [2.45, 2.7, 2.95]) for (const y of [0.9, 1.6, 2.1]) OCI.push([x, y, -3.55]); // na pragu
 const ODPRTINE = [
   { os: 'z', d: SOBA.z0, a0: OKNA[0].x - OKNO.sirina / 2, a1: OKNA[2].x + OKNO.sirina / 2, y0: OKNO.y0, y1: OKNO.vrh },
   { os: 'z', d: SOBA.z0, a0: VRATA.x - VRATA.sirina / 2, a1: VRATA.x + VRATA.sirina / 2, y0: 0, y1: VRATA.visina },
@@ -297,8 +299,9 @@ export function ulica(p: Poglavje): Ulica {
     const o = new Gradnik(), ob = p === 5 ? [0xffd2c0, 0xe09cc0] : [0xffffff, 0xdcecf8]; for (const [x, y, z, s, n] of [[-20, 9, -50, 1.6, 6], [6, 7.6, -53, 1.3, 5], [26, 10, -48, 1.7, 6]] as const) for (let i = 0; i < n; i++) { const t = (i / (n - 1)) * 2 - 1; o.dodaj(krogla(s * (0.6 + 0.5 * (1 - t * t)), 9, 5), { barva: (_x, yy, _z, _a, _b, _c, cc) => { cc.set(mesaj(ob[1]!, ob[0]!, Math.max(0, Math.min(1, yy / s + 0.6)))); }, snov: 'sij', na: [x + t * s * 2.3, y + (1 - t * t) * s * 0.35, z + (i % 2) * 0.6], merilo: [1.15, 0.72, 0.8] }); }
     const om = mrezaZunaj(o, { ...L, doseg: 900 }, 'oblaki'); koren.add(om); giblji.push({ m: om, f: (t) => { om.position.x = ((t * 0.12 + 14) % 40) - 20; } });
   }
+  const kombi = new Kombi(L), vz = vozicek(L); vz.visible = false; koren.add(kombi.koren, vz);
   const u: Ulica = {
-    koren,
+    koren, kombi, vozicek: vz,
     posodobi: (_dt, t) => { for (const x of giblji) x.f(t); },
     sprosti: () => { koren.removeFromParent(); koren.traverse((x) => { if (x instanceof Mesh || x instanceof Points) { x.geometry.dispose(); const m = x.material as Material & { map?: { dispose(): void } | null }; if (m !== snovZunaj()) { m.map?.dispose(); m.dispose(); } } }); },
   };

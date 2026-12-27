@@ -11,7 +11,7 @@ export class IgralecXR {
   naprej() { return this.e.igra('(a)=>{const v=a.glava.clone().set(0,0,-1).applyQuaternion(a.world.player.quaternion);return[v.x,v.y,v.z]}'); }
   /** Dlan tako, da je prijemna točka (4,5 cm pred dlanjo) na cilju. */
   async dlan(r, x, y, z, k = 2) { const f = await this.naprej(); const n = [f[0], -0.35, f[2]], L = Math.hypot(...n); await this.e.roka(r, x - (n[0] / L) * 0.05, y - (n[1] / L) * 0.05, z - (n[2] / L) * 0.05, n, k); }
-  tarca(kljuc) { return this.e.igra(`(a,k)=>{const t=a.inter.tarce.find(x=>x.kljuc===k||x.kljuc.startsWith(k));return t?[t.p.x,t.p.y,t.p.z]:null}`, kljuc); }
+  tarca(kljuc) { return this.e.igra(`(a,k)=>{const v=a.inter.tarce,t=v.find(x=>x.kljuc===k)??v.find(x=>x.kljuc.startsWith(k));return t?[t.p.x,t.p.y,t.p.z]:null}`, kljuc); }
   drzi(r) { return this.e.igra(`(a,r)=>{const p=a.g.vRoki(r);return p?{id:p.id,ref:p.ref,v:p.v}:null}`, r); }
   predmeti() { return this.e.igra('(a)=>a.g.tek.predmeti.filter(p=>p.v!=="orodje").map(p=>({id:p.id,v:p.v,ref:p.ref,mesto:p.mesto,korak:p.korak,stanje:p.stanje}))'); }
   async primiTarco(r, k) { for (let i = 0; i < 4; i++) { const t = await this.tarca(k); if (!t) throw new Error(`Ni tarče ${k}`); await this.dlan(r, t[0], t[1] + 0.005, t[2]); await this.e.primi(r); if (await this.drzi(r)) return; await this.e.spusti(r); } throw new Error(`Prijem ${k} ni uspel (cilj ${await this.e.igra('(a,r)=>a.inter.cilj[r]?.kljuc', r)}).`); }
@@ -45,6 +45,16 @@ export class IgralecXR {
       if (await se(id, n)) throw new Error(`${k.op} se ne zaključi (${(await this.e.stanje()).obvestilo})`);
     }
     if (k.orodje) await this.e.spusti(r);
+  }
+  /** Jutranja dobava do odprtja: naroči, počaka kombi, znosi škatle in jih odpakira. Vrne ceno. */
+  async dobava() {
+    const e = this.e; await e.cakaj(0.6); if ((await e.stanje()).zaslon !== 'dobava') return 0; const kov = () => e.igra('(a)=>a.g.profil.kovanci'), prej = await kov(), st = () => e.igra("(a)=>a.g.tek.predmeti.filter(p=>p.v==='dostava').map(p=>[p.id,p.mesto])");
+    await e.klik('naroci'); const cena = prej - (await kov()), C = await e.igra('(a)=>a.teleport.cilji.map(c=>c.postaja)'); await this.cakajNa("a.g.tek.predmeti.some(p=>p.v==='dostava')", 20); await e.cakaj(1.6);
+    for (let n = 0, s = await st(); s.length && n < 12; n++, s = await st()) {
+      if (!s.some((x) => x[1] === 'razklad.0')) { const id = s.sort((a, b) => (a[1] < b[1] ? 1 : -1))[0][0]; await this.na(C.indexOf('prag')); await this.primiTarco('desna', `p${id}`); await this.na(C.indexOf('razklad')); await this.spustiNa('desna', 'razklad.0'); }
+      const id = (await st()).find((x) => x[1] === 'razklad.0')[0]; for (let k = 0; k < 8 && (await st()).some((x) => x[0] === id); k++) await this.sprozi('leva', `p${id}`);
+    }
+    await this.cakajNa('!a.g.tek.jutro', 5); return cena;
   }
   async cakajNa(izraz, s = 60) { for (let i = 0; i < s * 4; i++) { if (await this.e.igra(`(a)=>!!(${izraz})`)) return; await this.e.cakaj(0.25); } throw new Error(`Ni dočakano: ${izraz}`); }
 }

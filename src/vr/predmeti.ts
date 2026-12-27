@@ -1,13 +1,15 @@
-import { Group, InstancedMesh, Matrix4, type Mesh, Object3D, PlaneGeometry, Quaternion, Vector3 } from 'three';
-import { jeVelik, velikostNaPekacu, type Igra } from '../core/igra';
+import { Box3, Group, InstancedMesh, Matrix4, type Mesh, Object3D, PlaneGeometry, Quaternion, Vector3 } from 'three';
+import { korakKosa, velikostNaPekacu, type Igra } from '../core/igra';
 import type { Predmet } from '../core/stanje';
 import type { IzdelekId, OrodjeId, Roka, SestavinaId } from '../core/tipi';
 import { MESTA, ORODJA, PEKAC } from '../data/postavitev';
 import { RECEPTI } from '../data/recepti';
 import * as H from '../view/hrana';
-import { pekac as modelPekaca } from '../view/naprave';
+import { pekac as modelPekaca, zaboj } from '../view/naprave';
 import { snovSence } from '../view/kit/snovi';
+import { beriProsto } from '../core/prosto';
 import { Obmocje } from './mirujoci';
+import { legaVRoki, mejeModela, prijemZa, type Prijem } from './prijemi';
 import type { Okvirji } from './okvir';
 
 const MESTO = new Map(MESTA.map((m) => [m.id, m]));
@@ -20,7 +22,7 @@ interface Vid { id: number; koren: Group; model: Object3D; kljuc: string; mesto:
   miruje: Obmocje | null; zlit: Obmocje | null; imaSenco: boolean; sencaV: number }
 const _p = new Vector3(), _q = new Quaternion(), _s = new Vector3(), _m = new Matrix4(), Y = new Vector3(0, 1, 0), X = new Vector3(1, 0, 0);
 const _q2 = new Quaternion(), _inv = new Matrix4(), _okrog = new Vector3();
-const BREZ_SENCE = /^(roka|vitrina|pekac:|paket:|orodje|robot|cvrtnik|ponev|vafelj|stojalo|pekac\.pecica)/;
+const BREZ_SENCE = /^(roka|vitrina|pekac:|paket:|orodje|robot|cvrtnik|ponev|vafelj|stojalo|prag|pekac\.pecica)/;
 /** Najprej samostojni predmeti, nato vsebina pekačev in paketov. */
 const PRVI_IN_VSEBINA = [true, false] as const;
 const rokaMesta = (m: string): Roka => (m === 'roka.leva' ? 'leva' : 'desna');
@@ -50,7 +52,7 @@ export class Predmeti {
     let a: unknown = 0, b: unknown = 0, c: unknown = 0, d: unknown = 0, e: unknown = 0;
     if (p.v === 'kos') { a = p.korak ?? 0; b = p.napredek ?? 0; c = Math.round(this.g().pecenost(p) * 10); const o = p.okrasi; d = (o ? o.length * 2 : 0) + (p.limona ? 1 : 0); e = o?.[o.length - 1]; }
     else if (p.v === 'skleda') { const m = this.g().tek!.mesalnik; a = p.vsebina!.length; b = p.zmes ? p.zmes.porcij : -1; c = p.zmes?.izdelek; d = m.deluje ? Math.round((1 - m.preostalo / m.skupaj) * 8) : 0; e = a ? p.vsebina![p.vsebina!.length - 1] : 0; }
-    else { a = p.odprt; b = p.barva; }
+    else { a = p.odprt; b = p.v === 'dostava' ? p.zavoji!.length : p.barva; }
     if (v.a === a && v.b === b && v.c === c && v.d === d && v.e === e) return false;
     v.a = a; v.b = b; v.c = c; v.d = d; v.e = e; return true;
   }
@@ -61,6 +63,7 @@ export class Predmeti {
       case 'kos': { if (this.jeZajemalka(p)) return `zajemalka:${p.ref}`; return `kos:${H.kljucKosa(this.opis(p))}`; }
       case 'skleda': { const m = g.tek!.mesalnik, d = m.deluje ? 1 - m.preostalo / m.skupaj : 0; return `skleda:${p.vsebina!.join()}:${p.zmes ? p.zmes.izdelek + p.zmes.porcij : ''}:${Math.round(d * 8)}`; }
       case 'paket': return `paket:${p.ref}:${p.odprt ? 1 : 0}`;
+      case 'dostava': return `dostava:${p.odprt ? 1 : 0}:${p.zavoji!.join()}`;
       case 'orodje': return `orodje:${p.ref}:${p.barva ?? ''}`;
       default: return `${p.v}:${p.ref}`;
     }
@@ -79,6 +82,7 @@ export class Predmeti {
         return H.skleda(st, i && p.zmes ? { izdelek: i, delez: p.zmes.porcij / RECEPTI[i].mesanica!.porcij } : m.deluje && i ? { izdelek: i, delez: 1 } : null, p.zmes ? 1 : m.deluje ? Math.round((1 - m.preostalo / m.skupaj) * 8) / 8 : 0);
       }
       case 'pekac': return modelPekaca();
+      case 'dostava': return zaboj(!!p.odprt, p.zavoji!);
       case 'paket': return H.embalaza(p.ref as 'vrecka', !!p.odprt);
       case 'orodje': return H.orodje(p.ref as OrodjeId, p.barva);
       case 'okras': return H.okrasVRoki(p.ref as 'jagoda', p.id % 4);
@@ -98,7 +102,8 @@ export class Predmeti {
       } else { const t = p.ref === 'torta'; pos.set(t ? 0 : ((i % 3) - 1) * 0.045, t ? 0.012 : 0.05 + Math.floor(i / 3) * 0.05, t ? 0 : ((i * 7) % 3 - 1) * 0.012); q.setFromAxisAngle(X, t ? 0 : -0.9); merilo = t ? 1 : 0.8; }
       return { stars: st?.koren ?? this.s.svet, merilo };
     }
-    if (m.startsWith('roka.')) { this.vDlani(p, pos, q); return { stars: this.s.roka[rokaMesta(m)], merilo }; }
+    if (m.startsWith('roka.')) { merilo = this.vDlani(p, pos, q, rokaMesta(m)); return { stars: this.s.roka[rokaMesta(m)], merilo }; }
+    const pr = beriProsto(m); if (pr) { pos.set(pr.x, pr.y, pr.z); q.setFromAxisAngle(Y, pr.yaw); return { stars: pr.pult ? this.o.pulti : this.s.svet, merilo }; }
     if (m === 'robot') return { stars: this.s.robot, merilo };
     if (m === 'stojalo.0') return { stars: this.s.stojalo, merilo };
     if (m === 'tla') { pos.set(p.tla![0], 0.01, p.tla![2]); return { stars: this.s.svet, merilo }; }
@@ -111,16 +116,14 @@ export class Predmeti {
     if (m.startsWith('prodaja.') && p.ref === 'kruh') q.setFromAxisAngle(Y, Math.PI / 2);
     return { stars: this.o.na(x.postaja), merilo };
   }
-  private vDlani(p: Predmet, pos: Vector3, q: Quaternion): void {
-    switch (p.v) {
-      case 'pekac': pos.set(0, -0.02, -0.15); break;
-      case 'skleda': pos.set(0, -0.06, -0.12); break;
-      case 'paket': pos.set(0, -0.12, -0.05); break;
-      case 'orodje': pos.set(0, 0, -0.01); if (p.ref === 'valjar') q.setFromAxisAngle(Y, Math.PI / 2); break;
-      case 'kos': if (this.jeZajemalka(p)) break; pos.set(0, -0.025, jeVelik(p) ? -0.12 : p.ref === 'torta' ? -0.13 : -0.06); break;
-      case 'okras': pos.set(0, 0, -0.06); break;
-      default: pos.set(0, 0, -0.03);
-    }
+  private meje = new Map<string, Box3>();
+  /** Kako roka drži ta predmet. */
+  private prijem(p: Predmet): Prijem { return prijemZa(p, this.jeZajemalka(p), p.v === 'kos' && !!korakKosa(p) && !RECEPTI[p.ref as IzdelekId].posoda && p.stanje !== 'peceno'); }
+  /** Skrčenost prstov, kadar ga drži. */
+  stisk(p: Predmet): number { return this.prijem(p).stisk; }
+  private vDlani(p: Predmet, pos: Vector3, q: Quaternion, r: Roka): number {
+    const v = this.vidi.get(p.id), k = v?.kljuc ?? ''; let b = this.meje.get(k); if (!b) { if (!v) return 1; if (this.meje.size > 400) this.meje.clear(); b = mejeModela(v.model); this.meje.set(k, b); }
+    return legaVRoki(this.prijem(p), b, r, pos, q);
   }
 
   posodobi(dt: number): void {
@@ -163,7 +166,8 @@ export class Predmeti {
     if (v.mesto !== p.mesto) {
       v.zlit?.izloci(v); v.premik++; const nov = v.mesto === '', { stars, merilo } = this.cilj(p, v.v, v.vQ), vs = /^(pekac|paket):(\d+)\//.exec(p.mesto);
       v.vsebnik = vs ? Number(vs[2]) : 0; v.vPaketu = vs?.[1] === 'paket'; v.imaSenco = !BREZ_SENCE.test(p.mesto); v.okvir = !vs && stars.parent === this.o.pulti ? stars : null; v.obmocje = v.okvir ? v.okvir.name + del(p.mesto) : '';
-      if (nov) { stars.add(v.koren); v.koren.position.copy(v.v); v.koren.quaternion.copy(v.vQ); v.koren.scale.setScalar(merilo * 0.4); v.t = 0; v.trajanje = 0.18; v.lok = 0; v.od.copy(v.v); v.odQ.copy(v.vQ); }
+      if (nov) { stars.add(v.koren); v.koren.position.copy(v.v); v.koren.quaternion.copy(v.vQ); v.koren.scale.setScalar(merilo * 0.4); v.t = 0; v.trajanje = 0.18; v.lok = 0; v.od.copy(v.v); v.odQ.copy(v.vQ);
+        if (p.mesto.startsWith('prag.')) { v.od.set(-0.3, 0.55, -1.55); v.trajanje = 0.7 + Number(p.mesto[5]) * 0.35; v.lok = 0.45; } } // škatle priletijo iz kombija
       else {
         v.koren.updateWorldMatrix(true, false); _m.copy(v.koren.matrixWorld); stars.updateWorldMatrix(true, false); stars.add(v.koren);
         _m.premultiply(_inv.copy(stars.matrixWorld).invert()).decompose(v.od, v.odQ, _s);
@@ -179,14 +183,13 @@ export class Predmeti {
       v.koren.position.lerpVectors(v.od, v.v, e); if (v.padec) v.koren.position.y = v.od.y + (v.v.y - v.od.y) * v.t * v.t; else v.koren.position.y += Math.sin(v.t * Math.PI) * v.lok;
       v.koren.quaternion.slerpQuaternions(v.odQ, v.vQ, e); const s = v.koren.scale.x + (v.vS - v.koren.scale.x) * Math.min(1, dt * 14); v.koren.scale.setScalar(v.t >= 1 ? v.vS : s);
     }
-    // pekač v roki ostane vodoraven, sledi le zasuku okoli navpičnice
-    if (p.mesto.startsWith('roka.') && (p.v === 'pekac' || p.v === 'skleda' || p.ref === 'torta' || this.jePosoda(p))) {
+    // vse razen orodja ostane v roki vodoravno in sledi le zasuku okoli navpičnice
+    if (p.mesto.startsWith('roka.') && p.v !== 'orodje') {
       const st = this.s.roka[rokaMesta(p.mesto)]; st.getWorldQuaternion(_q); _p.set(0, 0, -1).applyQuaternion(_q); const yaw = Math.atan2(-_p.x, -_p.z);
-      v.koren.quaternion.copy(_q.invert()).multiply(_q2.setFromAxisAngle(Y, yaw));
+      v.koren.quaternion.copy(_q.invert()).multiply(_q2.setFromAxisAngle(Y, yaw)).multiply(v.vQ);
     }
     v.koren.visible = !v.vPaketu || !!this.g().predmet(v.vsebnik)?.odprt;
   }
-  private jePosoda(p: Predmet): boolean { return p.v === 'kos' && !!RECEPTI[p.ref as IzdelekId].posoda; }
 
   /** Mehak poskok ob zaključenem koraku. */
   poskoci(id: number): void { const v = this.vidi.get(id); if (v && v.t >= 1) { v.koren.scale.setScalar(v.vS * 1.13); v.od.copy(v.v); v.odQ.copy(v.vQ); v.t = 0; v.trajanje = 0.22; v.lok = 0.012; } }

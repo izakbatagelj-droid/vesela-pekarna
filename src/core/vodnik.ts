@@ -19,9 +19,20 @@ const pecicaPekaca = (p: Predmet | undefined): 1 | 2 | 3 | null => (p?.mesto.sta
 export function vodi(g: Igra): Kazalec | null {
   const t = g.tek; if (!t || t.koncan || t.nacin === 'prosto') return null;
   const drzi = [g.vRoki('desna'), g.vRoki('leva')].filter((p): p is Predmet => !!p);
-  for (const p of drzi) { const x = zRoko(g, p); if (x) return x; }
-  return brezRoke(g, drzi);
+  const d = dobava(g, drzi); if (d) return d;
+  for (const p of drzi) { const x = zRoko(g, p); if (x) return zaloga(g, x); }
+  const x = brezRoke(g, drzi); return x && zaloga(g, x);
 }
+
+/** Škatle s praga na mizo in v posode; zjutraj pred vsem drugim, čez dan, ko že čakajo in roke niso polne. */
+function dobava(g: Igra, drzi: Predmet[]): Kazalec | null {
+  const t = g.tek!, s = drzi.find((p) => p.v === 'dostava'), m = g.na('razklad.0'); if (!g.omejeno) return null;
+  if (s) return m ? k(`predmet:${m.id}`, m.odprt ? B.odpakiraj : B.odpriSkatlo) : k('mesto:razklad.0', B.skatloNaMizo); if (drzi.length) return null;
+  if (m) return k(`predmet:${m.id}`, m.odprt ? B.odpakiraj : B.odpriSkatlo); const p = [2, 1, 0].map((i) => g.na(`prag.${i}`)).find(Boolean); if (p) return k(`predmet:${p.id}`, B.primiSkatlo);
+  return !t.jutro ? null : t.kombi ? k('mesto:prag.0', B.pocakajKombi) : k('naprava:dobava', B.naroci);
+}
+/** Prazna posoda: namesto vanjo kaže k naročilnici ali k vratom. */
+function zaloga(g: Igra, x: Kazalec): Kazalec { const s = x.tarca.startsWith('vir:') ? (x.tarca.slice(4) as SestavinaId) : null; if (!s || !(s in IMENA_SESTAVIN) || !g.zmanjkalo(s)) return x; return g.tek!.kombi ? k('mesto:prag.0', B.pocakajKombi) : k('naprava:dobava', B.naroci); }
 
 const tozilnik = (i: IzdelekId): string => IZDELKI[i].tozilnik[0];
 const koncni = (p: Predmet): string => tozilnik(p.ref as IzdelekId);
@@ -189,7 +200,7 @@ const IMENA_SESTAVIN_T: Partial<Record<SestavinaId, string>> = B.sestavineT;
 /** Kaj igralec ob tem koraku spoznava: `recept:<izdelek>`, `strezba`, `paket`, `kos` ali `okras`. */
 export function snov(g: Igra, x: Kazalec): string {
   const [v, ref = ''] = x.tarca.split(':') as [string, string?], p = v === 'predmet' ? g.predmet(Number(ref)) : undefined, roka = g.vRoki('desna') ?? g.vRoki('leva');
-  if (v === 'kos' || p?.stanje === 'zazgano') return 'kos'; if (x.tarca === 'naprava:blagajna' || ref.startsWith('prodaja.')) return 'strezba';
+  if (x.tarca === 'naprava:dobava' || ref === 'razklad.0' || ref === 'prag.0' || p?.v === 'dostava') return 'dobava'; if (v === 'kos' || p?.stanje === 'zazgano') return 'kos'; if (x.tarca === 'naprava:blagajna' || ref.startsWith('prodaja.')) return 'strezba';
   if (p?.v === 'paket' || ref.startsWith('paket.') || ref === 'vrecka' || ref === 'skatla') return 'paket'; if (p?.v === 'kos' && jeKoncan(p)) return p.ref === 'torta' && p.mesto === 'stojalo.0' ? 'okras' : 'strezba';
   if (ref.startsWith('vitrina.') || (roka?.v === 'kos' && jeKoncan(roka))) return 'strezba'; if (ref === 'jagoda' || ref === 'borovnica' || ref === 'svecka') return 'okras';
   const delo = p?.v === 'kos' ? p : roka?.v === 'kos' ? roka : undefined, pekac = p?.v === 'pekac' ? p : roka?.v === 'pekac' ? roka : /^pecica\d/.test(ref) ? g.na(`pekac.${ref}`) : undefined;
@@ -203,4 +214,5 @@ export function uciSe(g: Igra, d: Dogodek): void {
   if (d.t === 'izdelano') { if (!g.tek.predmeti.some((p) => p.ref === d.izdelek && p.v === 'kos' && !jeKoncan(p) && p.stanje !== 'zazgano')) { nauci(g, `recept:${d.izdelek}`); if (d.izdelek === 'torta') nauci(g, 'okras'); } }
   else if (d.t === 'prodano') { nauci(g, 'strezba', 2); if (g.tek.gostje.find((x) => x.id === d.gost)?.narocilo?.embalaza !== 'brez') nauci(g, 'paket'); }
   else if (d.t === 'odstranjen' && d.razlog === 'kos') nauci(g, 'kos');
+  else if (d.t === 'odpakirano' && d.prazna) nauci(g, 'dobava', 2);
 }
