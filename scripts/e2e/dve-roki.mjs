@@ -12,7 +12,7 @@ try {
   await i.na(post); await e.cakaj(0.3);
   await i.primiTarco(r1, 'p'+ids[a]); await i.primiTarco(r2, 'p'+ids[b]);
   const d1 = await i.drzi(r1), d2 = await i.drzi(r2), ok = d1?.id===ids[a] && d2?.id===ids[b]; if (!ok) slabih++;
-  console.log(ok?'ok':'KRAJA', post, r1, mesta[a], '->', mesta[b]);
+  console.log(ok?'ok':'KRAJA', post, r1, mesta[a], '->', mesta[b], ok ? '' : JSON.stringify({ zelena: [ids[a], ids[b]], drzi: [d1, d2], kosi: await e.igra("(a)=>a.g.tek.predmeti.filter(p=>p.v==='kos').map(p=>[p.id,p.mesto])"), stanje: await e.stanje() }));
  }
  console.log('slabih', slabih, 'od', pari.length); console.log('NAPAKE KONZOLE:', e.napake.length, e.napake.slice(0, 4)); console.log(slabih || e.napake.length ? 'NEUSPEH' : 'USPEH'); if (slabih || e.napake.length) process.exitCode = 1;
 } catch (x) { console.log('NEUSPEH', x.message); process.exitCode = 1; await e.slika('napaka-predaja.png').catch(() => {}); }
