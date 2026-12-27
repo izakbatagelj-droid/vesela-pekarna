@@ -26,16 +26,17 @@ export const OKVIRJI: Record<PostajaId | 'pecica2' | 'pecica3', Okvir> = {
 
 /** Talni cilji teleporta: svetovni položaj in pogled (yaw 0 gleda proti -z). */
 export const CILJI: { postaja: PostajaId; ime: string; x: number; z: number; yaw: number }[] = [
-  { postaja: 'prodaja', ime: 'Prodaja', x: 0, z: 0.02, yaw: 0 },
-  { postaja: 'vitrina', ime: 'Vitrina', x: -0.95, z: 0.02, yaw: 0 },
-  { postaja: 'mesanje', ime: 'Mešanje', x: 2.45, z: 1.46, yaw: Math.PI },
-  { postaja: 'testo', ime: 'Testo', x: 1.2, z: 1.46, yaw: Math.PI },
-  { postaja: 'pecica', ime: 'Pečica', x: -0.05, z: 1.4, yaw: Math.PI },
-  { postaja: 'pecica', ime: 'Dodatni pečici', x: -1.2, z: 1.4, yaw: Math.PI },
-  { postaja: 'stedilnik', ime: 'Štedilnik', x: -2.72, z: 1.46, yaw: Math.PI },
-  { postaja: 'okras', ime: 'Okraševanje', x: -3.06, z: 0.55, yaw: Math.PI / 2 },
-  { postaja: 'pijace', ime: 'Pijače', x: 3.06, z: 0.25, yaw: -Math.PI / 2 },
+  { postaja: 'prodaja', ime: 'Prodaja', x: 0, z: -0.035, yaw: 0 },
+  { postaja: 'vitrina', ime: 'Vitrina', x: -0.95, z: -0.035, yaw: 0 },
+  { postaja: 'mesanje', ime: 'Mešanje', x: 2.4, z: 1.535, yaw: Math.PI },
+  { postaja: 'testo', ime: 'Testo', x: 1.15, z: 1.535, yaw: Math.PI },
+  { postaja: 'pecica', ime: 'Pečica', x: -0.05, z: 1.42, yaw: Math.PI },
+  { postaja: 'pecica', ime: 'Dodatni pečici', x: -1.2, z: 1.42, yaw: Math.PI },
+  { postaja: 'stedilnik', ime: 'Štedilnik', x: -2.72, z: 1.535, yaw: Math.PI },
+  { postaja: 'okras', ime: 'Okraševanje', x: -3.135, z: 0.55, yaw: Math.PI / 2 },
+  { postaja: 'pijace', ime: 'Pijače', x: 3.135, z: 0.25, yaw: -Math.PI / 2 },
   { postaja: 'trgovina', ime: 'Trgovina', x: 2.95, z: 1.2, yaw: (-3 * Math.PI) / 4 },
+  { postaja: 'vitrina', ime: 'Velika vitrina', x: -1.85, z: -0.035, yaw: 0 }, // za kupljeni razširitvi
 ];
 
 /** Delovne plošče (svetovni pravokotniki, vrh na višini pulta). */
@@ -61,13 +62,13 @@ VITRINA.razX.forEach((x, m) => VITRINA.police.forEach((y, r) => [-0.1, 0.1].forE
 /** Vsa mesta, na katera se predmet poravna. Id pred piko določa vrsto mesta. */
 export const MESTA: Mesto[] = [
   ...mreza('prodaja', 'prodaja', [-0.1875, -0.0625, 0.0625, 0.1875], [-0.06, 0.07], 0.018),
-  { id: 'paket.0', postaja: 'prodaja', na: [-0.2, 0, -0.24] },
-  { id: 'paket.1', postaja: 'prodaja', na: [0, 0, -0.24] },
-  { id: 'paket.2', postaja: 'prodaja', na: [0.2, 0, -0.24] },
+  { id: 'paket.0', postaja: 'prodaja', na: [-0.2, 0, -0.225] },
+  { id: 'paket.1', postaja: 'prodaja', na: [0, 0, -0.225] },
+  { id: 'paket.2', postaja: 'prodaja', na: [0.2, 0, -0.225] },
   ...vit,
   { id: 'pekac.vitrina', postaja: 'vitrina', na: [0.38, 0, 0.02] },
   { id: 'skleda.mesalnik', postaja: 'mesanje', na: [-0.2, 0.05, 0.03] },
-  { id: 'skleda.testo', postaja: 'testo', na: [-0.52, 0, -0.23] },
+  { id: 'skleda.testo', postaja: 'testo', na: [-0.43, 0, -0.175] },
   { id: 'deska.velika', postaja: 'testo', na: [0, 0.03, 0] },
   ...mreza('deska', 'testo', [-0.2, 0, 0.2], [-0.1, 0.1], 0.03),
   { id: 'pekac.testo', postaja: 'testo', na: [-0.5, 0, 0.06] },
@@ -88,13 +89,13 @@ export const PEKAC = { sirina: 0.36, globina: 0.26, rob: 0.02, mesta: [[-0.11, 0
 /** Neomejeni viri sestavin (posode), stalna mesta. */
 export const VIRI: { sestavina: SestavinaId; postaja: Mesto['postaja']; na: T3 }[] = [
   ...(['moka', 'voda', 'mleko', 'kvas', 'sol', 'sladkor', 'maslo', 'jajce'] as SestavinaId[]).map((s, i) => ({
-    sestavina: s, postaja: 'mesanje' as const, na: [0.05 + (i % 4) * 0.135, 0, i < 4 ? -0.17 : 0.05] as T3,
+    sestavina: s, postaja: 'mesanje' as const, na: [0.05 + (i % 4) * 0.135, 0, i < 4 ? -0.15 : 0.05] as T3,
   })),
-  { sestavina: 'marmelada', postaja: 'stedilnik', na: [0.24, 0, -0.27] },
-  { sestavina: 'jabolka', postaja: 'testo', na: [-0.27, 0.1, -0.29] }, // kontekstna polica, glej NADEVNA_MESTA
-  { sestavina: 'krema', postaja: 'okras', na: [-0.18, 0, -0.26] },
+  { sestavina: 'marmelada', postaja: 'stedilnik', na: [0.42, 0, -0.17] },
+  { sestavina: 'jabolka', postaja: 'testo', na: [-0.27, 0.1, -0.255] }, // kontekstna polica, glej NADEVNA_MESTA
+  { sestavina: 'krema', postaja: 'okras', na: [-0.18, 0, -0.21] },
   { sestavina: 'toplomleko', postaja: 'pijace', na: [0.32, 0, -0.18] },
-  { sestavina: 'vrocavoda', postaja: 'pijace', na: [0.5, 0, -0.18] },
+  { sestavina: 'vrocavoda', postaja: 'pijace', na: [0.47, 0, -0.15] },
   { sestavina: 'kakavprah', postaja: 'pijace', na: [0.3, 0, 0.08] },
   { sestavina: 'smetana', postaja: 'pijace', na: [0.42, 0, 0.1] },
   { sestavina: 'cajvrecka', postaja: 'pijace', na: [0.54, 0, 0.08] },
@@ -106,7 +107,7 @@ export const VIRI: { sestavina: SestavinaId; postaja: Mesto['postaja']; na: T3 }
  * Dvignjena polička za desko s štirimi posodicami. Kaže le nadeve, ki jih potrebuje trenutni recept,
  * da so vedno na dosegu roke.
  */
-export const NADEVNA_MESTA: T3[] = [[-0.27, 0.1, -0.29], [-0.09, 0.1, -0.29], [0.09, 0.1, -0.29], [0.27, 0.1, -0.29]];
+export const NADEVNA_MESTA: T3[] = [[-0.27, 0.1, -0.255], [-0.09, 0.1, -0.255], [0.09, 0.1, -0.255], [0.27, 0.1, -0.255]];
 
 export const ORODJA: { orodje: OrodjeId; barva?: 'vanilija' | 'roza' | 'cokolada'; postaja: Mesto['postaja']; na: T3; yaw?: number }[] = [
   { orodje: 'valjar', postaja: 'testo', na: [0.385, 0, 0], yaw: Math.PI / 2 },
@@ -115,7 +116,7 @@ export const ORODJA: { orodje: OrodjeId; barva?: 'vanilija' | 'roza' | 'cokolada
   { orodje: 'modelcek', postaja: 'testo', na: [0.48, 0, -0.14] },
   { orodje: 'brizga', postaja: 'testo', na: [0.59, 0, 0.12] },
   { orodje: 'sito', postaja: 'testo', na: [0.59, 0, -0.01] },
-  { orodje: 'soljenka', postaja: 'testo', na: [0.59, 0, -0.14] },
+  { orodje: 'soljenka', postaja: 'testo', na: [0.555, 0, -0.115] },
   { orodje: 'lopatka', postaja: 'stedilnik', na: [0.1, 0, 0.17] },
   { orodje: 'zlica', postaja: 'pijace', na: [0.24, 0, -0.05] },
   { orodje: 'kremavrecka', barva: 'vanilija', postaja: 'okras', na: [0.36, 0, 0.14] },
@@ -129,18 +130,18 @@ export const DRUGI_VIRI: { id: 'jagoda' | 'borovnica' | 'svecka' | 'skodelica' |
   { id: 'jagoda', postaja: 'okras', na: [-0.42, 0, -0.14] },
   { id: 'borovnica', postaja: 'okras', na: [-0.31, 0, 0.1] },
   { id: 'svecka', postaja: 'okras', na: [0.3, 0, -0.2] },
-  { id: 'skodelica', postaja: 'pijace', na: [-0.52, 0, -0.18] },
+  { id: 'skodelica', postaja: 'pijace', na: [-0.5, 0, -0.12] },
   { id: 'salcka', postaja: 'pijace', na: [-0.38, 0, -0.18] },
   { id: 'kozarec', postaja: 'pijace', na: [-0.52, 0, 0.06] },
   { id: 'vrecka', postaja: 'prodaja', na: [0.36, 0, 0.1] },
-  { id: 'skatla', postaja: 'prodaja', na: [1.06, 0, 0] },
+  { id: 'skatla', postaja: 'prodaja', na: [0.45, 0, -0.16] },
 ];
 
 /** Naprave: položaj modela v okviru postaje. */
 export const NAPRAVE = {
   mesalnik: { postaja: 'mesanje', na: [-0.2, 0, -0.06] },
   blagajna: { postaja: 'prodaja', na: [0.7, 0, -0.04] },
-  kovancnik: { postaja: 'prodaja', na: [0.4, 0, -0.16] },
+  kovancnik: { postaja: 'prodaja', na: [1.0, 0, -0.05] },
   pecica1: { postaja: 'pecica', na: [0, 0, -0.04] },
   pecica2: { postaja: 'pecica2', na: [0, 0, -0.04] },
   pecica3: { postaja: 'pecica3', na: [0, 0, -0.04] },
@@ -153,7 +154,7 @@ export const NAPRAVE = {
 export type ImeNaprave = keyof typeof NAPRAVE;
 
 /** Koši (odprtina na višini pulta). Svetovni x, z. */
-export const KOSI = [{ x: 0.42, z: 1.98 }, { x: -2.03, z: 1.98 }, { x: 1.62, z: -0.5 }, { x: 3.62, z: 1.2 }] as const;
+export const KOSI = [{ x: 0.42, z: 1.98 }, { x: -2.03, z: 1.98 }, { x: 0.68, z: -0.07 }, { x: 3.62, z: 1.2 }] as const;
 
 /** Vrsta gostov: 0 je pri pultu. Vhod in izhod sta skozi vrata. */
 export const VRSTA: readonly { x: number; z: number; yaw: number }[] = [

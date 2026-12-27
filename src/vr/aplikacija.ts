@@ -12,7 +12,7 @@ import { DOSEZKI } from '../data/dosezki';
 import { IZDELKI, IZDELEK_IDS } from '../data/izdelki';
 import { CENE_VIDEZA, NADGRADNJE, type NadgradnjaId, type VidezId } from '../data/nadgradnje';
 import { POGLAVJA, poglavjeDneva } from '../data/poglavja';
-import { CILJI, PLOSCE } from '../data/postavitev';
+import { CILJI, PLOSCE, SOBA } from '../data/postavitev';
 import { RECEPTI } from '../data/recepti';
 import { STRANKE, STRANKA_IDS } from '../data/stranke';
 import { MINI, oder, ustvariMini, type MiniId, type MiniIgra, type RokaVnos } from '../minigre';
@@ -25,6 +25,7 @@ import * as U from '../view/vmesnik';
 import { Zvok, type Ucinek } from '../view/zvok';
 import { Gostje } from './gostje';
 import { Interakcija } from './interakcija';
+import { NapisRoke } from './napis';
 import { Kazalci } from './plosce';
 import { Predmeti } from './predmeti';
 import { Prizor } from './prizor';
@@ -58,6 +59,7 @@ export class Aplikacija {
   private ikone = new Map<string, HTMLCanvasElement>(); private kljuci = new Map<string, string>(); private obvestila: U.ModelObvestila[] = []; private obvestiloDo = 0;
   private glava = new Vector3(0, 1.6, 0); private smer = new Vector3(0, 0, -1); private gor = new Vector3(0, 1, 0);
   private sidro = { leva: new Group(), desna: new Group() }; private dvig = { leva: 0, desna: 0 }; private qi = new Quaternion();
+  private napisi = { leva: new NapisRoke(), desna: new NapisRoke() }; private zanemarjena = 0; private osvezitevCez = 0; private namigCez = 0; private zv3 = new Vector3();
   private uiKoren = new Group(); private t = 0; private umeriCez = -1; private zadnjeShranjevanje = 0; private opozoriloShrambe: string | null = null; private izbranDan = 1; private izbranNacin: Nacin = 'zgodba';
   private novaIgraNa: Mesto = 1; private novaTezavnost: Tezavnost = 'srednja'; private potrdiBrisanje: Mesto | null = null; private vprasanje: { m: U.Potrditev; da: () => void } | null = null;
   private okrasSkupina: VidezId = 'stene'; private okrasIzbran = 0; private predogled = false; private dosSkupina: U.SkupinaDosezkov = 'peka'; private dosStran = 0; private trgSporocilo = ''; private potrdiZakljucek = false;
@@ -75,7 +77,7 @@ export class Aplikacija {
     this.predmeti = new Predmeti(this.prizor.okvirji, { roka, stojalo: this.prizor.stojalo.plosca, robot: this.prizor.robot.pladenj, svet: scene }, () => this.g);
     this.gostje = new Gostje(() => this.ikone, () => this.glava); this.teleport = new Teleport(world, this.vnos, this.prizor.talni);
     const zv = (u: Ucinek, p?: Vector3, moc = 1): void => this.zvok.ucinek(u, { ...(p ? { na: [p.x, p.y, p.z] } : {}), moc });
-    this.kazalci = new Kazalci(this.vnos, (u, p) => zv(u, p, 0.7));
+    this.kazalci = new Kazalci(this.vnos, (x) => !!this.g.tek && !!this.g.vRoki(x), (x) => this.inter.zaseden[x], (u, p) => zv(u, p, 0.7));
     this.inter = new Interakcija(() => this.g, this.vnos, this.prizor, this.predmeti, {
       zvok: zv, sporocilo: (b) => this.obvesti({ vrsta: 'namig', naslov: b }, true), tresljaj: (r, m, ms) => { if (this.g.profil.nastavitve.vibracije) this.vnos.tresljaj(r, m, ms); }, delci: (v, p, m) => this.prizor.delci.sprozi(v, p, m),
     });
@@ -84,6 +86,7 @@ export class Aplikacija {
     this.tRazveljavi = { mesanje: new U.Plosca(0.2, 0.075, 1500, { polmer: 0.03, debelina: 0.012 }), okras: new U.Plosca(0.2, 0.075, 1500, { polmer: 0.03, debelina: 0.012 }) };
     scene.add(this.gostje.koren, this.inter.koren, this.teleport.koren, this.kazalci.koren, this.uiKoren, this.miniKoren);
     for (const p of [this.tNarocila, this.tStanje, this.tKako, this.tVadnica, this.tObvestilo, this.tMeritev, this.kartica, this.knjiga]) { p.koren.visible = false; this.uiKoren.add(p.koren); }
+    this.knjiga.koren.userData.velikost = [this.knjiga.sirina, this.knjiga.visina]; this.tObvestilo.koren.userData.velikost = [this.tObvestilo.sirina, this.tObvestilo.visina];
     for (const k of ['mesanje', 'okras'] as const) { const p = this.tRazveljavi[k]; p.narisi((c, w, h, d) => U.risba.gumb(c, d, { id: 'razveljavi', napis: 'Razveljavi', ikona: 'levo', x: 10, y: 8, w: w - 20, h: h - 16, vrsta: 'pomozni', vel: 24 })); this.prizor.okvirji.na(k).add(p.koren); p.koren.position.set(k === 'okras' ? 0.0 : -0.2, 0.014, k === 'okras' ? 0.2 : 0.23); p.koren.rotation.x = -1.1; this.kazalci.prijavi(p, () => { const i = this.inter.razveljavi(k); if (!i.ok && i.razlog) this.obvesti({ vrsta: 'namig', naslov: i.razlog }, true); else this.zvok.ucinek('obrni'); }); }
     // tablica ob lutki: trgovina in okraski sta dosegljiva tudi sredi dneva
     this.tTrgovina.narisi((c, w, h, d) => { U.risba.gumb(c, d, { id: 'trgovina', napis: 'Trgovina', ikona: 'vrecka', x: 16, y: 16, w: w - 32, h: h / 2 - 24, vrsta: 'glavni', vel: 32 }); U.risba.gumb(c, d, { id: 'okraski', napis: 'Okraski', ikona: 'copic', x: 16, y: h / 2 + 4, w: w - 32, h: h / 2 - 24, vrsta: 'pomozni', vel: 32 }); });
@@ -93,7 +96,9 @@ export class Aplikacija {
     daj(this.tStanje, [1.2, 1.5, -0.98, -0.42]); void T.cilj; daj(this.tNarocila, T.narocila); daj(this.tKako, T.navodila); this.tKako.koren.scale.setScalar(0.72); U.tablaKakoIgram(this.tKako, { gumbi: false }, this.ikone);
     this.kazalci.prijavi(this.kartica, () => { if (this.g.tek) this.g.tek.pripet = null; });
     const rv = (): RokaVnos => ({ p: new Vector3(), q: this.vnos.leva.q.clone(), sprozilec: false, sprozilecPritisk: false, prijem: false, prijemPritisk: false, prijemSpust: false, veljavna: false }); this.miniRokeV = { leva: rv(), desna: rv() };
-    this.teleport.obTeleportu = (i) => { zv('teleport'); this.vadniKorak(this.vadnica.javi('teleport', CILJI[i]!.postaja)); }; this.teleport.obObratu = () => { zv('obrat'); this.vadniKorak(this.vadnica.javi('obrat')); };
+    for (const r of ['leva', 'desna'] as const) this.uiKoren.add(this.napisi[r].plosca.koren);
+    this.teleport.odprto = (i) => (i === 5 ? this.g.stPecic() > 1 : i === 10 ? this.g.mestVitrine() > 12 : true);
+    this.teleport.obTeleportu = (i) => { zv('teleport'); this.inter.prekini(); if (this.vadnica.aktivna) this.postaviVadnico(); this.vadniKorak(this.vadnica.javi('teleport', CILJI[i]!.postaja)); }; this.teleport.obObratu = () => { zv('obrat'); this.vadniKorak(this.vadnica.javi('obrat')); };
     this.poMenjaviDneva(); // takoj uporabi tudi svetlobo in videz prvega poglavja
   }
 
@@ -136,7 +141,7 @@ export class Aplikacija {
   private novaSeja = true;
   private konecSeje(): void { this.novaSeja = true; this.zacasniPremor(); this.shrani(); this.zvok.premor(true); this.stran?.skrij(false); this.stran?.stanje({ vrsta: 'pripravljeno' }); }
   /** Izguba fokusa: vse se ustavi, nadaljevanje je igralčeva odločitev. */
-  private zacasniPremor(): void { if (this.g.tek && !this.g.tek.koncan && !this.zaslon && !this.mini) this.odpri('premor'); this.shrani(); }
+  private zacasniPremor(): void { if (this.mini && !this.zaslon && this.mini.stanje.faza === 'igra') { this.preklopiPremor(); return; } if (this.g.tek && !this.g.tek.koncan && !this.zaslon && !this.mini) this.odpri('premor'); this.shrani(); }
 
   /* ===================== shranjevanje ===================== */
 
@@ -153,29 +158,46 @@ export class Aplikacija {
   private uporabiProfil(): void {
     const n = this.g.profil.nastavitve; this.prizor.visina(n.visinaPulta); this.zvok.glasnost(n.glasba, n.ucinki, n.tiho); this.prizor.videz(this.g.profil.videz as Videz & { predpasnik: number }); for (const r of ['leva', 'desna'] as const) this.rokavice[r].nastaviRokav(ROKAVI[this.g.profil.videz.predpasnik] ?? ROKAVI[0]);
   }
-  private poMenjaviDneva(): void { this.predmeti.ponastavi(); this.gostje.ponastavi(); this.kljuci.clear(); this.prizor.stojalo.kot = 0; this.prizor.nastaviPoglavje(this.g.tek && this.g.tek.nacin !== 'zgodba' && this.g.tek.nacin !== 'brezCasa' ? poglavjeDneva(this.g.profil.dan).id : poglavjeDneva(this.g.tek?.dan ?? this.g.profil.dan).id); this.uporabiProfil(); this.vidnostSveta(); this.glasba(); this.gostje.zadnjiStavek = ''; }
+  private poMenjaviDneva(): void { this.osvezitevCez = 0; this.teleport.namig = -1; this.predmeti.ponastavi(); this.gostje.ponastavi(); this.kljuci.clear(); this.prizor.stojalo.kot = 0; this.prizor.nastaviPoglavje(this.g.tek && this.g.tek.nacin !== 'zgodba' && this.g.tek.nacin !== 'brezCasa' ? poglavjeDneva(this.g.profil.dan).id : poglavjeDneva(this.g.tek?.dan ?? this.g.profil.dan).id); this.uporabiProfil(); this.vidnostSveta(); this.glasba(); this.gostje.zadnjiStavek = ''; }
   private glasba(): void { this.zvok.glasba(this.mini ? 'mini' : this.zaslon === 'slavje' ? 'slavje' : this.g.tek && !this.g.tek.koncan ? poglavjeDneva(this.g.tek.nacin === 'zgodba' ? this.g.tek.dan : this.g.profil.dan).id : 'meni'); }
   private vidnostSveta(): void { const m = !!this.mini; this.prizor.koren.visible = this.gostje.koren.visible = !m; if (this.miniOder) this.miniOder.visible = m; for (const p of [this.tNarocila, this.tStanje, this.tKako]) p.koren.visible = !m; }
 
   /* ===================== meniji ===================== */
 
-  private plosca(v: VrstaP): U.Plosca { let p = this.plosce.get(v); if (!p) { p = U.ustvariPlosco(v); this.plosce.set(v, p); this.uiKoren.add(p.koren); p.koren.visible = false; } return p; }
+  private plosca(v: VrstaP): U.Plosca { let p = this.plosce.get(v); if (!p) { p = U.ustvariPlosco(v); p.koren.userData.velikost = [p.sirina, p.visina]; this.plosce.set(v, p); this.uiKoren.add(p.koren); p.koren.visible = false; } return p; }
   /** Plošča se zasidra v prostor pred igralcem in mu ne sledi. */
   private zasidraj(o: Object3D, razdalja: number, dy = -0.1, bok = 0): void {
-    const yaw = Math.atan2(-this.smer.x, -this.smer.z), s = Math.sin(yaw), c = Math.cos(yaw); o.position.set(this.glava.x - s * razdalja + c * bok, Math.max(this.glava.y + dy, this.g.profil.nastavitve.visinaPulta + 0.42), this.glava.z - c * razdalja - s * bok); o.rotation.set(0, yaw, 0);
+    const yaw = Math.atan2(-this.smer.x, -this.smer.z), s = Math.sin(yaw), c = Math.cos(yaw), p = o as Object3D & { userData: { velikost?: [number, number] } }, [w, h] = p.userData.velikost ?? [0.7, 0.4];
+    // ob steni se plošča približa in sorazmerno zmanjša: zorni kot ostane enak, nič ne izgine v zid
+    let k = 1; for (const b of [bok - w / 2, bok + w / 2]) { const vx = -s * razdalja + c * b, vz = -c * razdalja - s * b; k = Math.min(k, vx > 0 ? (SOBA.x1 - 0.3 - this.glava.x) / vx : (SOBA.x0 + 0.3 - this.glava.x) / vx, vz > 0 ? (SOBA.z1 - 0.3 - this.glava.z) / vz : 1); } k = Math.max(0.5, k);
+    const x = this.glava.x + (-s * razdalja + c * bok) * k, z = this.glava.z + (-c * razdalja - s * bok) * k, pult = this.g.profil.nastavitve.visinaPulta;
+    o.position.set(x, Math.max(this.glava.y + dy * k, pult + this.nadPultom(x, z, w * k * 0.5) + h * k * 0.5 + 0.03), z); o.rotation.set(0, yaw, 0); o.scale.setScalar(k);
+  }
+  /** V mini igri stoji na 0,95 m tabla s stebričkoma, zato je meni pred njo. */
+  private razdalja(z: Zaslon): number { return z === 'knjiga' ? 0.68 : z === 'pomoc' || this.mini ? 0.8 : 0.98; }
+  /** Koliko nad ploščo segajo naprave pod pasom, kjer bo stala plošča menija. */
+  private nadPultom(x: number, z: number, w: number): number {
+    if (z > 1.6) return x < 0.35 + w && x > -1.9 - w ? 0.5 : x > 2.1 - w ? 0.42 : 0.1; if (z < -0.2 && z > -1.4 && x < -0.75 + w && x > -2.8 - w) return 0.57; return Math.abs(x) > 3.2 ? 0.2 : 0.05;
   }
   odpri(z: Zaslon, vSklad = false): void {
     if (vSklad && this.zaslon) this.sklad.push(this.zaslon); const isti = this.odprta && this.zaslon && z !== 'knjiga' && this.zaslon !== 'knjiga' && (VRSTA_P[z] ?? 'zaslon') === (VRSTA_P[this.zaslon] ?? 'zaslon');
     const lega = isti ? null : this.odprta; if (this.odprta && !isti) { this.kazalci.odjavi(this.odprta); this.odprta.koren.visible = false; }
     this.zaslon = z; this.g.premor = true; this.inter.skrij(); if (!['pomoc', 'knjiga', 'premor'].includes(z)) for (const r of ['leva', 'desna'] as const) if (this.g.tek) this.g.varnoOdlozi(r);
     const p = z === 'knjiga' ? this.knjiga : this.plosca(VRSTA_P[z] ?? 'zaslon');
-    if (!isti) { if (z === 'knjiga') this.zasidraj(p.koren, 0.68, -0.16); else if (lega && lega !== this.knjiga) { p.koren.position.copy(lega.koren.position); p.koren.rotation.copy(lega.koren.rotation); } else this.zasidraj(p.koren, z === 'pomoc' ? 0.8 : 0.98); p.koren.visible = true; }
+    if (!isti) { if (z === 'knjiga') this.zasidraj(p.koren, 0.68, -0.16); else if (lega && lega !== this.knjiga) { p.koren.position.copy(lega.koren.position); p.koren.rotation.copy(lega.koren.rotation); p.koren.scale.copy(lega.koren.scale); } else this.zasidraj(p.koren, this.razdalja(z)); p.koren.visible = true; }
     this.odprta = p; if (this.mini) this.mini.koren.visible = false; this.kazalci.prijavi(p, (id) => this.klik(id), true); this.narisi(); if (z === 'knjiga') this.zvok.ucinek('stran'); this.glasba();
   }
   zapri(): void {
     if (this.odprta) { this.kazalci.odjavi(this.odprta); this.odprta.koren.visible = false; } this.odprta = null; this.zaslon = null; this.sklad = []; this.vprasanje = null; this.potrdiZakljucek = false; this.g.premor = false; this.glasba();
   }
-  private nazaj(): void { const z = this.sklad.pop(); if (z) this.odpri(z); else if (this.g.tek && !this.g.tek.koncan) this.zapri(); else this.odpri(this.mesto ? 'meni' : 'mesta'); }
+  /** Plošča, ki je dlje časa zunaj pogleda, se še enkrat zasidra pred igralca: iz menija ni mogoče »uiti«. */
+  private poisciPlosco(dt: number): void {
+    const o = this.odprta?.koren; if (!o || !this.zaslon) { this.zanemarjena = 0; return; } const v = this.zv3.copy(o.position).sub(this.glava).setY(0), d = v.length(), n = Math.hypot(this.smer.x, this.smer.z);
+    const zunaj = d > 3 || (n > 0.3 && (v.x * this.smer.x + v.z * this.smer.z) / (d * n || 1) < 0.3); this.zanemarjena = zunaj ? this.zanemarjena + dt : 0; if (this.zanemarjena > 1.5) { this.zanemarjena = 0; this.zasidraj(o, this.razdalja(this.zaslon), this.zaslon === 'knjiga' ? -0.16 : -0.1); }
+  }
+  /** Mini igra sredi poteka: meni jo samo ustavi, izhod potrdiš. */
+  private nazajVMini(): boolean { if (!this.mini || this.mini.stanje.faza !== 'igra') return false; this.zapri(); this.g.premor = true; this.mini.koren.visible = true; return true; }
+  private nazaj(): void { if (this.nazajVMini()) return; const z = this.sklad.pop(); if (z) this.odpri(z); else if (this.g.tek && !this.g.tek.koncan) this.zapri(); else this.odpri(this.mesto ? 'meni' : 'mesta'); }
   private vprasaj(m: U.Potrditev, da: () => void): void { this.vprasanje = { m, da }; this.odpri('vprasanje', true); }
 
   narisi(): void {
@@ -199,7 +221,7 @@ export class Aplikacija {
       case 'mini': U.zaslonMiniIger(p, { mirnaVaja: this.miniMirna, igre: (Object.keys(MINI) as MiniId[]).map((id) => ({ id, ime: MINI[id].naslov, opis: MINI[id].opis, ikona: IKONA_MINI[id], ...(pf.rekordi.mini[id] ? { rekord: `Rekord: ${pf.rekordi.mini[id]}` } : {}) })) }, ik); break;
       case 'miniNavodila': { const m = MINI[this.miniId]; U.zaslonNavodil(p, { ime: m.naslov, ikona: IKONA_MINI[this.miniId], koraki: [...m.navodila.slice(0, 2).map((b) => ({ ikona: IKONA_MINI[this.miniId], besedilo: b })), { ikona: 'dlan', besedilo: m.upravljanje }], cilj: m.navodila[2] ?? m.opis, mirna: this.miniMirna }, ik); break; }
       case 'miniRezultat': { const r = this.mini?.rezultat; if (r) U.zaslonRezultata(p, { ime: MINI[this.miniId].naslov, ikona: IKONA_MINI[this.miniId], naslov: this.miniMirna ? 'Lepa vaja!' : r.uspeh ? 'Odlično!' : 'Skoraj!', rezultat: `${r.tocke} od ${r.najvec}`, opis: r.povzetek, ocena: r.zvezdice, ...(pf.rekordi.mini[this.miniId] ? { rekord: `Rekord: ${pf.rekordi.mini[this.miniId]}` } : {}), novRekord: this.miniNovRekord }, ik); break; }
-      case 'pomoc': { const n = g.tek ? g.naslednjaPoteza() : { besedilo: 'Izberi način igre v meniju.', postaja: 'prodaja', recept: null }, c = CILJI.find((x) => x.postaja === n.postaja); U.zaslonPomoc(p, { naslov: 'Kaj zdaj?', povedi: [n.besedilo, ...(c && this.postaja() !== n.postaja ? [`Premakni se na mesto »${c.ime}«.`] : [])], ikona: n.recept ?? 'dlan' }, ik); break; }
+      case 'pomoc': { if (this.mini) { const m = MINI[this.miniId]; U.zaslonPomoc(p, { naslov: m.naslov, povedi: [m.navodila[0]!, m.navodila[1]!, m.upravljanje], ikona: IKONA_MINI[this.miniId] }, ik); break; } const n = g.tek ? g.naslednjaPoteza() : { besedilo: 'Izberi način igre v meniju.', postaja: 'prodaja', recept: null }, c = CILJI.find((x) => x.postaja === n.postaja); U.zaslonPomoc(p, { naslov: 'Kaj zdaj?', povedi: [n.besedilo, ...(c && this.postaja() !== n.postaja ? [`Premakni se na mesto »${c.ime}«.`] : [])], ikona: n.recept ?? 'dlan' }, ik); break; }
       case 'knjiga': this.narisiKnjigo(0); break;
       case 'kako': U.tablaKakoIgram(p, { gumbi: true }, ik); break; case 'sumniki': U.zaslonSumnikov(p, {}, ik); break;
       case 'vprasanje': p.narisi((c, w, h, d) => U.risba.potrditev(c, d, w, h, this.vprasanje!.m)); break;
@@ -213,7 +235,7 @@ export class Aplikacija {
   }
   private narisiOkraske(p: U.Plosca): void {
     const k = this.okrasSkupina, pf = this.g.profil, im = k === 'predpasnik' ? IME_PREDPASNIKA : IMENA_VIDEZA[k], i = this.okrasIzbran, cena = CENE_VIDEZA[k][i]!, kup = this.g.jeKupljen(k, i);
-    U.zaslonOkraski(p, { kovanci: pf.kovanci, skupina: k, skupine: (Object.keys(CENE_VIDEZA) as VidezId[]).map((x) => ({ id: x, ime: x === 'predpasnik' ? 'Predpasnik' : IMENA_VIDEZA[x].ime, ikona: IKONA_VIDEZA[x] })), razlicice: im.razlicice.map((ime, j) => ({ id: String(j), ime, barve: BARVE_VIDEZA[k][j]!, cena: CENE_VIDEZA[k][j]!, kupljeno: this.g.jeKupljen(k, j), vRabi: pf.videz[k] === j })), izbrana: String(i), predogled: this.predogled, potrdiNapis: kup ? 'Uporabi' : `Kupi za ${cena}`, ...(!kup && pf.kovanci < cena ? { potrdiRazlog: `Manjka še ${steto(cena - pf.kovanci, KOVANCI)}.` } : {}) }, this.ikone);
+    U.zaslonOkraski(p, { kovanci: pf.kovanci, skupina: k, skupine: (Object.keys(CENE_VIDEZA) as VidezId[]).map((x) => ({ id: x, ime: x === 'predpasnik' ? 'Predpasnik' : IMENA_VIDEZA[x].ime, ikona: IKONA_VIDEZA[x] })), razlicice: im.razlicice.map((ime, j) => ({ id: String(j), ime, barve: BARVE_VIDEZA[k][j]!, cena: CENE_VIDEZA[k][j]!, kupljeno: this.g.jeKupljen(k, j), vRabi: pf.videz[k] === j })), izbrana: String(i), predogled: this.predogled, vRabi: pf.videz[k] === i && !this.predogled, potrdiNapis: pf.videz[k] === i ? 'V rabi' : kup ? 'Uporabi' : `Kupi za ${cena}`, ...(pf.videz[k] === i ? { potrdiRazlog: 'To že imaš.' } : !kup && pf.kovanci < cena ? { potrdiRazlog: `Manjka še ${steto(cena - pf.kovanci, KOVANCI)}.` } : {}) }, this.ikone);
   }
   private videzPredogleda(): Videz & { predpasnik: number } { const v = { ...this.g.profil.videz } as Videz & { predpasnik: number }; if (this.predogled) v[this.okrasSkupina] = this.okrasIzbran; return v; }
 
@@ -232,7 +254,7 @@ export class Aplikacija {
 
   private klik(id: string): void {
     const z = this.zaslon, g = this.g, n = g.profil.nastavitve; if (!z) return;
-    if (z === 'vprasanje') { const v = this.vprasanje; this.vprasanje = null; if (id === 'potrdi') { this.sklad.pop(); v?.da(); } else this.nazaj(); return; }
+    if (z === 'vprasanje') { const v = this.vprasanje; this.vprasanje = null; if (id === 'potrdi') { if (!this.mini) this.sklad.pop(); v?.da(); } else this.nazaj(); return; }
     if (id === 'nazaj' && !['miniRezultat', 'okraski'].includes(z)) { this.potrdiBrisanje = null; this.nazaj(); return; }
     switch (z) {
       case 'mesta': {
@@ -296,9 +318,24 @@ export class Aplikacija {
   private zapustiNacin(): void { const t = this.odlozen; this.odlozen = null; this.g.zapustiDan(); if (t) this.g.uvozi({ razlicica: RAZLICICA, profil: this.g.profil, tek: t }); this.poMenjaviDneva(); this.g.premor = true; this.shrani(); }
   umeri(): void { const n = this.g.profil.nastavitve; n.visinaPulta = Math.max(0.55, Math.min(1.1, Math.round((this.glava.y - 0.68) * 100) / 100)); this.uporabiProfil(); }
 
-  private preklopiPomoc(): void { if (this.zaslon === 'pomoc') { this.nazajVIgro(); this.vadniKorak(this.vadnica.javi('pomocZaprta')); } else if (!this.zaslon && this.g.tek) { this.odpri('pomoc'); this.vadniKorak(this.vadnica.javi('pomocOdprta')); } }
-  private preklopiKnjigo(): void { if (this.zaslon === 'knjiga') { this.nazajVIgro(); this.zvok.ucinek('stran'); this.vadniKorak(this.vadnica.javi('knjigaZaprta')); } else if (!this.zaslon && this.g.tek) { this.knjigaRecept = this.g.aktivniRecept() ?? 'zemlja'; this.odpri('knjiga'); this.vadniKorak(this.vadnica.javi('knjigaOdprta')); } }
-  private preklopiPremor(): void { if (this.zaslon === 'premor') { this.nazajVIgro(); this.vadniKorak(this.vadnica.javi('premorZaprt')); } else if (!this.zaslon && this.mini) this.koncajMini(); else if (!this.zaslon && this.g.tek) { this.odpri('premor'); this.shrani(); this.vadniKorak(this.vadnica.javi('premorOdprt')); } else if (this.zaslon && this.sklad.length) this.nazaj(); }
+  private preklopiPomoc(): void {
+    if (this.zaslon === 'pomoc') { if (this.nazajVMini()) return; this.nazajVIgro(); this.vadniKorak(this.vadnica.javi('pomocZaprta')); if (!this.vadnica.aktivna) this.pokaziPot(); return; }
+    if (this.zaslon === 'knjiga' && !this.vadnica.aktivna) this.nazajVIgro();
+    if (!this.zaslon && (this.g.tek || this.mini)) { this.odpri('pomoc'); this.vadniKorak(this.vadnica.javi('pomocOdprta')); }
+  }
+  private preklopiKnjigo(): void {
+    if (this.zaslon === 'knjiga') { this.nazajVIgro(); this.zvok.ucinek('stran'); this.vadniKorak(this.vadnica.javi('knjigaZaprta')); return; } if (this.mini) return;
+    if (this.zaslon === 'pomoc' && !this.vadnica.aktivna) this.nazajVIgro();
+    if (!this.zaslon && this.g.tek) { this.knjigaRecept = this.g.aktivniRecept() ?? 'zemlja'; this.odpri('knjiga'); this.vadniKorak(this.vadnica.javi('knjigaOdprta')); }
+  }
+  private preklopiPremor(): void {
+    const z = this.zaslon; if (z === 'premor') { this.nazajVIgro(); this.vadniKorak(this.vadnica.javi('premorZaprt')); return; }
+    if (!z && this.mini) { this.vprasaj({ naslov: 'Zapustim mini igro?', besedilo: 'Igra je ustavljena. Rezultat tega poskusa se ne shrani.', da: 'Zapusti', ne: 'Igraj naprej' }, () => this.koncajMini()); return; }
+    if (!z) { if (this.g.tek) { this.odpri('premor'); this.shrani(); this.vadniKorak(this.vadnica.javi('premorOdprt')); } return; }
+    if (z === 'pomoc') this.preklopiPomoc(); else if (z === 'knjiga') this.preklopiKnjigo(); else if (!['mesta', 'meni', 'povzetek', 'slavje'].includes(z) || this.sklad.length) this.klik('nazaj'); // povsod drugje korak nazaj, tako kot gumb na plošči
+  }
+  /** Osvetli talni krog postaje, kjer čaka naslednja poteza. */
+  private pokaziPot(): void { if (!this.g.tek || this.g.tek.nacin === 'prosto') return; const p = this.g.naslednjaPoteza().postaja; if (p !== this.postaja()) this.teleport.namig = CILJI.findIndex((c) => c.postaja === p); }
   private nazajVIgro(): void { this.zapri(); }
 
   /* ===================== vadnica in namigi ===================== */
@@ -308,8 +345,8 @@ export class Aplikacija {
     this.g.zacniDan({ nacin: 'prosto', dan: this.g.profil.dan }); this.vadnica.zacni(); this.poMenjaviDneva(); this.zapri(); this.teleport.postavi(3); this.narisiVadnico();
   }
   private narisiVadnico(uspeh = false): void {
-    const k = this.vadnica.trenutni; this.tVadnica.koren.visible = !!k; for (const r of ['leva', 'desna'] as const) this.krmilnika[r].koren.visible = !!k && k.stran === r; if (!k) { this.kazalci.odjavi(this.tVadnica); return; }
-    U.tablaVadnice(this.tVadnica, { naslov: k.naslov, povedi: k.povedi, korak: this.vadnica.korak + 1, korakov: KORAKI_VADNICE.length, uspeh }, this.ikone); this.kazalci.prijavi(this.tVadnica, () => this.zakljuciVadnico(true)); this.postaviVadnico(); this.krmilnika[k.stran].osvetli(k.gumb);
+    const k = this.vadnica.trenutni; this.tVadnica.koren.visible = !!k; for (const r of ['leva', 'desna'] as const) this.krmilnika[r].koren.visible = !!k && k.stran === r; if (!k) { this.kazalci.odjavi(this.tVadnica); this.teleport.namig = -1; return; }
+    U.tablaVadnice(this.tVadnica, { naslov: k.naslov, povedi: k.povedi, korak: this.vadnica.korak + 1, korakov: KORAKI_VADNICE.length, uspeh }, this.ikone); this.kazalci.prijavi(this.tVadnica, () => this.zakljuciVadnico(true)); this.postaviVadnico(); this.krmilnika[k.stran].osvetli(k.gumb); this.teleport.namig = k.id === 'teleport' ? CILJI.findIndex((c) => c.postaja === 'pecica') : -1;
   }
   /** Tabla in povečan krmilnik stojita nad postajo, kjer se vadi, in ne zakrivata pulta. */
   private postaviVadnico(): void {
@@ -327,19 +364,19 @@ export class Aplikacija {
   zadnjeObvestilo = '';
   private osveziObvestila(): void {
     const k = this.tObvestilo.koren; if (this.t < this.obvestiloDo) return; const m = this.obvestila.shift(); k.visible = !!m; if (!m) return; U.trakObvestila(this.tObvestilo, m, this.ikone); this.zadnjeObvestilo = m.naslov; this.obvestiloDo = this.t + (m.besedilo ? 4.2 : 2.6);
-    const yaw = Math.atan2(-this.smer.x, -this.smer.z); k.position.set(this.glava.x - Math.sin(yaw) * 0.86, Math.max(this.glava.y - 0.3, this.g.profil.nastavitve.visinaPulta + 0.24), this.glava.z - Math.cos(yaw) * 0.86); k.rotation.set(-0.16, yaw, 0, 'YXZ'); if (this.zaslon) k.position.y -= 0.24;
+    const yaw = Math.atan2(-this.smer.x, -this.smer.z); this.zasidraj(k, 0.86, -0.3); k.rotation.set(-0.16, yaw, 0, 'YXZ'); if (this.zaslon) k.position.y -= 0.24;
   }
 
   /* ===================== mini igre ===================== */
 
   private zacniMini(): void {
-    this.mini?.dispose(); this.mini = ustvariMini(this.miniId); if (!this.miniOder) { this.miniOder = oder(); this.miniKoren.add(this.miniOder); } const h = this.g.profil.nastavitve.visinaPulta; this.miniKoren.position.set(0, h, -0.5); this.miniKoren.add(this.mini.koren); this.miniKoren.updateMatrixWorld(true);
+    this.mini?.dispose(); this.mini = ustvariMini(this.miniId); if (!this.miniOder) { this.miniOder = oder(); this.miniKoren.add(this.miniOder); } const h = this.g.profil.nastavitve.visinaPulta; this.miniKoren.position.set(CILJI[0]!.x, h, CILJI[0]!.z - 0.5); this.miniKoren.add(this.mini.koren); this.miniKoren.updateMatrixWorld(true);
     const s = this.g.tek; this.zapri(); this.g.premor = true; void s; this.teleport.postavi(0); this.vidnostSveta(); this.prizor.svetloba.osveziSence(); this.mini.zacni({ mirna: this.miniMirna, tezavnost: this.g.profil.tezavnost, seme: (Math.random() * 1e9) >>> 0 }); this.glasba(); this.zvok.ucinek('odklep');
   }
-  private koncajMini(): void { this.mini?.dispose(); this.mini?.koren.removeFromParent(); this.mini = null; this.vidnostSveta(); this.prizor.svetloba.osveziSence(); this.sklad = ['meni']; this.odpri('mini'); this.g.premor = true; }
+  private koncajMini(): void { this.vprasanje = null; this.mini?.dispose(); this.mini?.koren.removeFromParent(); this.mini = null; this.vidnostSveta(); this.prizor.svetloba.osveziSence(); this.sklad = ['meni']; this.odpri('mini'); this.g.premor = true; }
   private posodobiMini(dt: number): void {
     const m = this.mini!; for (const r of this.vnos.roke) { const v = this.miniRokeV[r.stran]; v.p.copy(r.p); this.miniKoren.worldToLocal(v.p); v.q.copy(r.q); v.sprozilec = r.sprozilec && !this.zaslon; v.sprozilecPritisk = r.sprozilecPritisk && !this.zaslon; v.prijem = r.prijem; v.prijemPritisk = r.prijemPritisk; v.prijemSpust = r.prijemSpust; v.veljavna = r.veljavna; }
-    if (this.zaslon) return; m.posodobi(dt, this.miniRokeV.leva, this.miniRokeV.desna);
+    if (this.zaslon || (this.world.session && this.world.visibilityState.peek() !== VisibilityState.Visible)) return; m.posodobi(dt, this.miniRokeV.leva, this.miniRokeV.desna);
     for (const d of m.dogodki) { if (d.vrsta === 'zvok') this.zvok.ucinek(d.id as Ucinek); else if (d.vrsta === 'tresljaj' && d.roka && this.g.profil.nastavitve.vibracije) this.vnos.tresljaj(d.roka, d.id === 'mocno' ? 0.6 : 0.25, 35); } m.dogodki.length = 0;
     if (m.stanje.faza === 'konec' && m.rezultat) { const r = m.rezultat, prej = this.g.profil.rekordi.mini[this.miniId] ?? 0; this.miniNovRekord = !this.miniMirna && r.tocke > prej; this.g.zapisiMini(this.miniId, { ...r, mirna: this.miniMirna }); this.obdelajDogodke(); this.zvok.ucinek(r.uspeh ? 'uspeh' : 'konecDneva'); this.odpri('miniRezultat'); }
   }
@@ -378,7 +415,8 @@ export class Aplikacija {
   /* ===================== table ===================== */
 
   private risiCe(k: string, v: string, f: () => void): void { if (this.kljuci.get(k) !== v) { this.kljuci.set(k, v); f(); } }
-  private osveziTable(): void {
+  private osveziTable(dt: number): void {
+    if (this.mini) { this.kartica.koren.visible = false; return; } this.osvezitevCez -= dt; const kk = this.kartica.koren; if (this.osvezitevCez > 0) { if (this.zaslon === 'knjiga') kk.visible = false; return; } this.osvezitevCez = 0.2; // petkrat na sekundo je dovolj; sestavljanje besedil na vsako sličico bi polnilo pomnilnik
     const g = this.g, t = g.tek, d = g.dan;
     if (t && this.zaslon !== 'povzetek') {
       const c = d ? g.napredekCilja(d.glavni.cilj) : null, ostalo = t.prihodi.length + t.gostje.filter((x) => x.narocilo && !x.narocilo.placano).length, ur = 8 + Math.floor((t.cas / t.trajanje) * 10), mn = Math.floor((((t.cas / t.trajanje) * 10) % 1) * 6) * 10;
@@ -405,6 +443,7 @@ export class Aplikacija {
   }
   /* ===================== zanka ===================== */
 
+  private opisLeve = (): ReturnType<Interakcija['opis']> => this.inter.opis('leva'); private opisDesne = (): ReturnType<Interakcija['opis']> => this.inter.opis('desna');
   /** Zaporedna sličica zanke. */
   st = 0;
   slicica(dt: number, t: number): void {
@@ -412,30 +451,32 @@ export class Aplikacija {
     const zac = performance.now(), dtS = dt; this.t = t; const o = this.world.player; this.world.camera.updateWorldMatrix(true, false);
     if (this.world.session) { o.head.getWorldPosition(this.glava); this.smer.set(0, 0, -1).transformDirection(o.head.matrixWorld); this.gor.set(0, 1, 0).transformDirection(o.head.matrixWorld); } else { this.world.camera.getWorldPosition(this.glava); this.world.camera.getWorldDirection(this.smer); }
     this.vnos.posodobi(dt);
-    if (this.umeriCez > 0) { this.umeriCez -= dt; if (this.umeriCez <= 0) { this.teleport.postavi(this.teleport.mesto); if (!this.mesto) this.umeri(); if (this.odprta && this.zaslon) this.zasidraj(this.odprta.koren, this.zaslon === 'knjiga' ? 0.68 : 0.98); } }
+    if (this.umeriCez > 0) { this.umeriCez -= dt; if (this.umeriCez <= 0) { this.teleport.postavi(this.teleport.mesto); if (!this.mesto) this.umeri(); if (this.odprta && this.zaslon) this.zasidraj(this.odprta.koren, this.razdalja(this.zaslon)); } }
     if (this.vnos.a) this.preklopiPomoc(); if (this.vnos.x) this.preklopiKnjigo(); if (this.vnos.y) this.preklopiPremor(); if (this.vnos.b && !this.zaslon && this.g.tek) { const i = this.inter.razveljavi(this.postaja()); if (!i.ok && i.razlog) this.obvesti({ vrsta: 'namig', naslov: i.razlog }, true); }
     this.dvigniDlani(); this.kazalci.posodobi(dt); const svet = !this.zaslon && !this.mini;
     for (const r of this.vnos.roke) if (this.kazalci.naPlosci[r.stran] && !this.g.vRoki(r.stran)) r.sprozilecPritisk = false;
-    this.teleport.posodobi(svet && !!this.g.tek, !this.mini);
+    this.teleport.posodobi(svet && !!this.g.tek, !this.mini, t); this.poisciPlosco(dt);
     if (this.mini) this.posodobiMini(dtS); else { this.inter.posodobi(dt, t, svet); if (svet) this.g.posodobi(dt); }
     if (this.vadnica.aktivna) { this.vadniKorak(this.vadnica.preveri()); const k = this.vadnica.trenutni; if (k) { this.krmilnika[k.stran].posodobi(dt, t); this.krmilnika[k.stran].palica(k.palica === 'levodesno' ? Math.sin(t * 2.4) : 0, k.palica === 'naprej' ? 0.5 + 0.5 * Math.sin(t * 2.4) : 0); } const blizu = this.zaslon === null; this.tVadnica.koren.visible = !!k && blizu; if (k) this.krmilnika[k.stran].koren.visible = blizu; this.tVadnica.posodobi(dt); }
     this.obdelajDogodke(); if (!this.mini) { this.prizor.posodobi(this.g, dt, t); this.predmeti.posodobi(dt); this.gostje.posodobi(this.g, this.zaslon && this.zaslon !== 'povzetek' ? 0 : dt, t); this.prizor.okolje.vrata(this.gostje.vrataOdprta); }
-    this.osveziTable(); this.osveziObvestila(); this.odprta?.posodobi(dt); this.kartica.posodobi(dt); this.samodejniNamig(dt);
+    this.osveziTable(dt); this.osveziObvestila(); this.odprta?.posodobi(dt); this.kartica.posodobi(dt); this.samodejniNamig(dt);
     for (const r of this.vnos.roke) { const rv = this.rokavice[r.stran], p = this.g.tek ? this.g.vRoki(r.stran) : undefined; rv.koren.visible = r.veljavna; const drzi = !!p || (this.mini ? (r.stran === 'leva' ? this.mini.drziLeva : this.mini.drziDesna) : false); rv.prijem = drzi ? 0.72 : r.prijem ? 1 : this.inter.cilj[r.stran] ? 0.15 : 0; rv.kazalec = !drzi && this.kazalci.naPlosci[r.stran] ? 1 : 0; rv.posodobi(dt); }
+    for (const r of this.vnos.roke) { const c = svet && !this.zaslon && r.veljavna ? this.inter.cilj[r.stran] : null; this.napisi[r.stran].posodobi(dt, c?.kljuc ?? '', r.hitrost.length(), this.g.tek?.tezavnost === 'tezka' ? 0.9 : 0.45, this.glava, r.stran === 'leva' ? this.opisLeve : this.opisDesne); }
     this.zanke(); this.zvok.poslusalec([this.glava.x, this.glava.y, this.glava.z], [this.smer.x, this.smer.y, this.smer.z], [this.gor.x, this.gor.y, this.gor.z]);
     if (this.t - this.zadnjeShranjevanje > 25 && this.g.tek && !this.g.tek.koncan && !this.zaslon) this.shrani();
     this.casRisanja = performance.now() - zac; this.meri(dt);
   }
+  private zankeCez = 0;
   private zanke(): void {
-    const g = this.g, tece = !!g.tek && !g.premor && !this.mini, z = this.zvok, v = new Vector3(); const kje = (o: Object3D): [number, number, number] => { o.getWorldPosition(v); return [v.x, v.y, v.z]; };
+    const g = this.g; this.zankeCez = (this.zankeCez + 1) % 6; if (this.zankeCez) return; const tece = !!g.tek && !g.premor && !this.mini, z = this.zvok, v = this.zv3; const kje = (o: Object3D): [number, number, number] => { o.getWorldPosition(v); return [v.x, v.y, v.z]; };
     const n = (zn: 'mesalnik' | 'pecica' | 'cvrtnik' | 'ponev', id: string, on: boolean, o: Object3D): void => this.risiCe(`zanka:${id}`, String(on), () => z.zanka(zn, id, on, kje(o)));
     n('mesalnik', 'mesalnik', tece && g.tek!.mesalnik.deluje, this.prizor.mesalnik.koren); for (let i = 0; i < 3; i++) n('pecica', `pecica${i + 1}`, tece && g.stanjeNaprave(`pecica${i + 1}`).stanje === 'pece', this.prizor.pecice[i]!.koren);
     n('cvrtnik', 'cvrtnik', tece && g.stanjeNaprave('cvrtnik').stanje === 'pece', this.prizor.cvrtnik.koren); n('ponev', 'ponev', tece && g.stanjeNaprave('ponev').stanje === 'pece', this.prizor.ponev.koren);
   }
   /** Ko igralec dlje časa ne napreduje, dobi eno jasno potezo; pogostost je odvisna od težavnosti. */
   private samodejniNamig(dt: number): void {
-    const g = this.g; if (!g.tek || this.zaslon || this.mini || this.vadnica.aktivna || g.tek.nacin === 'prosto') return; const p = g.naslednjaPoteza().besedilo; if (p !== this.zadnjaPoteza) { this.zadnjaPoteza = p; this.brezNapredka = 0; return; }
-    this.brezNapredka += dt; if (this.brezNapredka > PRAVILA[g.tek.tezavnost].namigPo + 6) { this.brezNapredka = -25; if (g.gostPriPultu() || g.tek.cas < 60) this.obvesti({ vrsta: 'namig', naslov: p }); }
+    const g = this.g; if (!g.tek || this.zaslon || this.mini || this.vadnica.aktivna || g.tek.nacin === 'prosto') return; this.namigCez += dt; if (this.namigCez < 0.5) return; dt = this.namigCez; this.namigCez = 0; const p = g.naslednjaPoteza().besedilo; if (p !== this.zadnjaPoteza) { this.zadnjaPoteza = p; this.brezNapredka = 0; return; }
+    this.brezNapredka += dt; if (this.brezNapredka > PRAVILA[g.tek.tezavnost].namigPo + 6) { this.brezNapredka = -25; if (g.gostPriPultu() || g.tek.cas < 60) { this.obvesti({ vrsta: 'namig', naslov: p }); this.pokaziPot(); } }
   }
   private meri(dt: number): void {
     this.meriIzris.push(dt * 1000); if (this.meriIzris.length > 240) this.meriIzris.shift(); const i = this.world.renderer.info.render; if (this.t - this.zadnjiMeritevIzpis < 1) return; this.zadnjiMeritevIzpis = this.t; const s = [...this.meriIzris].sort((a, b) => a - b), ms = s[Math.floor(s.length / 2)]!, p95 = s[Math.floor(s.length * 0.95)]!; this.zmogljivost = { ms, p95, klici: i.calls, trikotniki: i.triangles };

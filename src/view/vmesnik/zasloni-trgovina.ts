@@ -38,7 +38,7 @@ export function zaslonTrgovina(p: Plosca, m: ModelTrgovine, ikone: Ikone): void 
 export interface Razlicica { id: string; ime: string; /** 1–3 barve za vzorec */ barve: readonly string[]; cena: number; kupljeno: boolean; vRabi: boolean; zaklep?: string }
 export interface ModelOkraskov {
   kovanci: number; skupine: readonly { id: string; ime: string; ikona: string }[]; skupina: string; razlicice: readonly Razlicica[];
-  /** izbrana (označena) različica */ izbrana: string; predogled?: boolean; potrdiNapis?: string; /** razlog, zakaj potrditev ni mogoča */ potrdiRazlog?: string;
+  /** izbrana (označena) različica */ izbrana: string; predogled?: boolean; potrdiNapis?: string; /** razlog, zakaj potrditev ni mogoča */ potrdiRazlog?: string; /** izbrana različica je že v rabi: ni kaj vrniti */ vRabi?: boolean;
 }
 /** Gumbi: skupina.<id>, razlicica.<id>, predogled, potrdi, vrni, nazaj. */
 export function zaslonOkraski(p: Plosca, m: ModelOkraskov, ikone: Ikone): void {
@@ -65,7 +65,7 @@ export function zaslonOkraski(p: Plosca, m: ModelOkraskov, ikone: Ikone): void {
     });
     const Y = 566, b = (w - X - 46 - 24) / 3;
     gumb(c, d, { id: 'predogled', napis: 'Predogled', ikona: 'oko', x: X, y: Y, w: b, h: 104, vrsta: 'pomozni', izbran: !!m.predogled, vel: 24 });
-    gumb(c, d, { id: 'vrni', napis: 'Vrni prejšnje', x: X + b + 12, y: Y, w: b, h: 104, vrsta: 'miren', vel: 24 });
+    gumb(c, d, { id: 'vrni', napis: 'Vrni prejšnje', x: X + b + 12, y: Y, w: b, h: 104, vrsta: 'miren', vel: 24, onemogocen: !!m.vRabi });
     gumb(c, d, { id: 'potrdi', napis: m.potrdiNapis ?? 'Potrdi', x: X + 2 * (b + 12), y: Y, w: b, h: 104, vrsta: 'glavni', vel: 28, onemogocen: !!m.potrdiRazlog, ...(m.potrdiRazlog ? { podnapis: m.potrdiRazlog } : {}) });
   });
 }
