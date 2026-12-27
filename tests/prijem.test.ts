@@ -7,8 +7,10 @@ describe('prijem in koš, kot ju je razkril cel dan s krmilniki', () => {
     const lezi = ocenaTarce(0.033, 0.055, false), soseda = ocenaTarce(0.118, 0.055, true); // izmerjeno pri cvrtniku, razmik 12 cm
     expect(soseda - lezi).toBeGreaterThan(0.05); // več kot 5 cm rezerve za netočen gib (prej 1,8 cm)
     expect(ocenaTarce(0.03, 0.055, true)).toBeLessThan(ocenaTarce(0.03, 0.055, false));
-    // stvar v roki sega pred prste: 5 cm od dlani ne sme izpodriniti kosa, na katerem je dlan
-    for (const d of [0.05, 0.06, 0.07]) expect(ocenaTarce(d, 0.055, true), `${d}`).toBeGreaterThan(ocenaTarce(0.01, 0.055, false));
+    // stvar v roki sega pred prste: izmerjeno pri cvrtniku 7,2 cm od dlani, ki je 3,3 cm od svojega krofa
+    expect(ocenaTarce(0.072, 0.055, true, 0, 0.033)).toBeGreaterThan(ocenaTarce(0.033, 0.055, false) + 0.03);
+    // hlebec v roki nad pekačem: rob pekača (r 5,5 cm, prednost 1 cm) ga ne sme izpodriniti
+    expect(ocenaTarce(0.06, 0.055, true)).toBeLessThan(ocenaTarce(0.02, 0.055, false, 0.01));
   });
   it('nobeno odlagalno mesto ni v dosegu koša', () => {
     for (const m of MESTA) {

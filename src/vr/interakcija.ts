@@ -38,10 +38,9 @@ const ZAPORA_NAPRAVE = 0.3;
 /** Vodoravni doseg koša od središča odprtine. */
 export const DOSEG_KOSA = 0.15;
 /** Predmet v drugi roki ima prednost pred tem, kar leži spodaj, a samo tik ob njem: sicer bi dlan nad sosednjim kosom (12 cm) vzela kos iz druge roke. */
-const PREDNOST_PREDAJE = -0.06, POLNA_PREDAJA = 0.03, DOSEG_PREDAJE = 0.075;
-/** Prednost predaje: polna, ko je dlan na predmetu, nato pojema do nič, da sosednji kos pod dlanjo zmaga. */
-const predaja = (d: number): number => PREDNOST_PREDAJE * Math.min(1, Math.max(0, (DOSEG_PREDAJE - d) / (DOSEG_PREDAJE - POLNA_PREDAJA)));
-export const ocenaTarce = (razdalja: number, r: number, vDrugiRoki: boolean, prednost = 0): number => razdalja - r + (vDrugiRoki ? predaja(razdalja) : prednost);
+const PREDNOST_PREDAJE = -0.06, DOSEG_PREDAJE = 0.075;
+/** `sosed` je razdalja do najbližjega odloženega kosa: če je dlan bliže njemu, prednosti predaje ni. Rob pekača pod hlebcem v roki tega ne spremeni. */
+export const ocenaTarce = (razdalja: number, r: number, vDrugiRoki: boolean, prednost = 0, sosed = Infinity): number => razdalja - r + (vDrugiRoki ? (razdalja < DOSEG_PREDAJE && razdalja <= sosed ? PREDNOST_PREDAJE : 0) : prednost);
 
 /** Rumena obroba: razširjena lupina iste geometrije, ena na roko. */
 class Obroba {
@@ -199,7 +198,9 @@ export class Interakcija {
     // skozi pult ni mogoče prijeti: dlan globoko pod ploščo nima dosega
     if (r.p.y < this.z.okvirji.pulti.position.y - 0.22) for (const x of PLOSCE) if (r.p.x > x.x0 && r.p.x < x.x1 && r.p.z > x.z0 && r.p.z < x.z1) return null;
     _w.set(0, -0.01, -0.045).applyQuaternion(r.q).add(r.p);
-    for (const t of this.tarce) { if (!t[kaj]) continue; const d = ocenaTarce(Math.min(t.p.distanceTo(_w), t.p.distanceTo(r.konica) + 0.015), t.r, t.prednost === PREDNOST_PREDAJE, t.prednost); if (d >= dodatek) continue; const e = t.kljuc === prej ? d - 0.012 : d; if (e < naj) { naj = e; n = t; } } // že označena tarča ima rahlo prednost, da oznaka ne skače
+    const razdalja = (t: Tarca): number => Math.min(t.p.distanceTo(_w), t.p.distanceTo(r.konica) + 0.015); let sosed = Infinity;
+    for (const t of this.tarce) if (t.vrsta === 'predmet' && t[kaj] && t.prednost !== PREDNOST_PREDAJE) sosed = Math.min(sosed, razdalja(t));
+    for (const t of this.tarce) { if (!t[kaj]) continue; const d = ocenaTarce(razdalja(t), t.r, t.prednost === PREDNOST_PREDAJE, t.prednost, sosed); if (d >= dodatek) continue; const e = t.kljuc === prej ? d - 0.012 : d; if (e < naj) { naj = e; n = t; } } // že označena tarča ima rahlo prednost, da oznaka ne skače
     return n;
   }
 
