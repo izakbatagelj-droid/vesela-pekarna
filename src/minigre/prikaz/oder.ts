@@ -30,7 +30,7 @@ function rastlina(g: Gradnik, na: V3, m = 1): void {
   r.dodaj(krogla(0.017, 12, 6), { barva: P.rumena, snov: 'lesk', na: [0, 0.045, 0.051], merilo: [1, 1, 0.3], kot: [-0.18, 0, 0] });
   for (let i = 0; i < 20; i++) {
     const f = i * 2.4, k = i / 19, q = 0.012 + 0.022 * (1 - k); const o = new Gradnik();
-    o.dodaj(listek(), { barva: i % 3 === 0 ? 0x8cc152 : i % 3 === 1 ? P.zelena : 0x5a9a3c, kot: [-0.15 - k * 1.0, 0, 0], merilo: 0.034 * (1.1 - k * 0.3) }); r.vkljuci(o, [Math.sin(f) * q, 0.088 + k * 0.07, Math.cos(f) * q], [0, f, 0]);
+    o.dodaj(listek(), { barva: i % 3 === 0 ? 0x8cc152 : i % 3 === 1 ? P.zelena : 0x5a9a3c, kot: [-0.95 - k * 0.35, 0, 0], merilo: 0.034 * (1.1 - k * 0.3) }); r.vkljuci(o, [Math.sin(f) * q, 0.092 + k * 0.066, Math.cos(f) * q], [0, f, 0]);
   }
   g.vkljuci(r, na, [0, 0, 0], m);
 }

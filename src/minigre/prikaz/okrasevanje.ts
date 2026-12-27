@@ -9,8 +9,10 @@ import { Mnozica, Prikaz } from './osnova';
 import { besedila } from '../../data/besedila';
 
 const KREMA = { leva: 0x6b3a22, desna: 0xfff1cf } as const, DNO = 0.088;
-const _m = new Matrix4(), _p = new Vector3(), _q = new Quaternion(), _s = new Vector3(1, 1, 1);
+const _m = new Matrix4(), _p = new Vector3(), _s = new Vector3(1, 1, 1);
 
+/** Neuporabljena vrečka stoji pokonci v lončku s konico navzdol. */
+const POKONCI = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), -Math.atan2(-KONICA.z, -KONICA.y));
 export class PrikazOkrasevanja extends Prikaz<Okrasevanje> {
   private torta = new Group(); private vrecke: Record<'leva' | 'desna', Mnozica>;
   private kepice: Mnozica; private pike: Mnozica; private rdeca: Mnozica; private narisanih = -1; private pokritih = -1; private krog = -1;
@@ -29,7 +31,7 @@ export class PrikazOkrasevanja extends Prikaz<Okrasevanje> {
     this.rdeca = this.hrani(new Mnozica(new Gradnik().dodaj(obroc(0.011, 0.0022, 20, 6), { barva: P.rumena, snov: 'sij' }), 2, this.koren));
     this.vrecke = { leva: this.hrani(new Mnozica(vreckaKreme(KONICA, 0xd9a47c, P.rumena), 1, this.koren)), desna: this.hrani(new Mnozica(vreckaKreme(KONICA, 0xffeccb, P.turkizna), 1, this.koren)) };
     const lonca = new Gradnik();
-    for (const k of ROKI) { const v = VRECKI[k]; lonca.dodaj(vrtenina([[0, 0], [0.038, 0], [0.043, 0.008], [0.05, 0.062], [0.053, 0.066], [0.05, 0.07], [0.044, 0.064], [0.036, 0.01], [0, 0.01]], 28), { barva: k === 'leva' ? P.rumena : P.koralna, snov: 'lesk', na: [v.x, 0, v.z + KONICA.z * 0.82] }); this.vrh[k].p.set(v.x, v.y, v.z); }
+    for (const k of ROKI) { const v = VRECKI[k]; lonca.dodaj(vrtenina([[0, 0], [0.038, 0], [0.043, 0.008], [0.05, 0.062], [0.053, 0.066], [0.05, 0.07], [0.044, 0.064], [0.036, 0.01], [0, 0.01]], 28), { barva: k === 'leva' ? P.rumena : P.koralna, snov: 'lesk', na: [v.x, 0, v.z] }); this.vrh[k].p.set(v.x, v.y, v.z); this.vrh[k].q.copy(POKONCI); }
     this.staticno(lonca, 'lonca'); this.dodajGumba(g.gumba, besedila.okrasevanjePrikaz.koncaj);
   }
   protected override ponastavi(): void { this.krog = -1; }
@@ -37,7 +39,7 @@ export class PrikazOkrasevanja extends Prikaz<Okrasevanje> {
     const g = this.g; this.torta.rotation.y = g.kot;
     // nova torta mehko poskoči na stojalo
     if (this.krog !== g.krog) { this.krog = g.krog; this.narisanih = this.pokritih = -1; }
-    this.senca(TORTA.x, TORTA.z, 0.27); this.senca(VRECKI.leva.x, VRECKI.leva.z - 0.06, 0.075); this.senca(VRECKI.desna.x, VRECKI.desna.z - 0.06, 0.075);
+    this.senca(TORTA.x, TORTA.z, 0.27); this.senca(VRECKI.leva.x, VRECKI.leva.z, 0.075); this.senca(VRECKI.desna.x, VRECKI.desna.z, 0.075);
     if (this.narisanih !== g.kepice.length) {
       this.narisanih = g.kepice.length; this.kepice.nov();
 g.kepice.forEach((k, i) => { if (i % 2 === 0) this.kepice.dodaj(k.x, TORTA.vrh - 0.001, k.z, i * 0.9, i % 4 ? 1.12 : 1.3).barva(KREMA[k.barva]); });
@@ -58,7 +60,7 @@ g.kepice.forEach((k, i) => { if (i % 2 === 0) this.kepice.dodaj(k.x, TORTA.vrh -
         _s.set(stisk, 1, stisk);
         // obroč na torti kaže, kam bo padla krema
         if (Math.hypot(t.x - TORTA.x, t.z - TORTA.z) < TORTA.r && d < 0.14 && d > -0.08) this.rdeca.dodaj(t.x, TORTA.vrh + 0.004, t.z, 0, d < 0.055 ? 1 : 1 + (d - 0.055) * 12, Math.PI / 2, 0);
-      } else { v.p.lerp(_p.set(VRECKI[k].x, VRECKI[k].y, VRECKI[k].z), a); v.q.slerp(_q.identity(), a); _s.set(1, 1, 1); }
+      } else { v.p.lerp(_p.set(VRECKI[k].x, VRECKI[k].y, VRECKI[k].z), a); v.q.slerp(POKONCI, a); _s.set(1, 1, 1); }
       this.vrecke[k].nov().dodajM(_m.compose(v.p, v.q, _s)).konec();
     }
     this.rdeca.konec();
