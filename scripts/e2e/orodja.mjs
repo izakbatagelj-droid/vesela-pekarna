@@ -62,8 +62,8 @@ export class Emulator {
   }
   /** Klik na gumb plošče z žarkom desnega (ali levega) krmilnika. */
   async klikStran() { await this.p.setViewportSize({ width: 1280, height: 860 }); await this.p.locator('.vp-zacni').click(); await this.p.setViewportSize({ width: 400, height: 300 }); }
-  async klik(id, r = 'desna') {
-    const t = await this.igra(`(a,id)=>{const p=a.odprta;if(!p)return null;const g=p.gumbi.find(x=>x.id===id);if(!g)return{ni:p.gumbi.map(x=>x.id)};const v=a.glava.clone().set(((g.x+g.w/2)/1000/p.sirina-.5)*p.sirina,(.5-(g.y+g.h/2)/1000/p.visina)*p.visina,0.01);p.koren.localToWorld(v);const G=a.glava;return{v:[v.x,v.y,v.z],g:[G.x,G.y,G.z]}}`, id);
+  async klik(id, r = 'desna', polje = 'odprta') {
+    const t = await this.igra(`(a,id)=>{const p=a.${polje};if(!p)return null;const g=p.gumbi.find(x=>x.id===id);if(!g)return{ni:p.gumbi.map(x=>x.id)};const v=a.glava.clone().set(((g.x+g.w/2)/1000/p.sirina-.5)*p.sirina,(.5-(g.y+g.h/2)/1000/p.visina)*p.visina,0.01);p.koren.localToWorld(v);const G=a.glava;return{v:[v.x,v.y,v.z],g:[G.x,G.y,G.z]}}`, id);
     if (!t?.v) throw new Error(`Ni gumba ${id}: ${JSON.stringify(t)}`); const [x, y, z] = t.v, s = r === 'desna' ? 0.2 : -0.2, o = [t.g[0] + (x - t.g[0]) * 0.25 + s * 0.5, t.g[1] - 0.35, t.g[2] + (z - t.g[2]) * 0.25];
     // žarek in dlan nista poravnana: dvakrat popravi smer po dejanskem žarku
     let n = [x - o[0], y - o[1], z - o[2]]; await this.roka(r, ...o, n); for (let i = 0; i < 3; i++) { const e = await this.igra(`(a,q)=>{const r=a.vnos[q[0]];return[r.zarekP.x,r.zarekP.y,r.zarekP.z,r.zarekS.x,r.zarekS.y,r.zarekS.z]}`, [r]); const zel = [x - e[0], y - e[1], z - e[2]], L = Math.hypot(...zel), N = Math.hypot(...n); n = n.map((q, j) => q / N + (zel[j] / L - e[3 + j])); await this.roka(r, ...o, n); }
