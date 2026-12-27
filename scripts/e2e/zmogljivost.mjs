@@ -6,6 +6,7 @@ if (process.argv.includes('--dvoje')) {
   try {
     await h.lahko(false);
     await h.poglej(...await g.igra('(a)=>a.glava.toArray()'));
+    await g.poglej(...await h.igra('(a)=>a.glava.toArray()'));
     await h.slicic(4);
     await h.p.waitForFunction('window.__pekarna.soba.promet.ms > 0', null, { timeout: 15000 });
     const m = () => h.igra('(a)=>{const r=a.world.renderer,N=r.xr.getCamera().cameras.length||1;return{klici:r.info.render.calls/N,trikotniki:r.info.render.triangles/N,js:a.casRisanja}}');

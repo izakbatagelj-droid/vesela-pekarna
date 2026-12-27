@@ -19,7 +19,31 @@ Slika je posnetek dejanske igre v emulatorju IWER. Konceptne reference so v mapi
 - Gumb **Poglej demo** na začetni strani predvaja kratek predstavitveni video z zvokom.
 - Rumena puščica z napisom te vsako novo stvar nauči prvič: katero sestavino vzeti, kam jo dati, kaj odpreti. Ko jo enkrat opraviš, puščice zanjo ni več. Vrne se, če dolgo ne napreduješ ali pritisneš A. Izklopiš jo v nastavitvah.
 - Gostje govorijo slovensko: naročijo na glas, se zahvalijo in med čakanjem povejo zgodbico. Usta sledijo glasu. S prazno roko pokaži na gosta pri pultu in pritisni sprožilec, da ti pove zgodbico. Če še govori, počakaj, da konča.
-- Vsi modeli, zvočni učinki in glasba nastanejo v kodi, posneti so le glasovi gostov. Brez računov, oglasov, sledilnikov in zahtevkov na tuje strežnike.
+- Vsi modeli, zvočni učinki in glasba nastanejo v kodi, posneti so le glasovi gostov. Enoigralski način uporablja vire s strani igre.
+
+## Igra v dvoje
+
+[Predaja krofa v dveh sejah WebXR](docs/posnetki/dvoje-predaja.jpg) · [Skupni povzetek](docs/posnetki/dvoje-povzetek.jpg)
+
+1. Na obeh očalih odpri isti naslov igre v brskalniku Meta Quest. Izberita **Igraj skupaj**. V istem prostoru stojta dovolj narazen in vsak v svojem varnem območju.
+2. Prvi izbere **Odpri pekarno**. Drugemu pove štirimestno kodo ali pošlje povezavo s `?soba=1234`. Drugi izbere **Pridruži se** in vnese kodo z velikimi tipkami.
+3. Na obeh očalih izberita **Vstopi v pekarno**. Gostitelj izbere svoje mesto za shranjevanje in zgodbeni dan. Gost se lahko pridruži tudi sredi dneva. Predmet, ki ga drži soigralec, primeš s stranskim gumbom kot predmet na pultu.
+4. Gostitelj začne in zaključi dan. Uporablja se njegov napredek. Če gost izgubi povezavo, se njegova predmeta varno odložita in v eni minuti se lahko vrne z isto kodo. Med gostovim lokalnim premorom gostitelj lahko igra naprej. Kadar gostitelj ustavi igro, to vidi tudi gost.
+
+### Povezava in zasebnost
+
+- Skupna igra uporablja brezplačni [PeerServer Cloud](https://peerjs.com/server/cloud) na `0.peerjs.com` za srečanje očal. Signalni strežnik prejme identifikator sobe, naključni ID gosta, naslov IP in signalne podatke, potrebne za WebRTC. Nastavitev strežnika je v `src/skupaj/soba.ts`.
+- Brskalnik potrebuje WebRTC. PeerJS privzeto uporablja Google STUN in ponuja javna posrednika TURN PeerJS. STUN pomaga odkriti dosegljivi naslov IP, TURN pa lahko posreduje šifriran promet med očaloma, kadar neposredna povezava odpove. Dosegljivost je odvisna od omrežja in javnih storitev. [Dokumentacija PeerJS](https://peerjs.com/docs/)
+- Namestitev in račun za igranje nista potrebna. Po povezavi očali izmenjujeta poze, dejanja in gostiteljevo igralno stanje. Gostova shranjena igra, kontaktni podatki in mikrofon se ne uporabljajo. Kodo deli z osebo, s katero želiš igrati.
+- Na voljo je zgodba. Vadnica, mini igre in drugi načini so dostopni iz enoigralskega menija.
+
+### Kratek preizkus na dveh Quest 3
+
+- Vpišita kodo povabila z velikimi gumbi, vstopita in si pomahajta. Preverita, koliko časa mine od klika **Igraj skupaj** do trenutka, ko se vidita.
+- Skupaj dvignita isti predmet s pulta. Nato si ga podajta iz roke v roko in preverita, da je vsakič v eni roki. Poskusita tudi s škatlo za dostavo.
+- Zaključita zgodbeni dan. Poskusita hkrati potrditi isto prodajo in primerjajta zaslužek ter povzetek.
+- Med igro naj gost odpre premor in nato zapusti sobo s predmetom v roki. Gostitelj naj preveri uro in odloženi predmet. Gost naj se vrne v eni minuti in po izhodu preveri svojo prej shranjeno igro.
+- Ponovita na dveh različnih omrežjih. Zapišita morebitne prekinitve, zamik rok in občutek pri predaji skozi očala.
 
 ## Krmiljenje
 
@@ -70,7 +94,10 @@ Ukaz zgradi igro in izpiše naslov, na primer `https://192.168.1.20:8443/vesela-
 | `npm test` | Pravila, podatke, slovnico, shranjevanje, zvok, govor gostov, mini igre in simulacijo 30 dni |
 | `npm run build` | Produkcijsko gradnjo v `dist/` |
 | `npm run simulacija` | Izpiše rezultate po dnevih za vse tri težavnosti (`-- tezka` za eno) |
-| `npm run e2e` | Po gradnji odigra scenarije v aktivni seji WebXR z emulatorjem IWER, tudi cel 1. in 6. dan ter govor gostov (16 zagonov, do ure in pol; `-- marica` za izbranega) |
+| `npm run simulacija -- --dvoje` | Istih 30 dni z menjavo štirih rok in predajo pri strežbi |
+| `node scripts/e2e/dvoje.mjs` | Po gradnji poveže dva konteksta IWER prek lokalnega PeerServerja |
+| `node scripts/e2e/zmogljivost.mjs --dvoje` | Po gradnji izmeri dodani izris in omrežni promet za dve seji |
+| `npm run e2e` | Po gradnji odigra scenarije v aktivni seji WebXR z emulatorjem IWER, tudi cel 1. in 6. dan ter govor gostov (18 zagonov, v počasnem programskem izrisu lahko trajajo več kot uro; `-- marica` za izbranega) |
 
 Zadnji rezultati so v [STANJE.md](STANJE.md), odločitve v [ODLOCITVE.md](ODLOCITVE.md), načrt z dokazi v [NACRT.md](NACRT.md).
 

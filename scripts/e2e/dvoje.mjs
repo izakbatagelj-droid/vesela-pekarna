@@ -1,21 +1,23 @@
 import assert from 'node:assert/strict';
+import { pathToFileURL } from 'node:url';
 import { PeerServer } from 'peer';
 import { streznik, zazeni, zazeniBrskalnik } from './orodja.mjs';
 import { IgralecXR, shranjeno } from './igralec.mjs';
 
-export async function dveSeji({ meritev = false } = {}) {
+export async function dveSeji({ meritev = false, samoDobava = false } = {}) {
   const signal = await new Promise((ok) => PeerServer({ host: '127.0.0.1', port: 0, path: '/signal' }, ok));
   const splet = await streznik();
   const brskalnik = await zazeniBrskalnik();
   const port = signal.address().port;
-  const hshramba = shranjeno(4, 'lahka', 60, 0, 'dvoje'), gshramba = shranjeno(11, 'tezka', 193);
+  const hshramba = samoDobava ? shranjeno(5, 'lahka', 90, 0, 'dvoje-dobava') : shranjeno(4, 'lahka', 60, 0, 'dvoje');
+  const gshramba = shranjeno(11, 'tezka', 193);
   const moznosti = { w: 400, h: 300, splet, brskalnik };
   const zac = performance.now();
 
   try {
     const h = await zazeni({ ...moznosti, hramba: hshramba, poizvedba: `razvoj&signal=${port}${meritev ? '&obremenitev' : ''}` });
     h.p.on('pageerror', (e) => console.error('Gostitelj', e.message));
-    await h.pripravljeno().catch(async (err) => { console.error(h.napake, h.opozorila, await h.p.locator('.vp-kartica').innerText()); throw err; });
+    await h.pripravljeno(240000).catch(async (err) => { console.error(h.napake, h.opozorila, await h.p.locator('.vp-kartica').innerText()); throw err; });
     await h.p.setViewportSize({ width: 1280, height: 860 });
     await h.p.locator('.vp-skupaj').click();
     await h.p.locator('.vp-odpri-sobo').click();
@@ -28,7 +30,7 @@ export async function dveSeji({ meritev = false } = {}) {
     const g = await novGost();
     g.p.on('pageerror', (e) => console.error('Gost', e.message));
     const pridruzi = async (e) => {
-      await e.pripravljeno();
+      await e.pripravljeno(240000);
       await e.p.setViewportSize({ width: 1280, height: 860 });
       await e.p.locator('.vp-pridruzi-sobo').click();
       await e.p.locator('.vp-vstopi-skupaj').click({ timeout: 45000 });
@@ -36,22 +38,23 @@ export async function dveSeji({ meritev = false } = {}) {
       await e.p.setViewportSize({ width: 400, height: 300 });
       await e.lahko(true);
     };
-    await g.pripravljeno();
-    await Promise.all([
-      pridruzi(g),
-      (async () => {
-        await h.p.locator('.vp-vstopi-skupaj').click();
-        await h.p.waitForFunction('!!window.__pekarna.world.session', null, { timeout: 25000 });
-        await h.p.setViewportSize({ width: 400, height: 300 });
-        await h.lahko(true);
-      })(),
-    ]);
+    await g.pripravljeno(240000);
+    console.log(' ✓ pripravljena oba prizora');
+    await h.p.locator('.vp-vstopi-skupaj').click({ timeout: 60000 });
+    await h.p.waitForFunction('!!window.__pekarna.world.session', null, { timeout: 40000 });
+    await h.p.setViewportSize({ width: 400, height: 300 });
+    await h.lahko(true);
+    await pridruzi(g);
     if (!meritev) {
       await h.cakaj(1);
       await h.klik('mesto.0.nadaljuj');
       await h.klik('nadaljuj');
+      if (samoDobava) await h.klik('odpri');
     }
-    await Promise.all([h, g].map((e) => e.p.waitForFunction('window.__pekarna.soigralec?.koren.visible && window.__pekarna.g.tek && !window.__pekarna.zaslon', null, { timeout: 35000 })));
+    await Promise.all([h, g].map((e) => e.p.waitForFunction((d) => {
+      const a = window.__pekarna;
+      return a.soigralec?.koren.visible && a.g.tek && a.zaslon === (d ? 'dobava' : null);
+    }, e === h && samoDobava, { timeout: 35000 })));
     console.log(`Koda in dve aktivni seji IWER v ${((performance.now() - zac) / 1000).toFixed(1)} s`);
     return { h, g, koda, novGost, pridruzi, gshramba, zapri: async () => { await brskalnik.close(); splet.zapri(); signal.closeAllConnections(); signal.close(); } };
   } catch (e) { await brskalnik.close(); splet.zapri(); signal.closeAllConnections(); signal.close(); throw e; }
@@ -144,24 +147,8 @@ async function scenarij() {
     await h.klik('nazaj');
     await h.klik('nadaljuj');
     await h.klik('odpri');
-    assert.equal((await h.stanje()).zaslon, 'dobava');
-    await h.klik('naroci');
-    await g.p.waitForFunction('window.__pekarna.g.tek?.predmeti.some(p=>p.mesto.startsWith("prag."))');
-    await g.cakaj(1.2);
-    const skatla = await g.igra('(a)=>a.g.tek.predmeti.filter(p=>p.mesto.startsWith("prag.")).at(-1).id');
-    const cilji = await g.igra('(a)=>a.teleport.cilji.map(c=>c.postaja)');
-    await gi.na(cilji.indexOf('prag'));
-    await gi.primiTarco('desna', `p${skatla}`);
-    await drziNa(h, skatla, 'roka2.desna');
-    await gi.na(cilji.indexOf('razklad'));
-    await odlozi(gi, 'desna', 'razklad.0', skatla);
-    await drziNa(h, skatla, 'razklad.0');
-    await hi.sprozi('leva', `p${skatla}`);
-    await g.p.waitForFunction((id) => window.__pekarna.g.predmet(id)?.odprt, skatla);
-    await hi.sprozi('leva', `p${skatla}`);
-    await g.p.waitForFunction('Object.values(window.__pekarna.g.profil.zaloga).some(n=>n>0)');
+    await razlozi(h, g, hi, gi);
     assert.deepEqual(await stanjeShrambe(g), gshramba);
-    console.log(' ✓ gost odnese dostavljeno škatlo, gostitelj jo odpre in oba vidita zalogo');
     assert.deepEqual([...h.napake, ...g.napake], []);
   } catch (e) {
     console.error(await Promise.all([h, g].map((x) => x.stanje().catch(() => null))));
@@ -169,7 +156,42 @@ async function scenarij() {
   } finally { await zapri(); }
 }
 
-if (process.argv[1]?.endsWith('/dvoje.mjs')) {
-  try { await scenarij(); } catch (e) { console.error(e); process.exitCode = 1; }
+async function razlozi(h, g, hi = new IgralecXR(h), gi = new IgralecXR(g)) {
+  assert.equal((await h.stanje()).zaslon, 'dobava');
+  await h.cakaj(0.65);
+  for (let i = 0; i < 3 && (await h.stanje()).zaslon === 'dobava'; i++) {
+    await h.klik('naroci');
+    await h.cakaj(0.3);
+  }
+  assert.notEqual((await h.stanje()).zaslon, 'dobava', JSON.stringify(await h.igra('(a)=>({kosarica:a.kosarica,sporocilo:a.dobSporocilo,stanje:a.g.tek?.jutro})')));
+  console.log(' ✓ gostitelj naroči skupno dobavo');
+  await g.p.waitForFunction('window.__pekarna.g.tek?.predmeti.some(p=>p.mesto.startsWith("prag."))', null, { timeout: 45000 });
+  await g.cakaj(1.2);
+  const skatla = await g.igra('(a)=>a.g.tek.predmeti.filter(p=>p.mesto.startsWith("prag.")).at(-1).id');
+  const cilji = await g.igra('(a)=>a.teleport.cilji.map(c=>c.postaja)');
+  await gi.na(cilji.indexOf('prag'));
+  await gi.primiTarco('desna', `p${skatla}`);
+  await drziNa(h, skatla, 'roka2.desna');
+  await gi.na(cilji.indexOf('razklad'));
+  await odlozi(gi, 'desna', 'razklad.0', skatla);
+  await drziNa(h, skatla, 'razklad.0');
+  await hi.na(cilji.indexOf('razklad'));
+  await hi.sprozi('leva', `p${skatla}`);
+  await g.p.waitForFunction((id) => window.__pekarna.g.predmet(id)?.odprt, skatla);
+  await hi.sprozi('leva', `p${skatla}`);
+  await g.p.waitForFunction('Object.values(window.__pekarna.g.profil.zaloga).some(n=>n>0)');
+  console.log(' ✓ gost odnese dostavljeno škatlo, gostitelj jo odpre in oba vidita zalogo');
+}
+
+async function samoDobava() {
+  const { h, g, zapri } = await dveSeji({ samoDobava: true });
+  try {
+    await razlozi(h, g);
+    assert.deepEqual([...h.napake, ...g.napake], []);
+  } finally { await zapri(); }
+}
+
+if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
+  try { await (process.argv.includes('--dobava') ? samoDobava() : scenarij()); } catch (e) { console.error(e); process.exitCode = 1; }
   process.exit();
 }

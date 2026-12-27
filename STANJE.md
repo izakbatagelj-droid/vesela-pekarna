@@ -1,5 +1,35 @@
 # Stanje projekta
 
+## Skupna pekarna
+
+- **Veja:** `codex/igra-v-dvoje`. Osnova je `5a36e93` z dostavo s kombijem.
+- **Preverjena gradnja skupnega igranja:** `f45fd4c`, od kode do povzetka. Dostavo z obema igralcema preverja še ločen emulatorski preizkus.
+- **Predaja:** GitHub je zavrnil potisk in ustvarjanje veje z integracijo (HTTP 403). Lokalna veja je ohranjena. Ob njej sta pripravljena paket Git in besedilo osnutka zahtevka.
+
+| Preverjanje | Rezultat |
+|---|---|
+| `npm ci`, `npm run typecheck`, `npm run build` | Uspešno. PeerJS je v ločenem paketu, emulator in signalni strežnik pa sta v testnem okolju. |
+| `npm test` | 292 od 292, med njimi sočasen prijem, predaja, dvojna blagajna, odložitev ob odklopu, stara shramba in nedotaknjen zapis gosta. |
+| `npm run simulacija` | Na vsaki težavnosti 30/30 dni, 90/90 zvezdic in 0 ponovitev. |
+| `npm run simulacija -- --dvoje` | Na vsaki težavnosti 30/30 dni, 90/90 zvezdic in 0 ponovitev. Menjava igralcev in predaja pri strežbi potekata z ukazi pravil. |
+| PeerServer Cloud | Dva ločena konteksta Chromium sta se povezala z ročno vneseno kodo. V ločenem lokalnem preizkusu različnih gradb sta oba dobila »Osveži stran«. |
+| Dve seji IWER | Koda, mahanje, dva predana krofa in ena prodaja. Gostov premor ne ustavi gostiteljeve ure. Ob prekinitvi se sprostita polni roki, gost se vrne z isto kodo in prejme isti zaslužek. Oba vidita povzetek. |
+| Quest 3 | Povezava med fizičnima očaloma, čas vstopa pod minuto, gladkost, občutek predaje in 72 FPS čakajo na ročni preizkus. |
+
+Prvi polni preizkus skupne igre od povezave do povzetka je tekel v Chromium IWER z lokalnim signalnim strežnikom in pripravljenim delom 4. dne. Do dveh aktivnih sej je na dveh zaporednih gradnjah minilo 76 oziroma 82 s s postopnim nalaganjem na oblačnem računalniku. Javno signaliziranje je bilo preverjeno ločeno. Posnetka iz prvega skupnega preizkusa sta [predaja](docs/posnetki/dvoje-predaja.jpg) in [povzetek](docs/posnetki/dvoje-povzetek.jpg).
+
+| Težavnost | Kovanci v enoigralski simulaciji | Kovanci v skupni simulaciji |
+|---|---:|---:|
+| Lahka | 3765 | 3761 |
+| Srednja | 3971 | 3969 |
+| Težka | 4416 | 4400 |
+
+Pri skupni simulaciji ostanejo cilji in urniki gostov enaki. Simulirani igralec pri pripravi in strežbi uporablja štiri roke. Igralni čas pri tem napreduje zaporedno; občutka pri dveh ljudeh in odziva pri resnični omrežni zakasnitvi ta simulacija ne meri.
+
+Prva meritev v dvoje na gradnji `50fdfd5` je v istem obremenitvenem pogledu izmerila 108 klicev na oko brez soigralca in 116 z njim. Gostiteljev kanal je poslal 2,9 kB/s in prejel 1,2 kB/s. Povratni zamik je bil 190 ms, poze pa so v programskem izrisu prispele približno 5-krat na sekundo. Meritve so iz lokalnih sej Chromium, ki sta si delili isti oblačni procesor.
+
+### Prejšnje stanje enoigralske izdaje
+
 - **Veja:** `claude/jolly-edison-n4mzng`
 - **Zahtevek:** [izakbatagelj-droid/vesela-pekarna#3](https://github.com/izakbatagelj-droid/vesela-pekarna/pull/3), združitev po uspešnih preizkusih je naročnik odobril 27. 12. 2026
 - **Zadnji v celoti preverjeni commit igre:** `53744e1` (poznejši commiti spreminjajo samo preizkuse in dokumente)
