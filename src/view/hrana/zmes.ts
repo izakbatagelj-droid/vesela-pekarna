@@ -62,11 +62,17 @@ export function mat(na: V3 = [0, 0, 0], kot: V3 = [0, 0, 0], merilo: number | V3
 
 const enakomerno = (n: number): number[] => { const a = new Array<number>(n + 1); for (let i = 0; i <= n; i++) a[i] = i / n; return a; };
 
+export interface DelZmesi { P: Float32Array; N: Float32Array; C: Float32Array; U: Float32Array; I: Uint32Array }
 export class Zmes {
   private P: number[] = []; private N: number[] = []; private C: number[] = []; private U: number[] = []; private I: number[] = [];
   /** Dodatni premik vsega, kar sledi (npr. dvignjen pokrov). */
   m: Matrix4 | null = null;
 
+  /** Posnetek zgrajenega dela in lepljenje vanj; za dele, ki se ob vsaki spremembi ponovijo (torta z okrasi). */
+  odtis(): DelZmesi { return { P: Float32Array.from(this.P), N: Float32Array.from(this.N), C: Float32Array.from(this.C), U: Float32Array.from(this.U), I: Uint32Array.from(this.I) }; }
+  prilepi(d: DelZmesi): this {
+    const o = this.P.length / 3, { P, N, C, U, I } = this; for (let i = 0; i < d.P.length; i++) P.push(d.P[i]!); for (let i = 0; i < d.N.length; i++) N.push(d.N[i]!); for (let i = 0; i < d.C.length; i++) C.push(d.C[i]!); for (let i = 0; i < d.U.length; i++) U.push(d.U[i]!); for (let i = 0; i < d.I.length; i++) I.push(d.I[i]! + o); return this;
+  }
   get trikotnikov(): number { return this.I.length / 3; }
   get prazna(): boolean { return this.I.length === 0; }
 

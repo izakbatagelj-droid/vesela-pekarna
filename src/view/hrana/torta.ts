@@ -1,6 +1,6 @@
 import type { BarvaKreme, Okras } from '../../core/tipi';
 import { borovnica, jagoda, naj, osmodi, peka, sum, type Graditelj } from './skupno';
-import { gl, kl, mat, me, nakljucje, type FBarva, type V3, type Zmes } from './zmes';
+import { gl, kl, mat, me, nakljucje, Zmes, type DelZmesi, type FBarva, type V3 } from './zmes';
 import { kovinskiModel } from './zvitki';
 import type { Matrix4 } from 'three';
 
@@ -60,19 +60,23 @@ const val = (n: number, faza: number, y: number, a0: number, neen: number) => (a
   const q = Math.abs(Math.sin((a * n) / 2 + faza)); return y + a0 * (1 - Math.pow(q, 0.75)) + (sum(Math.round((a * n) / (Math.PI * 2) + faza / Math.PI - 0.5) % n, faza, 0, 1.7) - 0.5) * neen;
 };
 
-export function okrasi(h: Zmes, O: readonly Okras[], p: number): void {
+/** Predpomnilnik telesa in posameznih okrasov: ob novem okrasu se zgradi samo ta, ne cela torta. */
+const deli = new Map<string, DelZmesi>();
+function del(h: Zmes, k: string, f: (z: Zmes) => void): void { let d = deli.get(k); if (!d) { const z = new Zmes(); f(z); d = z.odtis(); if (deli.size > 400) deli.clear(); deli.set(k, d); } h.prilepi(d); }
+
+export function okrasi(cilj: Zmes, O: readonly Okras[], p: number): void {
   const n = O.length; if (!n) return;
   const lod = n <= 16 ? 0 : n <= 32 ? 1 : 2; let sv = 0;
-  O.forEach((o, i) => {
+  O.forEach((o, i) => { const st = o.v === 'svecka' ? sv++ : o.v === 'posip' ? i % 7 : 0; del(cilj, `${o.v}|${o.b ?? ''}|${o.kot}|${o.r}|${lod}|${st}|${p}`, (h) => {
     const [x, y, z] = polozajOkrasa(o.kot, kl(o.r)), r = nakljucje(Math.round(o.kot * 1000) + Math.round(o.r * 977) + 11), nag = r();
     switch (o.v) {
       case 'krema': vrtnica(h, [x, y - 0.0012, z], 0.0215, 0.0265, BARVE_KREME[o.b ?? 'vanilija'], { nu: [24, 16, 12][lod]!, nv: [10, 8, 5][lod]!, p, zasuk: o.kot + nag }); break;
       case 'jagoda': jagoda(h, [x - Math.sin(o.kot) * 0.004, y - 0.0025, z - Math.cos(o.kot) * 0.004], 0.0148, [Math.cos(o.kot) * 0.34, nag * 0.4, -Math.sin(o.kot) * 0.34], lod === 2 ? 0 : 1); break;
       case 'borovnica': borovnica(h, [x, y + 0.0068, z], 0.0078, [(nag - 0.3) * 0.7, nag * 6, 0.25], lod === 2 ? 8 : 10, lod === 2 ? 5 : 7, p); break;
-      case 'svecka': svecka(h, [x, y - 0.002, z], sv++, { lod: lod === 2 ? 0 : 1 }); break;
+      case 'svecka': svecka(h, [x, y - 0.002, z], st, { lod: lod === 2 ? 0 : 1 }); break;
       case 'posip': { const m = lod === 2 ? 5 : lod === 1 ? 7 : 9; for (let k = 0; k < m; k++) { const a = r() * 6.28, d = Math.sqrt(r()) * 0.016, X = x + Math.sin(a) * d, Z = z + Math.cos(a) * d; if (Math.hypot(X, Z) < RT - 0.002) posipZrno(h, [X, y + 0.0008, Z], [0, r() * 6.28, 0], i + k); } }
     }
-  });
+  }); });
 }
 
 /** Torta z reference: za ikono, knjigo in izložbo. */
@@ -87,7 +91,11 @@ export const torta: Graditelj = ({ h }, s) => {
     const t = s.k === 0 ? s.t : 1, r = gl(0, 1, s.p); kovinskiModel(h, 0.102, 0.102, 0.06, 2, 56);
     if (t > 0) plastTeste(h, 0.0035, me(0.003, me(0.034, HB, r), t), RT * (t < 0.2 ? me(0.4, 1, t * 5) : 1) * 0.99, s.p, true); return;
   }
-  const n = s.k === 2 ? s.n : 3, a = kl(n), b = kl(n - 1), g = kl(n - 2), dvig = Math.sin(a * Math.PI) * 0.06, vrh2 = SP + KR * gl(0, 0.6, a) + 0.03;
+  if (s.k >= 3) { del(h, `telo|${s.p}`, (z) => telo(z, 3, s.p)); okrasi(h, s.okrasi, s.p); return; }
+  telo(h, s.n, s.p);
+};
+function telo(h: Zmes, n: number, p: number): void {
+  const s = { p }, a = kl(n), b = kl(n - 1), g = kl(n - 2), dvig = Math.sin(a * Math.PI) * 0.06, vrh2 = SP + KR * gl(0, 0.6, a) + 0.03;
   if (a <= 0) plastTeste(h, 0, HB, RT, s.p, true);
   else {
     plastTeste(h, 0, SP, RT, s.p, false);
@@ -97,5 +105,4 @@ export const torta: Graditelj = ({ h }, s) => {
     if (b > 0) obliv(h, RT, vrh2 + 0.0035, val(13, 0.9, 0.0215, 0.0095, 0.004), 0.0042, gl(0.45, 1, b), kremna, 104, b < 0.45 ? me(0.2, 0.97, b / 0.45) : 1);
     if (g > 0) obliv(h, RT + 0.0042, TORTA_VRH, val(12, 0.2, 0.044, 0.014, 0.008), 0.0042, gl(0.45, 1, g), (c, _x, _y, _z, _a, ny) => { c.je(0xf795a8, 0.5).v(0xffb3c0, gl(0.4, 1, ny) * 0.25).senca(gl(0, -0.7, ny) * 0.16); osmodi(c, s.p); }, 96, g < 0.45 ? me(0.2, 0.96, g / 0.45) : 1);
   }
-  if (s.k >= 3) okrasi(h, s.okrasi, s.p);
-};
+}
