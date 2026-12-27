@@ -47,6 +47,16 @@ Stran je na `http://127.0.0.1:8081/vesela-pekarna/`. Z `npm run dev:iwsdk` zaže
 
 Uporabni dodatki k naslovu: `?razvoj` pokaže preizkus šumnikov, `?meritev` tablo z meritvami, `?obremenitev` ponovljiv prizor s šestimi gosti, polno vitrino, tremi pečicami, robotom in okrašeno torto.
 
+## Takoj na očala, brez objave
+
+Računalnik in očala naj bosta v istem omrežju Wi-Fi.
+
+```bash
+npm run ocala
+```
+
+Ukaz zgradi igro in izpiše naslov, na primer `https://192.168.1.20:8443/vesela-pekarna/`. Odpri ga v brskalniku na očalih. Ker je potrdilo narejeno na tvojem računalniku, brskalnik enkrat opozori: izberi **Advanced → Proceed**. Če se stran ne odpre, v požarnem zidu dovoli Node.js za zasebno omrežje. To pot sem preveril le do odgovora strežnika, na očalih še ne.
+
 ## Preverjanje
 
 | Ukaz | Kaj preveri |
