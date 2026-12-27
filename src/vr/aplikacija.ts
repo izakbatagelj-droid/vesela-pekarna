@@ -364,7 +364,7 @@ export class Aplikacija {
   zadnjeObvestilo = '';
   private osveziObvestila(): void {
     const k = this.tObvestilo.koren; if (this.t < this.obvestiloDo) return; const m = this.obvestila.shift(); k.visible = !!m; if (!m) return; U.trakObvestila(this.tObvestilo, m, this.ikone); this.zadnjeObvestilo = m.naslov; this.obvestiloDo = this.t + (m.besedilo ? 4.2 : 2.6);
-    const yaw = Math.atan2(-this.smer.x, -this.smer.z); this.zasidraj(k, 0.86, -0.3); k.rotation.set(-0.16, yaw, 0, 'YXZ'); if (this.zaslon) k.position.y -= 0.24;
+    const yaw = Math.atan2(-this.smer.x, -this.smer.z); this.zasidraj(k, 0.86, -0.3); k.rotation.set(-0.16, yaw, 0, 'YXZ'); if (this.zaslon) k.position.y -= this.mini ? 0.4 : 0.24;
   }
 
   /* ===================== mini igre ===================== */
@@ -392,7 +392,7 @@ export class Aplikacija {
       case 'namig': this.obvesti({ vrsta: 'namig', naslov: d.besedilo }, true); break;
       case 'sestavina': { const p = this.kje(this.g.skleda.id); if (d.s === 'voda' || d.s === 'mleko') z.ucinek('tekocina', na(p)); else z.ucinek('sestavina', na(p)); if (p && d.s === 'moka') P.delci.sprozi('moka', p.setY(p.y + 0.12), 0.8); break; }
       case 'mesanje': z.ucinek(d.start ? 'mesalnikStart' : 'mesalnikKonec'); if (!d.start && this.g.tek?.nacin !== 'prosto') this.obvesti({ vrsta: 'namig', naslov: RECEPTI[d.izdelek!].mesanica!.vrsta === 'testo' ? 'Testo je pripravljeno.' : 'Masa je pripravljena.', ikona: d.izdelek! }); break;
-      case 'delo': if (d.koncan) this.predmeti.poskoci(d.id); break;
+      case 'delo': if (d.koncan) { this.predmeti.poskoci(d.id); const x = this.g.predmet(d.id); if (x && (x.ref === 'caj' || x.ref === 'kakav') && (d.op === 'nalij' || d.op === 'mesaj')) { const p = this.kje(d.id); if (p) P.delci.sprozi('para', p.setY(p.y + 0.09), 0.6); } } break; // topel napitek se pokadi
       case 'razdeljeno': d.novi.forEach((i) => this.predmeti.poskoci(i)); break;
       case 'naprava': z.ucinek(d.odprta ? 'vrataPecicaOdpri' : 'vrataPecicaZapri', { ...na(napr(d.naprava)), visina: d.naprava.startsWith('pecica') ? 1 : 1.3 }); if (d.naprava === 'cvrtnik' && !d.odprta && this.g.vNapravi('cvrtnik').length) z.ucinek('cvrtje', na(napr('cvrtnik'))); P.osveziSence(); break;
       case 'peceno': { const p = napr(d.naprava); z.ucinek('peceno', na(p)); P.delci.sprozi('para', p, 0.8); break; }
