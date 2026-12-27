@@ -26,7 +26,7 @@ export function novProfil(): Profil {
     nadgradnje: { pecica: 0, mesalnik: 0, vitrina: 0, robot: 0 },
     videz: { stene: 0, tla: 0, pult: 0, luci: 0, rastline: 0, izvesek: 0, predpasnik: 0 },
     kupljeno: [], dosezki: [], stevci: {}, videno: { recepti: [], gostje: [], mini: [] }, spomin: {},
-    nastavitve: { glasba: 0.6, ucinki: 0.8, tiho: false, sede: false, visinaPulta: 0.92, vibracije: true },
+    nastavitve: { glasba: 0.6, ucinki: 0.8, tiho: false, sede: false, visinaPulta: 0.92, vibracije: true, hoja: true, puscica: true },
     vadnica: { koncana: false, korak: 0 }, namigi: [], rekordi: { neskoncni: null, mini: {} },
   };
 }

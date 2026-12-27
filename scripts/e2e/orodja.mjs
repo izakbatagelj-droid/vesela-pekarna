@@ -53,7 +53,17 @@ export class Emulator {
   async palica(r, x, y) { await this.p.evaluate(([r, x, y]) => window.__xr.controllers[r === 'leva' ? 'left' : 'right'].updateAxes('thumbstick', x, y), [r, x, y]); await this.slicic(2); }
   async primi(r) { await this.gumb(r, 'squeeze', 1); await this.slicic(3); } async spusti(r) { await this.gumb(r, 'squeeze', 0); await this.slicic(3); }
   /** Teleport z levo palico: roka pomeri v talni krog, palica naprej in nazaj v sredino. */
+  /** Hoja z levo palico po sredini kuhinje do cilja, nato obrat z desno palico proti postaji. */
+  async hodi(i) {
+    const kje = () => this.igra('(a,i)=>{const c=a.teleport.cilji[i],h=a.world.player.head,v=h.getWorldPosition(a.glava.clone()),q=a.glava.clone().set(0,0,-1).transformDirection(h.matrixWorld),o=a.glava.clone().set(0,0,-1).applyQuaternion(a.world.player.quaternion);return{c:[c.x,c.z,c.yaw],p:[v.x,v.z],s:Math.atan2(-q.x,-q.z),o:Math.atan2(-o.x,-o.z),m:a.teleport.mesto}}', i);
+    let k = await kje(); const pot = Math.abs(k.p[0] - k.c[0]) < 0.25 && Math.abs(k.p[1] - k.c[1]) < 0.4 ? [] : [[k.p[0], 0.75], [k.c[0], 0.75]]; pot.push([k.c[0], k.c[1]]); this.sled = this.sled ?? [];
+    for (const [x, z] of pot) for (let n = 0; n < 150; n++) { k = await kje(); this.sled.push(k.p); const dx = x - k.p[0], dz = z - k.p[1], d = Math.hypot(dx, dz); if (d < 0.05) break; const v = Math.min(1, 0.24 + d * 1.1), kot = Math.atan2(-dx, -dz) - k.s; await this.palica('leva', -Math.sin(kot) * v, -Math.cos(kot) * v); }
+    await this.palica('leva', 0, 0); await this.cakaj(0.25);
+    for (let n = 0; n < 8; n++) { k = await kje(); const r = Math.atan2(Math.sin(k.c[2] - k.o), Math.cos(k.c[2] - k.o)); if (Math.abs(r) < Math.PI / 12 + 0.02) break; await this.palica('desna', r > 0 ? -1 : 1, 0); await this.palica('desna', 0, 0); }
+    return (await kje()).m === i;
+  }
   async pojdi(i) {
+    if (await this.igra('(a)=>a.teleport.hoja')) return this.hodi(i);
     const c = await this.igra('(a,i)=>{const C=a.teleport.cilji.map(c=>[c.x,c.z]);const g=a.glava;return {c:C[i],g:[g.x,g.y,g.z],m:a.teleport.mesto,v:a.teleport.hitrost??4.6}}', i); if (c.m === i) return true;
     const dx = c.c[0] - c.g[0], dz = c.c[1] - c.g[2], d = Math.hypot(dx, dz) || 1, px = c.g[0] + (dx / d) * 0.25, pz = c.g[2] + (dz / d) * 0.25, y = 1.15, D = Math.max(0.05, d - 0.25), v = c.v;
     // kot meta za domet D z višine y

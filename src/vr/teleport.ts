@@ -3,9 +3,10 @@ import type { World } from '@iwsdk/core';
 import { CILJI } from '../data/postavitev';
 import { snovDodatna } from '../view/kit/snovi';
 import type { Vnos } from './vnos';
+import { HITROST, stopi, type Krog } from './hoja';
 
 const PIK = 27, _m = new Matrix4();
-/** Teleport na označena mesta in obrat po korakih. Brez drsenja in brez vsiljenih premikov glave. */
+/** Premikanje: prosta hoja z levo palico (privzeto) ali teleport na označena mesta; obrat po korakih. Glave nikoli ne obrača ali ziba. */
 export class Teleport {
   readonly koren = new Group();
   private lok: InstancedMesh; private meri = false; private cilj = -1; private nevtralna = true;
@@ -19,7 +20,12 @@ export class Teleport {
   readonly cilji = CILJI;
   /** Začetna hitrost loka v m/s: z enim skokom doseže vsak cilj v pekarni. */
   readonly hitrost = 7;
-  obTeleportu?: (i: number) => void; obObratu?: (smer: -1 | 1) => void;
+  /** Prosta hoja namesto teleporta; takrat krogov na tleh ni. */
+  hoja = true;
+  /** Gibljive ovire: gostje in robot. */
+  ovire: () => readonly Krog[] = () => [];
+  private hx = 0; private hz = 0; private smerH = new Vector3(); private glavaH = new Vector3();
+  obTeleportu?: (i: number) => void; /** Igralec je prišel k drugi postaji peš. */ obPrihodu?: (i: number) => void; obObratu?: (smer: -1 | 1) => void;
 
   constructor(private world: World, private vnos: Vnos, private talni: Group[]) {
     this.lok = new InstancedMesh(new SphereGeometry(0.018, 8, 6), snovDodatna('lok', () => new MeshBasicMaterial({ color: 0x4fd0b8, transparent: true, opacity: 0.9, depthWrite: false, toneMapped: false })), PIK);
@@ -39,7 +45,25 @@ export class Teleport {
     this.glava.applyQuaternion(o.quaternion); o.position.x += prej.x - this.glava.x; o.position.z += prej.z - this.glava.z; o.updateMatrixWorld(true); this.obObratu?.(smer);
   }
 
-  posodobi(dovoljenTeleport: boolean, dovoljenObrat: boolean, t = 0): void {
+  /** Hoja v smeri pogleda; hitrost sledi nagibu palice in se ne zatika. */
+  private hodi(dovoljeno: boolean, dt: number): void {
+    const L = this.vnos.leva, o = this.world.player, n = L.veljavna && dovoljeno ? Math.hypot(L.palicaX, L.palicaY) : 0, k = 1 - Math.exp(-dt * 14); let vx = 0, vz = 0;
+    if (n > 0.18) {
+      const v = (HITROST * Math.min(1, (n - 0.18) / 0.72)) / n; this.smerH.set(0, 0, -1).transformDirection(o.head.matrixWorld); if (Math.hypot(this.smerH.x, this.smerH.z) < 0.15) this.smerH.set(0, -this.smerH.y, 0).transformDirection(o.head.matrixWorld);
+      const s = Math.hypot(this.smerH.x, this.smerH.z) || 1, fx = this.smerH.x / s, fz = this.smerH.z / s; vx = (-L.palicaY * fx - L.palicaX * fz) * v; vz = (-L.palicaY * fz + L.palicaX * fx) * v;
+    }
+    this.hx += (vx - this.hx) * k; this.hz += (vz - this.hz) * k; if (!n && Math.hypot(this.hx, this.hz) < 0.03) { this.hx = this.hz = 0; return; }
+    if (!dovoljeno) { this.hx = this.hz = 0; return; }
+    o.head.getWorldPosition(this.glavaH); const [x, z] = stopi(this.glavaH.x, this.glavaH.z, this.hx * dt, this.hz * dt, this.ovire()); o.position.x += x - this.glavaH.x; o.position.z += z - this.glavaH.z; o.updateMatrixWorld(true);
+    let naj = Math.hypot(CILJI[this.mesto]!.x - x, CILJI[this.mesto]!.z - z) - 0.12, m = this.mesto; for (let i = 0; i < CILJI.length; i++) if (this.odprto(i)) { const d = Math.hypot(CILJI[i]!.x - x, CILJI[i]!.z - z); if (d < naj) { naj = d; m = i; } }
+    if (m !== this.mesto) { this.mesto = m; this.obPrihodu?.(m); }
+  }
+
+  posodobi(dovoljenTeleport: boolean, dovoljenObrat: boolean, t = 0, dt = 0): void {
+    if (this.hoja) {
+      for (const o of this.talni) o.visible = false; if (this.meri) this.koncaj(); this.namig = -1; this.hodi(dovoljenTeleport, Math.min(dt, 0.1)); const x = this.vnos.desna.palicaX;
+      if (Math.abs(x) < 0.35) this.nevtralna = true; else if (Math.abs(x) > 0.7 && this.nevtralna && dovoljenObrat) { this.nevtralna = false; this.obrni(x > 0 ? 1 : -1); } return;
+    }
     for (let i = 0; i < this.talni.length; i++) this.talni[i]!.visible = this.odprto(i); if (this.namig === this.mesto) this.konecNamiga();
     if (this.namig >= 0 && !this.meri) { const o = this.talni[this.namig]!; (o.userData.osvetli as (b: boolean) => void)(true); o.scale.setScalar(1.2 + Math.sin(t * 5) * 0.12); }
     const L = this.vnos.leva, D = this.vnos.desna;
