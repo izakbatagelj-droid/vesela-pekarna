@@ -78,7 +78,7 @@ export const MESTA: Mesto[] = [
   ...mreza('cvrtnik', 'stedilnik', [-0.49, -0.37], [-0.1, 0.02], 0.1),
   { id: 'ponev.0', postaja: 'stedilnik', na: [-0.08, 0.05, -0.02] },
   { id: 'vafelj.0', postaja: 'stedilnik', na: [0.24, 0.07, -0.02] },
-  { id: 'pekac.stedilnik', postaja: 'stedilnik', na: [0.64, 0, 0.02] },
+  { id: 'pekac.stedilnik', postaja: 'stedilnik', na: [0.555, 0, 0.02] },
   { id: 'stojalo.0', postaja: 'okras', na: [0, 0.11, 0] },
   ...mreza('pijace', 'pijace', [-0.15, 0, 0.15], [0.08], 0.01),
 ];
@@ -158,7 +158,7 @@ export const KOSI = [{ x: 0.42, z: 1.98 }, { x: -2.03, z: 1.98 }, { x: 0.68, z: 
 
 /** Vrsta gostov: 0 je pri pultu. Vhod in izhod sta skozi vrata. */
 export const VRSTA: readonly { x: number; z: number; yaw: number }[] = [
-  { x: 0.02, z: -1.4, yaw: 0 }, { x: 0.72, z: -1.95, yaw: -0.25 }, { x: 1.25, z: -2.6, yaw: -0.4 },
+  { x: 0.02, z: -1.4, yaw: 0 }, { x: 0.72, z: -1.95, yaw: -0.25 }, { x: 1.5, z: -2.45, yaw: -0.45 },
   { x: 0.1, z: -2.65, yaw: 0 }, { x: -0.75, z: -2.35, yaw: 0.3 }, { x: -1.55, z: -2.75, yaw: 0.45 },
 ];
 export const VRATA = { x: 2.7, z: -3.6, sirina: 0.95, visina: 2.1 } as const;
