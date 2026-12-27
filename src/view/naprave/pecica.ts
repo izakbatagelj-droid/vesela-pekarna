@@ -93,7 +93,7 @@ export class Pecica implements Naprava {
     this.nal = new Nalepke().zaslon(0.262, [0, 0.427, SPREDAJ + 0.0146]).znak(0.0225, [0, 0.0445, SPREDAJ + 0.004]).koncaj();
     this.zar = new Zar(sijNotranjosti(), (x, y, z, c) => {
       const d = Math.hypot(x - 0.2, y - 0.3, (z + 0.17) * 1.2), lucka = z > -0.173 && z < -0.171;
-      if (lucka) c.setRGB(0.5, 0.26, 0.05); else c.setRGB(0.72, 0.25, 0.035).multiplyScalar(0.22 + 0.85 * Math.exp(-d * 4.2));
+      if (lucka) c.setRGB(0.9, 0.55, 0.16); else c.setRGB(0.86, 0.36, 0.06).multiplyScalar(0.34 + 0.95 * Math.exp(-d * 3.4));
     });
     this.koren.add(this.nal.mreza, this.zar.mreza, this.para.mreza);
     this.tecaj.position.set(0, DY0, SPREDAJ + 0.001); this.koren.add(this.tecaj);
