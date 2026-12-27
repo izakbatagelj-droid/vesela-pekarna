@@ -1,4 +1,5 @@
 import type { Igra } from '../core/igra';
+import type { Kazalec } from '../core/vodnik';
 import { besedila } from '../data/besedila';
 
 export type DejanjeVadnice = 'pomocOdprta' | 'pomocZaprta' | 'knjigaOdprta' | 'knjigaZaprta' | 'premorOdprt' | 'premorZaprt' | 'teleport' | 'obrat';
@@ -26,6 +27,11 @@ export class Vadnica {
   get trenutni(): KorakVadnice | null { return this.aktivna ? KORAKI_VADNICE[this.korak] ?? null : null; }
   /** Prekinjena vadnica se nadaljuje na začetku zadnjega dvojnega koraka (prijem in spust, odpri in zapri). */
   zacni(korak = 0): void { const id = KORAKI_VADNICE[korak]?.id ?? ''; this.korak = !id ? 0 : id === 'spust' || id.endsWith('Zapri') ? korak - 1 : korak; this.aktivna = true; }
+  /** Puščica med vajo. */
+  kazalec(): Kazalec | null {
+    const v = besedila.vadnica, k = this.trenutni?.id, valjar = this.g().tek?.predmeti.find((p) => p.ref === 'valjar');
+    if (k === 'prijem' && valjar) return { tarca: `predmet:${valjar.id}`, napis: v.primiValjarKratko }; if (k === 'teleport') return { tarca: 'naprava:pecica1', napis: v.pojdiSem }; if (k === 'sprozilec') return { tarca: 'naprava:pecica1', napis: v.odpriSSprozilcem }; return null;
+  }
   koncaj(): void { this.aktivna = false; const v = this.g().profil.vadnica; v.koncana = true; v.korak = this.korak; }
   private naprej(): boolean { this.korak++; this.g().profil.vadnica.korak = this.korak; if (this.korak >= KORAKI_VADNICE.length) this.koncaj(); return true; }
   /** Dejanja, ki jih javi vmesnik. Vrne true, če je korak opravljen. */

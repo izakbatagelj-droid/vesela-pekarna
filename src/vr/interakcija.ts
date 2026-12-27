@@ -250,6 +250,21 @@ export class Interakcija {
 
   /* ---------- odlaganje ---------- */
 
+  /** Točka tik nad stvarjo, na katero kaže vodnik (glej core/vodnik.ts); false, če je v prizoru ni. */
+  kjeJe(kljuc: string, glava: Vector3, ven: Vector3): boolean {
+    const i = kljuc.indexOf(':'), v = i < 0 ? kljuc : kljuc.slice(0, i), ref = kljuc.slice(i + 1), g = this.g(), z = this.z;
+    const predmet = (id: number, dy: number): boolean => { const x = this.pr.vidi.get(id); if (!x) return false; x.koren.getWorldPosition(ven); ven.y += dy; return true; };
+    switch (v) {
+      case 'vir': { const x = [...z.viri, ...z.nadevi].find((q) => q.id === ref); if (!x) return false; x.koren.getWorldPosition(ven); ven.y += 0.13; return true; }
+      case 'predmet': { const p = g.predmet(Number(ref)); return !!p && predmet(p.id, p.v === 'paket' ? 0.2 : p.v === 'kos' ? (p.ref === 'torta' ? 0.17 : 0.09) : 0.07); }
+      case 'mesto': if (!/^(pekac|paket):/.test(ref) && !MESTO.has(ref)) return false; this.svetMesta(ref, ven); ven.y += 0.05; return ven.y > -1;
+      case 'skleda': return predmet(g.skleda.id, 0.17); case 'zmes': return predmet(g.skleda.id, 0.14);
+      case 'ozemalnik': z.ozemalnik.koren.getWorldPosition(ven); ven.y += 0.24; return true;
+      case 'kos': { let naj = 9; for (const k of KOSI) { const d = Math.hypot(k.x - glava.x, k.z - glava.z); if (d < naj) { naj = d; ven.set(k.x, z.okvirji.pulti.position.y + 0.06, k.z); } } return true; }
+      case 'naprava': { const o = ref === 'mesalnik' ? z.mesalnik.rocica : ref === 'cvrtnik' ? z.cvrtnik.rocaj : ref === 'vafelj' ? z.vafelj.rocaj : ref === 'blagajna' ? z.blagajna.gumb : z.pecice[Number(ref.at(-1)) - 1]?.rocaj; if (!o) return false; o.getWorldPosition(ven); ven.y += 0.035; if (ref.startsWith('pecica')) ven.z -= 0.05; return true; }
+      default: return false;
+    }
+  }
   private svetMesta(id: string, ven: Vector3): Vector3 {
     const vp = /^(pekac|paket):(\d+)\/(\d+)$/.exec(id);
     if (vp) { const v = this.pr.vidi.get(Number(vp[2])); if (!v) return ven.set(0, -9, 0); const i = Number(vp[3]); if (vp[1] === 'paket') return ven.set(0, 0.16, 0).applyMatrix4(v.koren.matrixWorld); return ven.set(((i % 3) - 1) * 0.11, 0.02, i < 3 ? -0.06 : 0.06).applyMatrix4(v.koren.matrixWorld); }

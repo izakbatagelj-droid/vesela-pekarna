@@ -24,7 +24,8 @@ Oznake dokazov: **T** = samodejni test, **E** = aktivna seja WebXR v emulatorju 
 ## M2 · Pekarna v merilu
 
 - [x] Prodaja, vitrina, blagajna, mešanje, testo, pečice, štedilnik, okraševanje, pijače, trgovina/shramba (B, E) — **dokaz:** E: `postaja-*.png`, `pogled-*.png`
-- [x] Teleport na označena mesta, obrat 30° na odklon, brez drsenja (E) — **dokaz:** E: `kruh`, `vadnica`
+- [x] Teleport na označena mesta, obrat 30° na odklon (E) — **dokaz:** E: `kruh`, `meniji`. Na željo naročnika je od 27. 12. 2026 privzeta prosta hoja s trki (T: `hoja.test.ts`, E: `hoja`)
+- [x] Puščica in napis za vsak naslednji korak (T, E) — **dokaz:** T: `vodnik.test.ts` (igralec, ki sledi samo puščici, konča vseh 19 receptov in 30 dni); E: `puscica`
 - [x] Umerjanje višine pulta, sede/stoje, ročna prilagoditev brez premika glave (T, E) — **dokaz:** E: `vadnica` (sede, 0,55 m), `sede-*.png`
 - [x] Vrnitev s tal po 2 s, preklic ob prijemu, koš ničesar ne vrača (T, E) — **dokaz:** T: »s tal se vrne«; E: `kruh`
 - [x] Premor, izguba fokusa in sledenja ustavijo uro (T, E) — **dokaz:** T: »premor ustavi uro«; E: `kruh` (Y), `vadnica` (izstop, izguba krmilnika)

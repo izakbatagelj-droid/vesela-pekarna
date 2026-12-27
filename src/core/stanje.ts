@@ -116,6 +116,8 @@ export interface Tek {
 
 export interface Nastavitve {
   glasba: number; ucinki: number; tiho: boolean; sede: boolean; visinaPulta: number; vibracije: boolean;
+  /** Prosta hoja z levo palico; false = teleport na označena mesta. */ hoja: boolean;
+  /** Puščica nad stvarjo za naslednji korak. */ puscica: boolean;
 }
 
 export interface Profil {

@@ -26,13 +26,15 @@ export function ustvariStran(koren: HTMLElement, dejanja: DejanjaStrani): Stran 
   <h1 id="vp-naslov">Vesela pekarna</h1>
   <ul class="vp-navodila"><li>Primi s stranskim gumbom.</li><li>Izberi s sprožilcem.</li></ul>
   <button type="button" class="vp-zacni" disabled><span></span>${ikonaSvg('igraj')}</button>
+  <button type="button" class="vp-demo">${besedila.stran.poglejDemo}</button>
   <div class="vp-napaka" role="alert" hidden><b></b><p></p><div class="vp-gumbi"><button type="button" class="vp-znova">Preveri znova</button></div></div>
   <div class="vp-stanje" role="status" aria-live="polite"></div>
   <div class="vp-trak" role="progressbar" aria-label="Priprava pekarne" aria-valuemin="0" aria-valuemax="100" hidden><i></i></div>
   <div class="vp-opozorilo" role="status" hidden></div>
   <p class="vp-drobno">Igra deluje na očalih Meta Quest&nbsp;3 v&nbsp;brskalniku.</p>
   ${razvoj ? '<p class="vp-crke">č š ž Č Š Ž<br>Že pečeš štrudelj?</p>' : ''}
-</section>`;
+</section>
+<dialog class="vp-film" aria-label="${besedila.stran.demoVideo}"><video controls playsinline preload="none" poster="${import.meta.env.BASE_URL}demo/vesela-pekarna.jpg"></video><button type="button" class="vp-zapri">${besedila.stran.zapriDemo}</button></dialog>`;
   koren.append(el);
   const q = <T extends Element>(s: string): T => el.querySelector<T>(s)!;
   const slika = q<SVGSVGElement>('.vp-slika'), kartica = q<HTMLElement>('.vp-kartica'), zacni = q<HTMLButtonElement>('.vp-zacni'), napis = q<HTMLElement>('.vp-zacni span'), puscica = q<SVGElement>('.vp-zacni svg');
@@ -41,6 +43,10 @@ export function ustvariStran(koren: HTMLElement, dejanja: DejanjaStrani): Stran 
   // Klic teče neposredno v obravnavi klika, ker brskalnik sejo XR dovoli samo ob uporabnikovi gesti.
   zacni.addEventListener('click', () => dejanja.zacni());
   znova.addEventListener('click', () => dejanja.preveriZnova());
+  // video se začne prenašati šele ob kliku
+  const film = q<HTMLDialogElement>('.vp-film'), video = q<HTMLVideoElement>('.vp-film video');
+  q('.vp-demo').addEventListener('click', () => { if (!video.src) video.src = `${import.meta.env.BASE_URL}demo/vesela-pekarna.mp4`; film.showModal(); void video.play().catch(() => undefined); });
+  q('.vp-zapri').addEventListener('click', () => film.close()); film.addEventListener('close', () => video.pause()); film.addEventListener('click', (d) => { if (d.target === film) film.close(); });
   if (dejanja.predogled) {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'vp-pogled'; b.textContent = besedila.stran.poglejPekarno; b.addEventListener('click', () => dejanja.predogled!()); q('.vp-gumbi').append(b);
   }
@@ -53,6 +59,7 @@ export function ustvariStran(koren: HTMLElement, dejanja: DejanjaStrani): Stran 
     zacni.disabled = s.vrsta !== 'pripravljeno'; puscica.style.display = zacni.disabled ? 'none' : '';
     napis.textContent = s.vrsta === 'preverjam' ? besedila.stran.preverjamOcala : s.vrsta === 'nalagam' ? 'Pripravljam …' : s.vrsta === 'vSeji' ? besedila.stran.igraTece : besedila.stran.zacniIgro;
     status.textContent = s.vrsta === 'nalagam' ? besedila.stran.peciceSeOgrevajo(Math.round(Math.max(0, Math.min(1, s.delez)) * 100)) : s.vrsta === 'vSeji' ? besedila.stran.nadeniSiOcalaPekarnaTeCaka : '';
+    if (s.vrsta === 'vSeji' && film.open) film.close();
     trak.hidden = s.vrsta !== 'nalagam';
     if (s.vrsta === 'nalagam') { const d = Math.round(Math.max(0, Math.min(1, s.delez)) * 100); trak.setAttribute('aria-valuenow', String(d)); (trak.firstElementChild as HTMLElement).style.width = `${d}%`; }
     kartica.classList.toggle('stisnjena', jeNapaka); napaka.hidden = !jeNapaka;
