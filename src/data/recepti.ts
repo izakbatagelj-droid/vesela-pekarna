@@ -47,7 +47,7 @@ export const RECEPTI: Record<IzdelekId, Recept> = {
     mesanica: { sestavine: { moka: 1, jajce: 1, mleko: 1, kvas: 1 }, sekund: 4, vrsta: 'testo', porcij: 4 },
     koraki: [
       t('razdeli', 3, 'Testo razdeli na štiri kose.', { orodje: 'strgalo', kosov: 4 }),
-      t('oblikuj', 1, 'Oblikuj okroglo kroglico.'),
+      t('oblikuj', 1, 'Oblikuj gladko kroglico.'),
       peci('cvrtnik', 8, 'Zapri cvrtnik in ocvri krofe.'),
       t('napolni', 1, 'Napolni krof z marmelado.', { orodje: 'brizga' }),
       t('posuj', 1, 'Posuj krof s sladkorjem.', { orodje: 'sito' }),
@@ -114,7 +114,7 @@ export const RECEPTI: Record<IzdelekId, Recept> = {
       t('razdeli', 1, 'Testo razpolovi.', { orodje: 'strgalo', kosov: 2 }),
       t('raztegni', 2, 'Testo raztegni z obema rokama.'),
       t('namazi', 2, 'Razmaži paradižnikovo omako.', { sestavina: 'omaka' }),
-      t('dodaj', 1, 'Potresi sir.', { sestavina: 'sir' }),
+      t('dodaj', 1, 'Potresi sir po omaki.', { sestavina: 'sir' }),
       t('dodaj', 1, 'Dodaj paradižnik.', { sestavina: 'paradiznik' }),
       t('dodaj', 1, 'Dodaj baziliko.', { sestavina: 'bazilika' }),
       peci('pecica', 11, 'Speci pico.'),

@@ -2,12 +2,27 @@ import { RECEPTI } from '../data/recepti';
 import { jeKoncan, jePijaca } from '../core/narocila';
 import { jeVelik, korakKosa, velikostNaPekacu, type Igra } from '../core/igra';
 import type { Izid, Predmet } from '../core/stanje';
-import type { IzdelekId, Korak, SestavinaId } from '../core/tipi';
+import type { IzdelekId, Korak, Roka, SestavinaId } from '../core/tipi';
 
 /** Sekunde za posamezno opravilo; približek igralca, ki se ne mudi pretirano. */
 export interface Tempo { prijem: number; enota: number; teleport: number; premislek: number }
 export const OBICAJEN: Tempo = { prijem: 0.9, enota: 0.9, teleport: 1.4, premislek: 0.4 };
 export const POCASEN: Tempo = { prijem: 1.3, enota: 1.3, teleport: 2, premislek: 0.8 };
+
+/** Verjetnosti človeških napak. Vse gredo skozi iste ukaze pravil kot pravilna dejanja. */
+export interface Nerodnost {
+  /** Prime napačno sestavino, izpusti predmet, poskusi korak v napačnem vrstnem redu. */
+  sestavina: number; padec: number; vrstniRed: number;
+  /** Pri strežbi pozabi kos ali doda napačnega in vseeno pritisne blagajno. */
+  strezba: number;
+  /** Presliši zvonec: naprave se spomni šele po `zamuda` sekundah. */
+  pozabi: number; zamuda: [number, number];
+}
+export interface Slog { ime: string; tempo: Tempo; napake?: Nerodnost }
+/** Prvič v očalih: išče predmete, bere recept, vsake toliko se zmoti. */
+export const ZACETNIK: Slog = { ime: 'začetnik', tempo: { prijem: 1.8, enota: 1.7, teleport: 2.6, premislek: 1.4 }, napake: { sestavina: 0.12, padec: 0.05, vrstniRed: 0.06, strezba: 0.2, pozabi: 0.2, zamuda: [15, 60] } };
+export const POVPRECEN: Slog = { ime: 'povprečen', tempo: { prijem: 1.3, enota: 1.3, teleport: 2, premislek: 0.8 }, napake: { sestavina: 0.05, padec: 0.02, vrstniRed: 0.03, strezba: 0.1, pozabi: 0.1, zamuda: [10, 40] } };
+export const IZKUSEN: Slog = { ime: 'izkušen', tempo: OBICAJEN, napake: { sestavina: 0.02, padec: 0.01, vrstniRed: 0.01, strezba: 0.04, pozabi: 0.04, zamuda: [8, 25] } };
 
 /**
  * Igralec za simulacijo. Vidi le to, kar vidi človek (vrsto, naročila, naprave), in kliče le javne ukaze pravil.
@@ -20,7 +35,18 @@ export class Igralec {
   zavrnitve = new Map<string, number>();
   /** Kliče se po vsakem dejanju (npr. za vmesno shranjevanje). */
   poDejanju?: () => void;
-  constructor(private g: Igra, private tempo: Tempo = OBICAJEN, private dodatno = 1) {}
+  constructor(private g: Igra, private tempo: Tempo = OBICAJEN, private dodatno = 1, private napake?: Nerodnost, private rng = 1) {}
+
+  private nakljucno(): number { this.rng = (this.rng + 0x6d2b79f5) | 0; let a = Math.imul(this.rng ^ (this.rng >>> 15), this.rng | 1); a ^= a + Math.imul(a ^ (a >>> 7), a | 61); return ((a ^ (a >>> 14)) >>> 0) / 4294967296; }
+  private zmota(v: Exclude<keyof Nerodnost, 'zamuda'>): boolean { return !!this.napake && this.nakljucno() < this.napake[v]; }
+  /** Čas sveta, ob katerem igralec opazi, da je naprava končala. */
+  private opazi = new Map<string, number>();
+  private seNeVe(n: string, stanje: string): boolean {
+    if (!this.napake) return false; const t = this.g.tek!.cas;
+    if (stanje !== 'peceno') { if (stanje !== 'zazgano') this.opazi.delete(n); return false; }
+    let o = this.opazi.get(n); if (o === undefined) { const [a, b] = this.napake.zamuda; o = t + (this.zmota('pozabi') ? a + this.nakljucno() * (b - a) : 1 + this.nakljucno() * 3); this.opazi.set(n, o); }
+    return t < o;
+  }
 
   private cas(s: number): void { this.g.posodobi(s * this.dodatno); }
   private pojdi(postaja: string): void { if (this.pri !== postaja) { this.pri = postaja; this.cas(this.tempo.teleport); } }
@@ -37,9 +63,25 @@ export class Igralec {
     if (!this.g.predmet(p.id)) return false;
     this.pojdi(this.postajaPredmeta(p));
     if (!this.ok(this.g.vzemi('desna', p.id))) return false;
-    this.cas(this.tempo.prijem); this.pojdi(postaja); if (this.konec) return false;
+    this.cas(this.tempo.prijem);
+    if (!this.konec && this.zmota('padec')) { this.ok(this.g.spusti('desna')); this.cas(2.4); return false; }
+    this.pojdi(postaja); if (this.konec) return false;
     if (this.ok(this.g.poloti('desna', mesto))) return true;
     this.g.varnoOdlozi('desna'); return false;
+  }
+  /** Več kosov naenkrat: po eden v vsaki roki, kot to naredi človek. Mesta določi `kam` tik pred odlaganjem. */
+  private prenesiVse(kosi: Predmet[], kam: (p: Predmet) => string | null, postaja: string): boolean {
+    const vrsta = [...kosi];
+    while (vrsta.length) {
+      const a = vrsta.shift()!; if (this.konec || !this.g.predmet(a.id)) return false; const kje = this.postajaPredmeta(a);
+      this.pojdi(kje); if (!this.ok(this.g.vzemi('desna', a.id))) return false; this.cas(this.tempo.prijem); if (this.konec) return false;
+      const j = vrsta.findIndex((x) => this.g.predmet(x.id) && this.postajaPredmeta(x) === kje), roke: Roka[] = ['desna'];
+      if (j >= 0) { if (this.ok(this.g.vzemi('leva', vrsta[j]!.id))) { vrsta.splice(j, 1); roke.push('leva'); this.cas(this.tempo.prijem * 0.5); if (this.konec) return false; } }
+      if (this.zmota('padec')) { for (const r of roke) this.g.varnoOdlozi(r === 'desna' ? 'leva' : 'desna'); if (this.g.vRoki('desna')) this.ok(this.g.spusti('desna')); this.cas(2.4); return false; }
+      this.pojdi(postaja);
+      for (const r of roke) { if (this.konec) return false; const p = this.g.vRoki(r), m = p && kam(p); if (!m || !this.ok(this.g.poloti(r, m))) { this.g.varnoOdlozi('leva'); this.g.varnoOdlozi('desna'); return false; } this.cas(this.tempo.prijem * 0.4); }
+    }
+    return true;
   }
   private postajaPredmeta(p: Predmet): string {
     const m = /^(pekac|paket):(\d+)/.exec(p.mesto); const kje = m ? this.g.predmet(Number(m[2]))!.mesto : p.mesto;
@@ -91,16 +133,19 @@ export class Igralec {
   /** Pečeno iz naprav, zažgano v koš. */
   private nevarnost(): boolean {
     const g = this.g;
+    // zažgano na pekaču, ki je že zunaj (npr. po padcu na poti)
+    const z = g.tek!.predmeti.find((p) => p.v === 'pekac' && /^pekac\.(testo|stedilnik|vitrina)$/.test(p.mesto) && g.vsebina(p).some((x) => x.stanje === 'zazgano'));
+    if (z) { const m = z.mesto; this.pojdi(this.postajaMesta(m)); if (!this.ok(g.vzemi('desna', z.id))) return false; this.cas(1.5); if (this.konec) return true; this.ok(g.vKos('desna')); if (!this.ok(g.poloti('desna', m))) g.varnoOdlozi('desna'); return true; }
     for (let i = 1 as 1 | 2 | 3; i <= g.stPecic(); i++) {
       const n = `pecica${i}`, k = this.pekacNa(`pekac.${n}`); if (!k) continue;
-      const s = g.stanjeNaprave(n).stanje; if (s !== 'peceno' && s !== 'zazgano') continue;
+      const s = g.stanjeNaprave(n).stanje; if (this.seNeVe(n, s) || (s !== 'peceno' && s !== 'zazgano')) continue;
       this.pojdi('pecica'); if (!g.tek!.pecice[i - 1]!.odprta) { this.ok(g.preklopiPecico(i, true)); this.cas(0.8); }
       const m = ['pekac.testo', 'pekac.vitrina', 'pekac.stedilnik'].find((x) => !g.na(x)); if (!m) return true;
       if (this.prenesi(k, m, this.postajaMesta(m)) && s === 'zazgano') { this.ok(g.vzemi('desna', k.id)); this.cas(1.5); this.ok(g.vKos('desna')); this.ok(g.poloti('desna', m)); }
       return true;
     }
     for (const n of ['cvrtnik', 'vafelj', 'ponev']) {
-      const s = g.stanjeNaprave(n).stanje; if (s !== 'peceno' && s !== 'zazgano') continue;
+      const s = g.stanjeNaprave(n).stanje; if (this.seNeVe(n, s) || (s !== 'peceno' && s !== 'zazgano')) continue;
       if (n === 'ponev' && s === 'peceno') continue; // palačinko obrne nadaljujDelo
       this.pojdi('stedilnik');
       if (n === 'cvrtnik') { if (g.tek!.cvrtnikZaprt) { this.ok(g.preklopiCvrtnik(false)); this.cas(0.8); } } else if (n === 'vafelj' && g.tek!.vafeljZaprt) { this.ok(g.preklopiVafelj(false)); this.cas(0.8); }
@@ -125,6 +170,19 @@ export class Igralec {
   private strezi(): boolean {
     const g = this.g, gost = g.gostPriPultu(); if (!gost) return false;
     const n = gost.narocilo!, izbrani: Predmet[] = [];
+    // gost je povedal, da je nekaj odveč: samo to vzame s pladnja; če se vse ujema, plača
+    const raz = g.razlike() ?? [], odvec = raz.find((x) => x.v === 'odvec');
+    if (!raz.length) { this.pojdi('prodaja'); this.cas(0.6); if (!this.konec) this.ok(g.placaj()); return true; }
+    if (odvec?.v === 'odvec' && raz.every((x) => x.v === 'odvec')) {
+      const x = [...Array(8).keys()].map((i) => g.na(`prodaja.${i}`)).find((y) => y?.ref === odvec.izdelek), m = g.prostaPolica();
+      if (x) { if (jePijaca(x.ref as IzdelekId) || !m) this.vKos(x); else this.prenesi(x, m, 'vitrina'); return true; }
+    }
+    for (let j = 0; j < 3; j++) { // nedokončan ali star paket razpakira, sicer izdelkov v njem ne bi štel
+      const k = g.na(`paket.${j}`); if (!k || !g.vsebina(k).length) continue;
+      if (!k.odprt) this.ok(g.preklopiPaket(k.id));
+      for (const x of g.vsebina(k)) { const m = g.prostaPolica(); if (!m) this.vKos(x); else if (!this.prenesi(x, m, 'vitrina')) return true; if (this.konec) return true; }
+      return true;
+    }
     for (const v of n.vrstice) {
       if (this.zavirajCilj(v.izdelek)) return false;
       let z = this.zaloga(v.izdelek);
@@ -134,15 +192,10 @@ export class Igralec {
     }
     // s pladnja odstrani, kar ne sodi v to naročilo
     for (let i = 0; i < 8; i++) { const x = g.na(`prodaja.${i}`); if (x && !izbrani.includes(x)) { const m = g.prostaPolica(); if (jePijaca(x.ref as IzdelekId) || !m) { this.ok(g.vzemi('desna', x.id)); this.ok(g.vKos('desna')); } else this.prenesi(x, m, 'vitrina'); } }
-    for (let j = 0; j < 3; j++) { // odprt paket prejšnjega gosta razpakira
-      const k = g.na(`paket.${j}`); if (!k || !g.vsebina(k).length) continue;
-      if (!k.odprt) this.ok(g.preklopiPaket(k.id));
-      for (const x of g.vsebina(k)) { const m = g.prostaPolica(); if (!m) this.vKos(x); else if (!this.prenesi(x, m, 'vitrina')) return true; if (this.konec) return true; }
-      return true;
-    }
     if (n.vrstice.some((v) => v.izdelek === 'caj') && n.limona) for (const p of izbrani) if (p.ref === 'caj' && !p.limona) { this.pojdi(this.postajaPredmeta(p)); if (this.ok(g.vzemiSestavino('desna', 'limona'))) { this.cas(this.tempo.prijem); if (!this.ok(g.uporabiSestavino('desna', p.id))) g.varnoOdlozi('desna'); } }
     const jedi = izbrani.filter((p) => !jePijaca(p.ref as IzdelekId)), pijace = izbrani.filter((p) => jePijaca(p.ref as IzdelekId));
-    const naPladenj = (p: Predmet): boolean => { if (p.mesto.startsWith('prodaja.')) return true; for (let i = 0; i < 8; i++) if (!g.na(`prodaja.${i}`)) return this.prenesi(p, `prodaja.${i}`, 'prodaja'); return false; };
+    const prostoNaPladnju = (): string | null => { for (let i = 0; i < 8; i++) if (!g.na(`prodaja.${i}`)) return `prodaja.${i}`; return null; };
+    const naPladenj = (v: Predmet[]): boolean => this.prenesiVse(v.filter((p) => !p.mesto.startsWith('prodaja.')), prostoNaPladnju, 'prodaja');
     if (n.embalaza !== 'brez') {
       const st = Math.max(1, n.paketov);
       for (let j = 0; j < st; j++) {
@@ -152,18 +205,25 @@ export class Igralec {
         if (!g.na(m)) { if (!this.ok(g.vzemiEmbalazo('desna', n.embalaza))) return false; this.cas(this.tempo.prijem); if (!this.ok(g.poloti('desna', m))) { g.varnoOdlozi('desna'); return false; } }
         const pk = g.na(m)!;
         if (pk.ref !== n.embalaza) { this.ok(g.vzemi('desna', pk.id)); this.ok(g.vKos('desna')); return true; }
-        for (const p of del) { let mm: string | null = null; for (let q = 0; q < 6 && !mm; q++) if (!g.na(`paket:${pk.id}/${q}`)) mm = `paket:${pk.id}/${q}`; if (!mm || !this.prenesi(p, mm, 'prodaja')) return true; }
+        if (!this.prenesiVse(del, () => { for (let q = 0; q < 6; q++) if (!g.na(`paket:${pk.id}/${q}`)) return `paket:${pk.id}/${q}`; return null; }, 'prodaja')) return true;
         this.ok(g.preklopiPaket(pk.id)); this.cas(0.8); if (this.konec) return true;
       }
-    } else for (const p of jedi) if (!naPladenj(p)) return true;
-    for (const p of pijace) if (!naPladenj(p)) return true;
+    } else if (!naPladenj(jedi)) return true;
+    if (!naPladenj(pijace)) return true;
     this.pojdi('prodaja'); this.cas(0.6); if (this.konec) return true;
+    if (this.zmota('strezba')) { // kos preveč ali premalo, nato popravek po gostovem namigu
+      const na = [...Array(8).keys()].map((i) => g.na(`prodaja.${i}`)), prosto = na.indexOf(undefined);
+      const tuj = prosto >= 0 ? this.kosi((x) => jeKoncan(x) && x.mesto.startsWith('vitrina.'))[0] : undefined, moj = na.find(Boolean);
+      if (tuj && (this.nakljucno() < 0.5 || !moj)) { if (this.prenesi(tuj, `prodaja.${prosto}`, 'prodaja')) { this.ok(g.placaj()); this.cas(2); } return true; }
+      if (moj && this.ok(g.vzemi('leva', moj.id))) { this.ok(g.placaj()); this.cas(2.5); if (this.konec) return true; if (!this.ok(g.poloti('leva', `prodaja.${na.indexOf(moj)}`))) { g.varnoOdlozi('leva'); return true; } this.cas(this.tempo.prijem); if (this.konec) return true; }
+    }
     this.ok(g.placaj()); return true;
   }
 
   private opravi(p: Predmet, k: Korak): boolean {
     const g = this.g;
     this.pojdi(k.postaja);
+    if (this.zmota('vrstniRed')) { this.cas(this.tempo.enota); if (this.konec) return true; this.ok(g.delaj(p.id, k.op === 'gneti' ? 'zvij' : 'gneti')); this.cas(1); if (this.konec) return true; }
     if (k.sestavina && k.op !== 'stisni') {
       const s = k.sestavina, id = p.id, korak = p.korak;
       if (k.op === 'namazi' || k.op === 'nalij') {
@@ -189,7 +249,7 @@ export class Igralec {
     delo.sort((a, b) => (RECEPTI[a.ref as IzdelekId].koraki.length - a.korak!) - (RECEPTI[b.ref as IzdelekId].koraki.length - b.korak!));
     for (const p of delo) {
       if (!g.predmet(p.id)) continue;
-      const k = korakKosa(p)!;
+      const k = korakKosa(p); if (!k) continue; // medtem dokončan
       if (k.op === 'peci') { if (this.vPeko(p, k, delo)) return true; continue; }
       if (k.op === 'okrasi') { if (this.okrasi(p)) return true; continue; }
       const kje = g.postajaKosa(p);
@@ -275,8 +335,19 @@ export class Igralec {
   /** Končane izdelke pospravi v vitrino, pijače na pladenj. */
   private pospravi(samoPekac?: number): boolean {
     const g = this.g;
+    // pekač s končanimi izdelki nese do vitrine in jih zloži vse naenkrat, nato ga pusti tam
+    for (const k of g.tek!.predmeti.filter((x) => x.v === 'pekac' && x.mesto !== 'robot' && x.mesto !== 'tla' && !x.mesto.startsWith('pekac.pecica') && (samoPekac === undefined || x.id === samoPekac))) {
+      const v = g.vsebina(k); if (!v.length || !v.every(jeKoncan) || !g.prostaPolica()) continue;
+      const cilj = k.mesto === 'pekac.vitrina' || !g.na('pekac.vitrina') ? 'pekac.vitrina' : k.mesto; this.pojdi(this.postajaMesta(k.mesto));
+      if (!this.ok(g.vzemi('desna', k.id))) continue; this.cas(this.tempo.prijem); this.pojdi('vitrina'); if (this.konec) return true;
+      g.zloziVVitrino(k.id); this.cas(this.tempo.prijem); if (this.konec) return true;
+      this.pojdi(this.postajaMesta(cilj)); if (this.konec) return true; if (!this.ok(g.poloti('desna', cilj))) g.varnoOdlozi('desna'); return true;
+    }
     for (const p of this.kosi((x) => jeKoncan(x) && this.dosegljiv(x) && !jePijaca(x.ref as IzdelekId) && !x.mesto.startsWith('vitrina') && !x.mesto.startsWith('prodaja') && !x.mesto.startsWith('paket') && (samoPekac === undefined || x.mesto.startsWith(`pekac:${samoPekac}/`)))) {
-      const m = g.prostaPolica(); if (m) return this.prenesi(p, m, 'vitrina');
+      if (g.prostaPolica()) { // z deske po dva hkrati
+        const dva = this.kosi((x) => x.id !== p.id && jeKoncan(x) && !jePijaca(x.ref as IzdelekId) && x.mesto.startsWith('deska.') && p.mesto.startsWith('deska.')).slice(0, 1);
+        return this.prenesiVse([p, ...dva], () => g.prostaPolica(), 'vitrina');
+      }
       return this.zavrziOdvec();
     }
     const slaba = this.kosi((x) => jePijaca(x.ref as IzdelekId) && jeKoncan(x) && (x.kakovost ?? 1) < 0.5)[0]; // ohlajen ali pregrenak napitek
@@ -325,6 +396,11 @@ export class Igralec {
     this.pojdi('mesanje'); if (s.mesto !== 'skleda.mesalnik') this.prenesi(s, 'skleda.mesalnik', 'mesanje');
     if (s.vsebina!.length && !g.mozniRecepti(s.vsebina!).includes(i)) while (s.vsebina!.length) this.ok(g.odvzemiZadnjo());
     for (const [x, n] of Object.entries(m.sestavine)) for (let j = s.vsebina!.filter((y) => y === x).length; j < n!; j++) {
+      if (this.zmota('sestavina') && this.ok(g.vzemiSestavino('desna', (['sol', 'sladkor', 'mleko', 'maslo', 'voda'] as const)[Math.floor(this.nakljucno() * 5)]!))) {
+        this.cas(this.tempo.prijem); if (this.konec) return true;
+        if (this.ok(g.dodajVSkledo('desna'))) { this.cas(1.5); if (this.konec) return true; this.ok(g.odvzemiZadnjo()); } else g.varnoOdlozi('desna');
+        this.cas(1); if (this.konec) return true;
+      }
       if (!this.ok(g.vzemiSestavino('desna', x as SestavinaId))) return false; this.cas(this.tempo.prijem); if (this.konec) return true;
       if (!this.ok(g.dodajVSkledo('desna'))) { g.varnoOdlozi('desna'); return false; }
     }

@@ -6,8 +6,8 @@ export const NADGRADNJE: Record<NadgradnjaId, Nadgradnja> = {
     { cena: 90, odDne: 3, ucinek: 'Druga pečica s svojo uro in pekačem.' },
     { cena: 220, odDne: 12, ucinek: 'Tretja pečica s svojo uro in pekačem.' } ] },
   mesalnik: { id: 'mesalnik', ime: 'Hitrejši mešalnik', stopnje: [
-    { cena: 60, odDne: 2, ucinek: 'Testo je gotovo v 60 % časa.' },
-    { cena: 150, odDne: 9, ucinek: 'Testo je gotovo v 35 % časa.' } ] },
+    { cena: 60, odDne: 2, ucinek: 'Mešanje traja le 60 % časa.' },
+    { cena: 150, odDne: 9, ucinek: 'Mešanje traja le 35 % časa.' } ] },
   vitrina: { id: 'vitrina', ime: 'Večja vitrina', stopnje: [
     { cena: 70, odDne: 4, ucinek: 'Šest dodatnih mest v vitrini.' },
     { cena: 160, odDne: 13, ucinek: 'Še šest dodatnih mest v vitrini.' } ] },
