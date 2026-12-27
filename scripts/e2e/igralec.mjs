@@ -29,6 +29,23 @@ export class IgralecXR {
   async rezi(r, id, n) { const k0 = await this.korak(id); for (let i = 0; i < n + 3; i++) { const p = await this.polozaj(id); if (!p || (await this.korak(id)) !== k0) return; await this.konica(r, p[0], p[1] + 0.13, p[2]); await this.konica(r, p[0], p[1] + 0.012, p[2], 3); } }
   /** Kroženje ali drgnjenje po kosu, dokler se korak ne konča. */
   async drgni(r, id, { rad = 0.05, y = 0.04, najvec = 60, sprozilec = false } = {}) { const k0 = await this.korak(id); if (sprozilec) await this.e.gumb(r, 'trigger', 1); for (let i = 0; i < najvec; i++) { const p = await this.polozaj(id); if (!p || (await this.korak(id)) !== k0) break; const f = i * 1.5; await this.konica(r, p[0] + Math.cos(f) * rad, p[1] + y + (i % 2) * 0.012, p[2] + Math.sin(f) * rad); } if (sprozilec) await this.e.gumb(r, 'trigger', 0); if ((await this.korak(id)) === k0) throw new Error(`Delo na ${id} ne napreduje (korak ${k0}).`); }
+  /** En korak recepta na vseh danih kosih: orodje vzame enkrat, sestavino za vsak kos posebej. */
+  async opravi(r, ids, k) {
+    const Y = { razvaljaj: 0.03, namazi: 0.05, posuj: 0.13, pokrij: 0.04, zavij: 0.04, gneti: 0.02 }, y = Y[k.op] ?? (k.orodje || k.sestavina ? 0.04 : 0.03), se = async (id, n) => (await this.korak(id)) === n;
+    if (k.orodje) await this.orodje(r, k.orodje);
+    for (const id of ids) {
+      const n = await this.korak(id);
+      if (['noz', 'strgalo', 'modelcek'].includes(k.orodje)) await this.rezi(r, id, k.enot);
+      else if (k.orodje === 'brizga') await this.drgni(r, id, { rad: 0.005, y: 0.06, sprozilec: true });
+      else if (k.orodje === 'zlica') await this.drgni(r, id, { rad: 0.02, y: 0.07 });
+      else if (k.op === 'obrni') for (let q = 0; q < 6 && (await se(id, n)); q++) { const p = await this.polozaj(id); await this.konica(r, p[0], p[1] + 0.01, p[2]); await this.konica(r, p[0], p[1] + 0.14, p[2], 1); }
+      else if (k.sestavina && k.op !== 'namazi') for (let q = 0; q < k.enot + 2 && (await se(id, n)); q++) { await this.primiTarco(r, `v:${k.sestavina}`); const p = await this.polozaj(id); await this.nad(r, p[0], p[1] + 0.15, p[2]); await this.e.spusti(r); await this.e.slicic(2); }
+      else if (k.sestavina) { await this.primiTarco(r, `v:${k.sestavina}`); await this.drgni(r, id, { rad: 0.05, y }); if (await this.drzi(r)) await this.e.spusti(r); }
+      else await this.drgni(r, id, { rad: k.orodje ? 0.04 : 0.05, y });
+      if (await se(id, n)) throw new Error(`${k.op} se ne zaključi (${(await this.e.stanje()).obvestilo})`);
+    }
+    if (k.orodje) await this.e.spusti(r);
+  }
   async cakajNa(izraz, s = 60) { for (let i = 0; i < s * 4; i++) { if (await this.e.igra(`(a)=>!!(${izraz})`)) return; await this.e.cakaj(0.25); } throw new Error(`Ni dočakano: ${izraz}`); }
 }
 export async function zacniDan(dan, o = {}) { const e = await zazeni({ hramba: shranjeno(dan, o.tez ?? 'srednja', o.kovanci ?? 50, o.nadgradnje ? 1 : 0), ...o.zazeni }); await e.vstopi(); await e.klik('mesto.0.nadaljuj'); await e.klik('nadaljuj'); const i = new IgralecXR(e, o.tiho); return { e, i }; }

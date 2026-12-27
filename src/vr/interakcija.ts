@@ -31,6 +31,11 @@ const IMENA_VIROV: Record<string, string> = { jagoda: 'jagoda', borovnica: 'boro
 const IMENA_ORODIJ: Record<OrodjeId, string> = { valjar: 'valjar', noz: 'nož', strgalo: 'strgalo', modelcek: 'modelček', brizga: 'brizga', sito: 'sito', soljenka: 'soljenka', lopatka: 'lopatka', zlica: 'žlica', kremavrecka: 'vrečka s kremo', posipalnik: 'posipalnik' };
 /** Naprava po preklopu za hip ne sprejme novega ukaza: prijem in sprožilec hkrati je ne odpreta in zapreta. */
 const ZAPORA_NAPRAVE = 0.3;
+/** Vodoravni doseg koša od središča odprtine. */
+export const DOSEG_KOSA = 0.15;
+/** Predmet v drugi roki ima prednost pred tem, kar leži spodaj, a samo tik ob njem: sicer bi dlan nad sosednjim kosom (12 cm) vzela kos iz druge roke. */
+const PREDNOST_PREDAJE = -0.06, DOSEG_PREDAJE = 0.075;
+export const ocenaTarce = (razdalja: number, r: number, vDrugiRoki: boolean, prednost = 0): number => razdalja - r + (vDrugiRoki ? (razdalja < DOSEG_PREDAJE ? PREDNOST_PREDAJE : 0) : prednost);
 
 /** Rumena obroba: razširjena lupina iste geometrije, ena na roko. */
 class Obroba {
@@ -114,7 +119,7 @@ export class Interakcija {
       if (p.v === 'skleda' && p.zmes) { this.dodaj('zmes', 'zmes', _v, 0.075, v.koren, p.id); this.dodaj(k.p, 'predmet', _w.set(0.1, 0.09, 0).applyMatrix4(v.koren.matrixWorld), 0.035, v.koren, p.id); continue; }
       const caj = p.ref === 'caj' && korakKosa(p)?.op === 'odstrani';
       // predaja iz druge roke ima prednost pred tem, kar leži spodaj
-      this.dodaj(k.p, caj ? 'caj' : p.v === 'paket' ? 'paket' : 'predmet', _v, p.v === 'kos' && jeVelik(p) ? 0.12 : p.v === 'paket' ? 0.09 : p.ref === 'valjar' ? 0.08 : 0.055, v.koren, p.id, true, caj || p.v === 'paket', p.mesto.startsWith('roka.') ? -0.06 : p.v === 'skleda' ? 0.02 : 0);
+      this.dodaj(k.p, caj ? 'caj' : p.v === 'paket' ? 'paket' : 'predmet', _v, p.v === 'kos' && jeVelik(p) ? 0.12 : p.v === 'paket' ? 0.09 : p.ref === 'valjar' ? 0.08 : 0.055, v.koren, p.id, true, caj || p.v === 'paket', p.mesto.startsWith('roka.') ? PREDNOST_PREDAJE : p.v === 'skleda' ? 0.02 : 0);
     }
     for (const x of this.z.viri) this.dodajVir(x); for (const x of this.z.nadevi) this.dodajVir(x);
     const z = this.z; this.naprava('mesalnik', z.mesalnik.rocica); for (let i = 0; i < g.stPecic(); i++) this.naprava(PECICE[i]!, z.pecice[i]!.rocaj, 0.09);
@@ -180,7 +185,7 @@ export class Interakcija {
     // skozi pult ni mogoče prijeti: dlan globoko pod ploščo nima dosega
     if (r.p.y < this.z.okvirji.pulti.position.y - 0.22) for (const x of PLOSCE) if (r.p.x > x.x0 && r.p.x < x.x1 && r.p.z > x.z0 && r.p.z < x.z1) return null;
     _w.set(0, -0.01, -0.045).applyQuaternion(r.q).add(r.p);
-    for (const t of this.tarce) { if (!t[kaj]) continue; const d = Math.min(t.p.distanceTo(_w), t.p.distanceTo(r.konica) + 0.015) - t.r + t.prednost; if (d >= dodatek) continue; const e = t.kljuc === prej ? d - 0.012 : d; if (e < naj) { naj = e; n = t; } } // že označena tarča ima rahlo prednost, da oznaka ne skače
+    for (const t of this.tarce) { if (!t[kaj]) continue; const d = ocenaTarce(Math.min(t.p.distanceTo(_w), t.p.distanceTo(r.konica) + 0.015), t.r, t.prednost === PREDNOST_PREDAJE, t.prednost); if (d >= dodatek) continue; const e = t.kljuc === prej ? d - 0.012 : d; if (e < naj) { naj = e; n = t; } } // že označena tarča ima rahlo prednost, da oznaka ne skače
     return n;
   }
 
@@ -279,8 +284,8 @@ export class Interakcija {
   private odlozi(r: StanjeRoke, p: Predmet, m: { id: string; p: Vector3 } | null, poz: Vector3): void {
     const s = r.stran, g = this.g(); this.obroci[s].visible = false;
     if (p.v === 'orodje') { g.varnoOdlozi(s); this.od.zvok('odlozi', poz, 0.7); return; }
-    // koš
-    for (const k of KOSI) { const dk = Math.hypot(k.x - poz.x, k.z - poz.z); if (dk < 0.19 && !(m && Math.hypot(m.p.x - poz.x, m.p.z - poz.z) < dk) && poz.y > this.z.okvirji.pulti.position.y - 0.25) { const i = g.vKos(s); if (i.ok) { this.od.zvok('kos', poz); this.od.tresljaj(s, 0.3, 40); } if (g.vRoki(s)) g.varnoOdlozi(s); return; } }
+    // koš: šteje samo nad obročem (r = 0,147 m), sicer bi krof ob desnem robu cvrtnika (0,18 m stran) pristal v smeteh
+    for (const k of KOSI) { const dk = Math.hypot(k.x - poz.x, k.z - poz.z); if (dk < DOSEG_KOSA && !(m && Math.hypot(m.p.x - poz.x, m.p.z - poz.z) < dk) && poz.y > this.z.okvirji.pulti.position.y - 0.25) { const i = g.vKos(s); if (i.ok) { this.od.zvok('kos', poz); this.od.tresljaj(s, 0.3, 40); } if (g.vRoki(s)) g.varnoOdlozi(s); return; } }
     if (p.v === 'sestavina' || p.v === 'okras') {
       if (m) {
         const i = m.id === 'skleda' ? g.dodajVSkledo(s) : p.v === 'okras' ? this.okrasPolozi(s, Number(m.id.slice(4)), p.ref as VrstaOkrasa, poz) : g.uporabiSestavino(s, Number(m.id.slice(4)));
