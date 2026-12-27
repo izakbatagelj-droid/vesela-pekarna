@@ -5,7 +5,7 @@
 Oznake dokazov: **T** = samodejni test, **E** = aktivna seja WebXR v emulatorju IWER, **B** = običajen brskalnik, **O** = fizična očala. Kljukica pomeni, da je naloga izvedena in preverjena z navedenim dokazom. Ničesar ne označujem kot **O**, ker očal v tem okolju ni.
 
 - Zadnji preverjeni commit: glej `STANJE.md`
-- Trenutna naloga: M5, končni pregled
+- Trenutna naloga: preizkus na očalih po 15 korakih v README.md
 - Ovire: ni fizičnih očal (meritve 72 FPS ostanejo nepreverjene)
 
 ## M1 · Osnova in prva prodaja
@@ -74,5 +74,5 @@ Oznake dokazov: **T** = samodejni test, **E** = aktivna seja WebXR v emulatorju 
 - [x] Pregled 1: vizualna kakovost — **popravljeno:** nevtralnejše stene in les, mehkejše sence in lise, steklena vitrina, krof, piškot in rogljiček bliže referenci, siva svetloba prvega menija, prekrivanje tabel, živi detajli
 - [x] Pregled 2: igralnost in VR — **popravljeno:** 63 tarč izven dosega, padec skozi polni pult, slepe ulice mini iger, pritisk na meni v svet, predaja med rokama, izguba testa ob odprtju knjige; **dokaz:** `tests/doseg.test.ts`, E: `meniji`, `mini`
 - [x] Pregled 3: napake in zmogljivost — **popravljeno:** puščanje tekstur, klici 232 → 154, zatikanje pri torti, niz in dobro ime ob odhodu gosta, nedosegljiv dosežek; **dokaz:** `tests/nakljucje.test.ts`, `scripts/e2e/zmogljivost.mjs`
-- [x] PR v `main`, odprt in nezdružen — izakbatagelj-droid/vesela-pekarna#1
+- [x] PR v `main`: izakbatagelj-droid/vesela-pekarna#1. Združitev in javno objavo je naročnik odobril 27. 12. 2026 po uspešnem preizkusu.
 - [ ] 72 FPS na Quest 3 (O) – **nepreverljivo brez naprave**
