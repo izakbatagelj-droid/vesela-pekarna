@@ -54,7 +54,7 @@ export class Emulator {
   async primi(r) { await this.gumb(r, 'squeeze', 1); await this.slicic(3); } async spusti(r) { await this.gumb(r, 'squeeze', 0); await this.slicic(3); }
   /** Teleport z levo palico: roka pomeri v talni krog, palica naprej in nazaj v sredino. */
   async pojdi(i) {
-    const c = await this.igra('(a,i)=>{const C=[[0,.02],[-.95,.02],[2.45,1.46],[1.2,1.46],[-.05,1.4],[-1.2,1.4],[-2.72,1.46],[-3.06,.55],[3.06,.25],[2.95,1.2]];const g=a.glava;return {c:C[i],g:[g.x,g.y,g.z],m:a.teleport.mesto}}', i); if (c.m === i) return true;
+    const c = await this.igra('(a,i)=>{const C=a.teleport.cilji.map(c=>[c.x,c.z]);const g=a.glava;return {c:C[i],g:[g.x,g.y,g.z],m:a.teleport.mesto}}', i); if (c.m === i) return true;
     const dx = c.c[0] - c.g[0], dz = c.c[1] - c.g[2], d = Math.hypot(dx, dz) || 1, px = c.g[0] + (dx / d) * 0.25, pz = c.g[2] + (dz / d) * 0.25, y = 1.15, D = Math.max(0.05, d - 0.25), v = 4.6;
     // kot meta za domet D z višine y
     let naj = -1.5, m = 9; for (let k = -1.55; k < 0.6; k += 0.01) { const vy = v * Math.sin(k), vx = v * Math.cos(k), t = (vy + Math.sqrt(vy * vy + 2 * 9.8 * y)) / 9.8, e = Math.abs(vx * t - D); if (e < m) { m = e; naj = k; } }

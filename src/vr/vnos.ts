@@ -19,11 +19,13 @@ export interface StanjeRoke {
   hitrost: Vector3;
   prijem: boolean; prijemPritisk: boolean; prijemSpust: boolean;
   sprozilec: boolean; sprozilecPritisk: boolean; sprozilecSpust: boolean;
+  /** Pritisk je porabil gumb na plošči; do izpusta sprožilec v svetu ne velja. */
+  sprozilecPorabljen: boolean;
   palicaX: number; palicaY: number;
 }
 const nova = (stran: Roka): StanjeRoke => ({
   stran, veljavna: false, p: new Vector3(), q: new Quaternion(), konica: new Vector3(), zarekP: new Vector3(), zarekS: new Vector3(0, 0, -1), hitrost: new Vector3(),
-  prijem: false, prijemPritisk: false, prijemSpust: false, sprozilec: false, sprozilecPritisk: false, sprozilecSpust: false, palicaX: 0, palicaY: 0,
+  prijem: false, prijemPritisk: false, prijemSpust: false, sprozilec: false, sprozilecPritisk: false, sprozilecSpust: false, sprozilecPorabljen: false, palicaX: 0, palicaY: 0,
 });
 
 export class Vnos {
@@ -64,7 +66,7 @@ export class Vnos {
       const h = STRAN[r.stran], vir = xr.getPrimaryInputSource(h);
       r.veljavna = !!vir && !!xr.gamepads[h] && !(xr as unknown as { untrackedPrimary?: Record<string, boolean> }).untrackedPrimary?.[h];
       const pritisnjen = (a: string): boolean => r.veljavna && ak.getButtonPressed(D(r.stran, a));
-      const pr = pritisnjen('primi'), sp = pritisnjen('izberi');
+      const pr = pritisnjen('primi'), sr = pritisnjen('izberi'); if (!sr) r.sprozilecPorabljen = false; const sp = sr && !r.sprozilecPorabljen;
       r.prijemPritisk = pr && !r.prijem; r.prijemSpust = !pr && r.prijem; r.prijem = pr;
       r.sprozilecPritisk = sp && !r.sprozilec; r.sprozilecSpust = !sp && r.sprozilec; r.sprozilec = sp;
       if (r.veljavna) { ak.getAxis2D(D(r.stran, 'palica'), this.os); r.palicaX = this.os.x; r.palicaY = this.os.y; } else r.palicaX = r.palicaY = 0;
