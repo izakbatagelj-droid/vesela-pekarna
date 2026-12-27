@@ -11,7 +11,7 @@ export class IgralecXR {
   naprej() { return this.e.igra('(a)=>{const v=a.glava.clone().set(0,0,-1).applyQuaternion(a.world.player.quaternion);return[v.x,v.y,v.z]}'); }
   /** Dlan tako, da je prijemna točka (4,5 cm pred dlanjo) na cilju. */
   async dlan(r, x, y, z, k = 2) { const f = await this.naprej(); const n = [f[0], -0.35, f[2]], L = Math.hypot(...n); await this.e.roka(r, x - (n[0] / L) * 0.05, y - (n[1] / L) * 0.05, z - (n[2] / L) * 0.05, n, k); }
-  tarca(kljuc) { return this.e.igra(`(a,k)=>{const t=a.inter.tarce.find(x=>x.kljuc===k||x.kljuc.startsWith(k));return t?[t.p.x,t.p.y,t.p.z]:null}`, kljuc); }
+  tarca(kljuc) { return this.e.igra(`(a,k)=>{const v=a.inter.tarce,t=v.find(x=>x.kljuc===k)??v.find(x=>x.kljuc.startsWith(k));return t?[t.p.x,t.p.y,t.p.z]:null}`, kljuc); }
   drzi(r) { return this.e.igra(`(a,r)=>{const p=a.g.vRoki(r);return p?{id:p.id,ref:p.ref,v:p.v}:null}`, r); }
   predmeti() { return this.e.igra('(a)=>a.g.tek.predmeti.filter(p=>p.v!=="orodje").map(p=>({id:p.id,v:p.v,ref:p.ref,mesto:p.mesto,korak:p.korak,stanje:p.stanje}))'); }
   async primiTarco(r, k) { for (let i = 0; i < 4; i++) { const t = await this.tarca(k); if (!t) throw new Error(`Ni tarče ${k}`); await this.dlan(r, t[0], t[1] + 0.005, t[2]); await this.e.primi(r); if (await this.drzi(r)) return; await this.e.spusti(r); } throw new Error(`Prijem ${k} ni uspel (cilj ${await this.e.igra('(a,r)=>a.inter.cilj[r]?.kljuc', r)}).`); }
