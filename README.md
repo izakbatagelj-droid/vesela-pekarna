@@ -14,6 +14,7 @@ Slika je posnetek dejanske igre v emulatorju IWER. Konceptne reference so v mapi
 - **Pet posebnih dogodkov**: Maričin spomin, Oskarjeva ocena, Pikina torta, šolska skupina, trije krogi za Brina.
 - **Štirje načini** (Zgodba, Neskončni dan, Brez časa, Prosto pečenje) in **tri težavnosti**.
 - **Trgovina, okraski, 30 dosežkov, pet mini iger**, robot Drobtinček in tri ločena mesta za shranjevanje.
+- Rumena puščica z napisom ves čas kaže naslednjo stvar: katero sestavino vzeti, kam jo dati, kaj odpreti. Če je za hrbtom, te obrne proti njej. Izklopiš jo v nastavitvah.
 - Gostje govorijo slovensko: naročijo na glas, se zahvalijo in med čakanjem povejo zgodbico. Usta sledijo glasu. S prazno roko pokaži na gosta pri pultu in pritisni sprožilec, da ti pove zgodbico. Če še govori, počakaj, da konča.
 - Vsi modeli, zvočni učinki in glasba nastanejo v kodi, posneti so le glasovi gostov. Brez računov, oglasov, sledilnikov in zahtevkov na tuje strežnike.
 
@@ -23,7 +24,7 @@ Slika je posnetek dejanske igre v emulatorju IWER. Konceptne reference so v mapi
 |---|---|
 | Stranski gumb (levi ali desni) | Drži za prijem, spusti za odlaganje |
 | Sprožilec (levi ali desni) | Izbere, zažene napravo, zapre paket, nanaša kremo, s prazno roko ogovori gosta pri pultu |
-| Leva palica naprej | Lok do označenega kroga, ob vrnitvi v sredino teleport |
+| Leva palica | Hoja v smeri pogleda; skozi pulte, stene in goste ne gre. V **Nastavitvah → Premik: skok** jo zamenja teleport na označena mesta |
 | Desna palica levo ali desno | En obrat za 30° |
 | A | Pomoč za trenutno opravilo |
 | B | Razveljavi zadnji okras ali zadnjo sestavino |
@@ -66,7 +67,7 @@ Ukaz zgradi igro in izpiše naslov, na primer `https://192.168.1.20:8443/vesela-
 | `npm test` | Pravila, podatke, slovnico, shranjevanje, zvok, govor gostov, mini igre in simulacijo 30 dni |
 | `npm run build` | Produkcijsko gradnjo v `dist/` |
 | `npm run simulacija` | Izpiše rezultate po dnevih za vse tri težavnosti (`-- tezka` za eno) |
-| `npm run e2e` | Po gradnji odigra scenarije v aktivni seji WebXR z emulatorjem IWER, tudi cel 1. in 6. dan ter govor gostov (12 zagonov, do ure in pol; `-- marica` za izbranega) |
+| `npm run e2e` | Po gradnji odigra scenarije v aktivni seji WebXR z emulatorjem IWER, tudi cel 1. in 6. dan ter govor gostov (14 zagonov, do ure in pol; `-- marica` za izbranega) |
 
 Zadnji rezultati so v [STANJE.md](STANJE.md), odločitve v [ODLOCITVE.md](ODLOCITVE.md), načrt z dokazi v [NACRT.md](NACRT.md).
 
@@ -109,7 +110,7 @@ Zahtevek za združitev sproži samo preverjanje, objave ne.
 2. **Vadnica.** Izberi »Nova igra« in lahko stopnjo. Sledi tabli in vmes namenoma pritisni napačen gumb. Pričakovano: vaja napreduje samo ob pravilnem dejanju, osvetljen je le pravi gumb.
 3. **Obe roki.** Pri mešanju z levo in desno izmenično dodajaj sestavine, nato krof iz ene roke primi z drugo. Pričakovano: obe roki delujeta enako, krof je vedno le v eni.
 4. **Doseg sede.** Sedi, v nastavitvah izberi »Sedim« in »Umeri višino«. Obišči vsa mesta. Pričakovano: vse na delovnem mestu dosežeš brez vstajanja in sklanjanja.
-5. **Teleport.** Levo palico potisni naprej, pomeri v krog in jo spusti. Pričakovano: krog zasveti, premakneš se enkrat in gledaš proti postaji.
+5. **Hoja in teleport.** Z levo palico pojdi okoli prodajnega pulta med goste in nazaj. Nato v nastavitvah izberi »Premik: skok«, pomeri v krog in spusti palico. Pričakovano: v ovire ne prideš in ne postane ti slabo; pri skoku se premakneš enkrat.
 6. **Obrat.** Desno palico nagni in zadrži. Pričakovano: natanko en obrat za 30°, naslednji šele po vrnitvi palice v sredino.
 7. **Padec.** Žemljo spusti na tla, drugo poberi pred iztekom dveh sekund. Pričakovano: prva se po dveh sekundah vrne na varno mesto, druga ostane v roki.
 8. **Pečica.** Speci kruh in ga enkrat pusti predolgo. Pričakovano: jasno ločiš »Surovo«, »Pečeno« in »Zažgano« po napisu, videzu in zvoku. Zažgan kruh gre v koš.

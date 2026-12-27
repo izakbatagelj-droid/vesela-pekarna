@@ -107,7 +107,7 @@ export class Aplikacija {
     const rv = (): RokaVnos => ({ p: new Vector3(), q: this.vnos.leva.q.clone(), sprozilec: false, sprozilecPritisk: false, prijem: false, prijemPritisk: false, prijemSpust: false, veljavna: false }); this.miniRokeV = { leva: rv(), desna: rv() };
     for (const r of ['leva', 'desna'] as const) this.uiKoren.add(this.napisi[r].plosca.koren);
     this.teleport.odprto = (i) => (i === 5 ? this.g.stPecic() > 1 : i === 10 ? this.g.mestVitrine() > 12 : true);
-    this.teleport.obTeleportu = (i) => { zv('teleport'); this.inter.prekini(); if (this.vadnica.aktivna) this.postaviVadnico(); this.vadniKorak(this.vadnica.javi('teleport', CILJI[i]!.postaja)); }; this.teleport.obPrihodu = (i) => { this.inter.prekini(); if (this.vadnica.aktivna) this.postaviVadnico(); this.vadniKorak(this.vadnica.javi('teleport', CILJI[i]!.postaja)); };
+    this.teleport.obTeleportu = (i) => { zv('teleport'); this.inter.prekini(); if (this.vadnica.aktivna) this.postaviVadnico(); this.vadniKorak(this.vadnica.javi('teleport', CILJI[i]!.postaja)); }; this.teleport.obPrihodu = () => { this.inter.prekini(); if (this.vadnica.aktivna) this.postaviVadnico(); };
     this.teleport.ovire = () => this.ovire(); this.teleport.obObratu = () => { zv('obrat'); this.vadniKorak(this.vadnica.javi('obrat')); };
     this.poMenjaviDneva(); // takoj uporabi tudi svetlobo in videz prvega poglavja
   }
@@ -489,6 +489,7 @@ export class Aplikacija {
     for (const r of this.vnos.roke) if (this.kazalci.naPlosci[r.stran] && !this.g.vRoki(r.stran)) r.sprozilecPritisk = false;
     this.teleport.posodobi(svet && !!this.g.tek, !this.mini, t, dt); this.poisciPlosco(dt);
     if (this.mini) this.posodobiMini(dtS); else { this.inter.posodobi(dt, t, svet); if (svet) this.g.posodobi(dt); }
+    if (this.vadnica.aktivna && this.teleport.hoja && this.vadnica.trenutni?.id === 'teleport') { const c = CILJI[4]!; if (Math.hypot(this.glava.x - c.x, this.glava.z - c.z) < 0.42) this.vadniKorak(this.vadnica.javi('teleport', c.postaja)); }
     if (this.vadnica.aktivna) { this.vadniKorak(this.vadnica.preveri()); const k = this.vadnica.trenutni; if (k) { this.krmilnika[k.stran].posodobi(dt, t); this.krmilnika[k.stran].palica(k.palica === 'levodesno' ? Math.sin(t * 2.4) : 0, k.palica === 'naprej' ? 0.5 + 0.5 * Math.sin(t * 2.4) : 0); } const blizu = this.zaslon === null; this.tVadnica.koren.visible = !!k && blizu; if (k) this.krmilnika[k.stran].koren.visible = blizu; this.tVadnica.posodobi(dt); }
     this.obdelajDogodke(); if (!this.mini) { this.prizor.posodobi(this.g, dt, t); this.predmeti.posodobi(dt); this.gostje.posodobi(this.g, this.zaslon && this.zaslon !== 'povzetek' ? 0 : dt, t); this.prizor.okolje.vrata(this.gostje.vrataOdprta); }
     this.kazi(dt, t, svet); this.osveziTable(dt); this.osveziObvestila(); this.odprta?.posodobi(dt); this.kartica.posodobi(dt); this.samodejniNamig(dt);
