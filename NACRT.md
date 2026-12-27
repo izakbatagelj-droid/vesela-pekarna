@@ -56,7 +56,7 @@ Oznake dokazov: **T** = samodejni test, **E** = aktivna seja WebXR v emulatorju 
 - [x] Trgovina: pečice, mešalnik, vitrina, Drobtinček; delovanje po ponovnem zagonu (T, E) — **dokaz:** T: »trgovina in robot«; E: `svet`
 - [x] Okraski: stene, tla, pult, luči, rastline, izvesek, predpasnik; predogled, potrditev, vrnitev (T, E) — **dokaz:** T, E: `svet`, `okraski-predogled.png`
 - [x] Najmanj 25 dosežkov, vsak sprožen v testu (T) — **dokaz:** 30 dosežkov; T: »vsak dosežek se sproži natanko enkrat«
-- [x] 5 mini iger z navodili, rezultatom, ponovitvijo, izhodom, mirno vajo (T, E) — **dokaz:** T: `minigre.test.ts` (67); E: `svet` odigra lovljenje, `mini-*.png` ostale štiri
+- [x] 5 mini iger z navodili, rezultatom, ponovitvijo, izhodom, mirno vajo (T, E) — **dokaz:** T: `minigre.test.ts` (67); E: `svet` odigra lovljenje, `mini` ostale štiri
 - [x] 3 mesta za shranjevanje, različica, varnostna kopija, poškodovan zapis, polna shramba (T) — **dokaz:** T: `shramba.test.ts`; E: `svet` (polna shramba)
 - [x] Simulacija 1.–30. dne: lahka, srednja, težka, brez nadgradenj, vmesno shranjevanje, ponovitev neuspeha, pot do 90 zvezdic (T) — **dokaz:** T: `simulacija.test.ts`, `npm run simulacija`
 
@@ -69,8 +69,8 @@ Oznake dokazov: **T** = samodejni test, **E** = aktivna seja WebXR v emulatorju 
 - [x] Workflowa za PR in objavo (pregled YAML, enaki ukazi lokalno) — **dokaz:** zagon »Preverjanje« na GitHubu uspešen; objava bo stekla šele po združitvi
 - [x] Gradnja pod `/vesela-pekarna/` brez 404 (B) — **dokaz:** E: `svet` (28 zahtevkov, vsi z istega izvora, brez 404)
 - [x] README s 15 preizkusi (pregled) — **dokaz:** pregled
-- [ ] Pregled 1: vizualna kakovost
-- [ ] Pregled 2: igralnost in VR
-- [ ] Pregled 3: napake in zmogljivost
-- [ ] PR v `main`, odprt in nezdružen
+- [x] Pregled 1: vizualna kakovost — **popravljeno:** nevtralnejše stene in les, mehkejše sence in lise, steklena vitrina, krof, piškot in rogljiček bliže referenci, siva svetloba prvega menija, prekrivanje tabel, živi detajli
+- [x] Pregled 2: igralnost in VR — **popravljeno:** 63 tarč izven dosega, padec skozi polni pult, slepe ulice mini iger, pritisk na meni v svet, predaja med rokama, izguba testa ob odprtju knjige; **dokaz:** `tests/doseg.test.ts`, E: `meniji`, `mini`
+- [x] Pregled 3: napake in zmogljivost — **popravljeno:** puščanje tekstur, klici 232 → 154, zatikanje pri torti, niz in dobro ime ob odhodu gosta, nedosegljiv dosežek; **dokaz:** `tests/nakljucje.test.ts`, `scripts/e2e/zmogljivost.mjs`
+- [x] PR v `main`, odprt in nezdružen — izakbatagelj-droid/vesela-pekarna#1
 - [ ] 72 FPS na Quest 3 (O) – **nepreverljivo brez naprave**
