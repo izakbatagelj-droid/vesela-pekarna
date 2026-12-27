@@ -19,7 +19,7 @@ const DESKE = ['deska.velika', 'deska.0', 'deska.1', 'deska.2', 'deska.3', 'desk
 const NAPISI = { prazno: 'Prazno', surovo: 'Surovo', pece: 'Peče se', peceno: 'Pečeno', zazgano: 'Zažgano' } as const;
 const POTI_ROBOTA: Record<string, readonly [number, number]> = { 'pekac.testo': [1.75, 1.35], 'pekac.stedilnik': [-3.0, 1.35], 'pekac.vitrina': [-0.4, 0.15] };
 const IMENA_PECIC = ['pecica1', 'pecica2', 'pecica3'] as const;
-const DOM_ROBOTA = { x: -2.35, z: 0.2, yaw: 0.7 };
+const DOM_ROBOTA = { x: -2.35, z: 0.88, yaw: 0.9 };
 
 /** Statični in polstatični del pekarne: prostor, naprave, viri, robot. Bere stanje igre, ničesar ne spreminja. */
 export class Prizor {
@@ -124,7 +124,7 @@ export class Prizor {
   private _a = new Vector3(); private _b = new Vector3();
   private vodiRobota(g: Igra, dt: number): void {
     const r = g.tek!.robot, k = this.robot.koren; let x = DOM_ROBOTA.x, z = DOM_ROBOTA.z, yaw = DOM_ROBOTA.yaw;
-    if (r.stanje === 'pobira') { this.tockaPekaca(r.izvor); x = this._a.x; z = this._a.z; } else if (r.stanje === 'vozi' || r.stanje === 'caka') { x = -1.75; z = 0.32; yaw = Math.PI; } else if (r.stanje === 'vraca') { this.tockaPekaca(r.izvor); x = this._a.x; z = this._a.z; }
+    if (r.stanje === 'pobira') { this.tockaPekaca(r.izvor); x = this._a.x; z = this._a.z; } else if (r.stanje === 'vozi' || r.stanje === 'caka') { x = -1.4; z = 0.55; yaw = Math.PI; } else if (r.stanje === 'vraca') { this.tockaPekaca(r.izvor); x = this._a.x; z = this._a.z; }
     this._b.set(x - k.position.x, 0, z - k.position.z); const d = this._b.length(), h = Math.min(d, dt * 1.9);
     if (d > 0.02) { k.position.addScaledVector(this._b, h / d); yaw = Math.atan2(this._b.x, this._b.z); }
     let dy = yaw - k.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); k.rotation.y += dy * Math.min(1, dt * 6);
