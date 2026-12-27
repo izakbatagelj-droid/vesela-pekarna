@@ -28,7 +28,7 @@ describe('namig vedno pokaže izvedljivo potezo', () => {
   });
   it('odvečen kos na pladnju pove, ne pošlje pa nazaj k peki', () => {
     const g = nova({ gostje: [gost('vid', { izdelek: 'zemlja', n: 1 })] }); g.tek!.prihodi[0]!.ob = 1e6; const z = pripravi(g, 'zemlja'); g.tek!.prihodi[0]!.ob = 0; cakaj(g, 3); naPladenj(g, z[0]!); naPladenj(g, z[1]!);
-    expect(g.naslednjaPoteza()).toMatchObject({ besedilo: 'Gost pravi: »Ena žemlja je odveč.«', postaja: 'prodaja' });
+    expect(g.naslednjaPoteza()).toMatchObject({ besedilo: 'Gost pravi: »Ena žemlja je odveč.« Odvečno vzemi s pladnja.', postaja: 'prodaja' });
   });
 });
 

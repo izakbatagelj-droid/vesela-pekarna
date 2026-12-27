@@ -37,5 +37,8 @@ function zacni(): void {
 async function ogled(): Promise<void> {
   let a: Aplikacija; try { a = await pripravi(); } catch (e) { console.error(e); nalaganje = null; stran.stanje({ vrsta: 'napaka', koda: 'splosno' }); return; }
   a.world.renderMode = 'continuous'; stran.skrij(true); document.body.classList.add('ogled');
+  const nazaj = document.createElement('button'); nazaj.type = 'button'; nazaj.textContent = 'Nazaj'; nazaj.className = 'ogled-nazaj';
+  nazaj.addEventListener('click', () => { nazaj.remove(); document.body.classList.remove('ogled'); a.world.renderMode = 'on-demand'; stran.skrij(false); stran.stanje(podprto ? { vrsta: 'pripravljeno' } : { vrsta: 'napaka', koda: 'nepodprto' }); });
+  document.body.append(nazaj); nazaj.focus();
 }
 void preveri();

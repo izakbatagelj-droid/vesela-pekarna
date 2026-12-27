@@ -50,7 +50,7 @@ export function zaslonMeni(p: Plosca, m: ModelMenija, ikone: Ikone): void {
 }
 
 /* ---------- 2 shranjene igre ---------- */
-export interface MestoIgre { dan: number; poglavje: string; poglavjeSt: number; zvezdice: number; kovanci: number; tezavnost: Tezavnost; /** npr. »Poškodovan zapis. Obnovi kopijo.« */ opozorilo?: string }
+export interface MestoIgre { dan: number; poglavje: string; poglavjeSt: number; zvezdice: number; kovanci: number; tezavnost: Tezavnost; /** npr. »Poškodovan zapis. Obnovi kopijo.« */ opozorilo?: string; /** ali obstaja dobra varnostna kopija */ obnovljivo?: boolean }
 export interface ModelMest { mesta: readonly (MestoIgre | null)[]; /** indeks trenutno igrane */ izbrano?: number; potrditev?: Potrditev; nazaj?: boolean; sporocilo?: string }
 /** Gumbi: mesto.N.nadaljuj, mesto.N.izbrisi, mesto.N.nova, mesto.N.obnovi (ob opozorilu), nazaj; v oknu potrdi, preklici. */
 export function zaslonMest(p: Plosca, m: ModelMest, ikone: Ikone): void {
@@ -78,7 +78,7 @@ export function zaslonMest(p: Plosca, m: ModelMest, ikone: Ikone): void {
         kovanci(c, s.kovanci, x + W - 20, y + 282, 23, true);
         vrstica(c, `Težavnost: ${IME_TEZAVNOSTI[s.tezavnost].toLowerCase()}`, cx, y + 324, W - 30, { vel: 20, poravnava: 'sredina', barva: BARVE.drugotno });
       }
-      gumb(c, d, { id: `mesto.${i}.${s.opozorilo ? 'obnovi' : 'nadaljuj'}`, napis: s.opozorilo ? 'Obnovi' : 'Nadaljuj', x: x + 20, y: y + H - 114, w: W - 118, h: 88, vrsta: 'glavni', vel: 27 });
+      gumb(c, d, { id: `mesto.${i}.${s.opozorilo ? 'obnovi' : 'nadaljuj'}`, napis: s.opozorilo ? 'Obnovi' : 'Nadaljuj', x: x + 20, y: y + H - 114, w: W - 118, h: 88, vrsta: 'glavni', vel: 27, onemogocen: !!s.opozorilo && s.obnovljivo === false });
       gumb(c, d, { id: `mesto.${i}.izbrisi`, ikona: 'smeti', x: x + W - 86, y: y + H - 114, w: 66, h: 88, vrsta: 'nevaren' });
     });
     odstavek(c, m.sporocilo ?? 'Vsaka igra ima svoj napredek. Shranjuje se samodejno.', 60, 618, w - 120, 52, { vel: 23, poravnava: 'sredina', navpicno: 'sredina', barva: BARVE.drugotno });

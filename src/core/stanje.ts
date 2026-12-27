@@ -90,7 +90,7 @@ export interface Prihod { ob: number; indeks: number; val?: number }
 export interface StatistikaDneva {
   postrezenih: number; odslo: number; zasluzek: number; napitnine: number; prodano: Partial<Record<IzdelekId, number>>;
   speceno: Partial<Record<IzdelekId, number>>; zazganih: number; odlicnih: number; paketov: number; mesanih: number[];
-  parov: number; zapored: number; najZapored: number; dogodki: DogodekId[]; gostje: { kdo: StrankaId; izdelki: IzdelekId[] }[]; vitrinaNajvec: Partial<Record<IzdelekId, number>>; napak: number;
+  parov: number; zapored: number; najZapored: number; dogodki: DogodekId[]; gostje: { kdo: StrankaId; izdelki: IzdelekId[] }[]; vitrinaNajvec: Partial<Record<IzdelekId, number>>; napak: number; /** dejansko izplačana nagrada ob koncu dneva */ nagrada?: number;
 }
 
 export interface Robot { stanje: 'miruje' | 'pobira' | 'vozi' | 'caka' | 'vraca'; cas: number; pekac: number | null; izvor: string; sporocilo: string }

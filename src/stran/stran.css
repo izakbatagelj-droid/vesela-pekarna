@@ -71,3 +71,5 @@ html, body { margin: 0; height: 100%; background: #cdebfa; }
   .vp-kartica { margin: 8px 8px 8px 14px; width: min(420px, 48vw); min-width: 300px; padding: 8px 18px 10px; border-radius: 34px; border-width: 8px; }
   .vp-znak { width: 58px; margin: 0 auto; } .vp h1 { font-size: 36px; } .vp-navodila { font-size: 17px; margin-bottom: 8px; } .vp-zacni { min-height: 62px; font-size: 28px !important; }
 }
+.ogled-nazaj { position: fixed; left: 20px; top: 20px; z-index: 5; min-height: 52px; padding: 6px 28px; border: 0; border-radius: 26px; font: 800 18px/1.1 'Baloo 2', system-ui, sans-serif; color: #3b2312; background: linear-gradient(#ffe27a, #ffc92e); box-shadow: 0 5px 0 #d9950f; cursor: pointer; }
+.ogled-nazaj:focus-visible { outline: 4px solid #167866; outline-offset: 4px; }

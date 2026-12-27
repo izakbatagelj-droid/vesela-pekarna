@@ -123,12 +123,13 @@ export function tablaNarocil(p: Plosca, m: { gostje: readonly GostNaTabli[]; pra
       if (ikone.has(g.id)) slika(c, ikone, g.id, x + 42, y + 38, 60, g.ime);
       else { c.beginPath(); c.arc(x + 42, y + 38, 27, 0, 7); c.fillStyle = g.barva ?? BARVE.turkizna; c.fill(); vrstica(c, g.ime[0] ?? '', x + 42, y + 38, 50, { vel: 32, poravnava: 'sredina', barva: '#FFFFFF' }); }
       vrstica(c, g.ime, x + 78, y + 38, W - 92 - (g.prvi ? 92 : 0), { vel: 30 }); if (g.prvi) znacka(c, 'Na vrsti', x + W - 100, y + 38, { vel: 19, najvec: 92 });
-      const n = g.vrstice.length, st = n <= 3 ? n : n === 4 ? 2 : 3, vr = Math.ceil(n / st), y0 = y + 74, HH = H - 74 - 52 - (g.opomba ? 28 : 0), cw = (W - 24) / st, ch = HH / vr;
+      const n = g.vrstice.length, st = n <= 3 ? n : n === 4 ? 2 : 3, vr = Math.ceil(n / st), y0 = y + 74, HH = H - 74 - 52 - (g.opomba ? (g.opomba.length > 24 ? 50 : 28) : 0), cw = (W - 24) / st, ch = HH / vr;
       g.vrstice.slice(0, 6).forEach((v, j) => {
         const cx = x + 12 + (j % st) * cw, cy = y0 + (Math.floor(j / st) + 0.5) * ch, iv = Math.min(ch * 0.96, cw * 0.52, 78), sk = iv + 44, x0 = cx + (cw - sk) / 2;
         slika(c, ikone, v.id, x0 + iv / 2, cy, iv); vrstica(c, `${v.kolicina}×`, x0 + iv + 6, cy, 44, { vel: Math.min(32, ch * 0.7) }); if (v.pripravljeno) narisiIkono(c, 'opravljeno', x0 + iv * 0.86, cy + iv * 0.32, 26);
       });
-      if (g.opomba) vrstica(c, g.opomba, x + W / 2, y + H - 62, W - 24, { vel: 21, min: 17, poravnava: 'sredina', barva: BARVE.koralnaTemna });
+      if (g.opomba && g.opomba.length > 24) odstavek(c, g.opomba, x + 12, y + H - 100, W - 24, 50, { vel: 20, min: 15, poravnava: 'sredina', navpicno: 'sredina', barva: BARVE.koralnaTemna });
+      else if (g.opomba) vrstica(c, g.opomba, x + W / 2, y + H - 62, W - 24, { vel: 21, min: 17, poravnava: 'sredina', barva: BARVE.koralnaTemna });
       const q = g.potrpljenje ?? 1, ob = q > 0.6 ? 'vesel' : q > 0.28 ? 'miren' : 'zaskrbljen';
       narisiIkono(c, ob, x + 32, y + H - 28, 40);
       if (g.potrpljenje === null) vrstica(c, 'Počaka brez skrbi.', x + 60, y + H - 28, W - 74, { vel: 21, barva: BARVE.drugotno });

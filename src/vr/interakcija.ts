@@ -399,7 +399,7 @@ export class Interakcija {
   }
   private kotOkoliStojala(p: Vector3): number { this.z.stojalo.koren.getWorldPosition(_w); return -Math.atan2(p.z - _w.z, p.x - _w.x); }
   /** Razveljavi zadnji okras ali zadnjo sestavino v skledi (tipka B ali gumb ob postaji). */
-  razveljavi(postaja: string): Izid { const g = this.g(), t = g.na('stojalo.0'); return postaja === 'okras' && t ? g.razveljaviOkras(t.id) : g.odvzemiZadnjo(); }
+  razveljavi(postaja: string): Izid { const g = this.g(), t = g.na('stojalo.0'); return postaja === 'okras' && t ? g.razveljaviOkras(t.id) : postaja === 'pijace' ? g.razveljaviPijaco() : g.odvzemiZadnjo(); }
 
   private natocaj(r: StanjeRoke, dt: number): void {
     const id = this.natakam[r.stran]; if (id === null) return; const g = this.g();

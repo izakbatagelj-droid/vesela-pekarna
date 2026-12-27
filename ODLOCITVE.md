@@ -13,7 +13,7 @@ Vsaka vrstica: odločitev, razlog, učinek na igralca, preverjanje.
 9. **Vitrina je vsak dan prazna.** Zaloga se ne prenaša v naslednji dan. Razlog: cilji dneva so primerljivi in merljivi. Pred prvim gostom je 20–40 sekund za pripravo.
 10. **Zvezdice.** Druga in tretja štejeta le, če je dosežen glavni cilj istega dne. Hrani se najboljši rezultat dneva.
 11. **Težavnost.** Vpliva na čas prihodov, potrpljenje, število dodatnih gostov, največ kosov na vrsto, čas do zažganega in pogostost namigov. Doseg rok in velikost tarč sta enaka. Večje naročilo dobi več potrpljenja.
-12. **Neskončni dan** se konča prostovoljno ali po treh gostih, ki odidejo nepostreženi, da ima rekord pomen.
+12. **Neskončni dan** se konča prostovoljno ali po treh gostih, ki odidejo nepostreženi, da ima rekord pomen. Pravilo pove obvestilo ob začetku.
 13. **Napitek se ohladi po 75 sekundah samo v zimskem poglavju.** Vsako poglavje ima eno svoje pravilo: potrpežljivi gostje, izdelek dneva, topli napitki, dva vala, dobro ime.
 14. **Dlan ne tone skozi pult.** Če je prava roka pod ploščo, se vidna rokavica s predmetom zadrži na njej. Globlje od 22 cm pod ploščo prijem ni mogoč.
 15. **Odprtje knjige ali pomoči ne izpusti predmeta.** Čas stoji. Če igralec medtem spusti stranski gumb, se predmet po zaprtju varno odloži. Testo in masa se nikoli ne izgubita.
@@ -21,5 +21,10 @@ Vsaka vrstica: odločitev, razlog, učinek na igralca, preverjanje.
 17. **Prosto pečenje, vadnica in mini igre odložijo začeti dan** in ga po izhodu vrnejo. Drugi načini pred prekinitvijo vprašajo.
 18. **Statična karta senc.** Sence se izrišejo samo ob spremembi prizora, premični predmeti imajo mehko stično senco. Razlog: Quest 3.
 19. **Seja zahteva 72 Hz**, če brskalnik to podpira, ker je to cilj specifikacije (privzeto je na Quest 3 lahko več).
-20. **Tipka B** ni v preglednici specifikacije. Dodana je kot bližnjica za razveljavitev; ista funkcija je vedno dosegljiva tudi z gumbom ob postaji.
+20. **Tipka B** ni v preglednici specifikacije. Dodana je kot bližnjica za razveljavitev. V skledi in pri torti je ista funkcija tudi na gumbu ob postaji, pri pijačah (odstrani limono, odlije sok) pa samo na tipki B.
 21. **Emulator brez CLI IWSDK.** `iwsdk dev up` zažene strežnik, njegov upravljani brskalnik pa se v oblaku ne prenese (`cdn.playwright.dev` je zunaj dovoljenega omrežja). Zato `scripts/e2e` vstavi isti emulator IWER neposredno v nameščeni Chromium in preizkuša produkcijsko gradnjo. Na domačem računalniku deluje tudi `npm run dev:iwsdk`, če Playwright sme prenesti brskalnik; tega nisem mogel potrditi.
+22. **Brez fizikalnega pogona (dopolnitev točke 1).** »Telesa za zaznavanje trkov« iz specifikacije niso izvedena dobesedno. Predmeti imajo določena mesta in padec na tla z vrnitvijo; dlan se ustavi na pultu, prijem pa je dovoljen do 22 cm pod ploščo, da sedeč igralec ne izgubi predmeta.
+23. **Tipka X** da prednost pripetemu receptu in testu, ki je že v skledi, šele nato trenutnemu naročilu. Tako se knjiga sredi dela ne preklopi na drug recept.
+24. **Prosto pečenje šteje dosežke za peko**, tudi »Cela knjiga«. Zgodbe, kovancev in zvezdic ne spremeni.
+25. **Besedila niso v eni sami datoteki.** Izdelki, recepti, gostje, dnevi, dosežki in slovnica so v `src/data` in `src/core/slovnica.ts`, napisi zaslonov pa stojijo ob zaslonih. Specifikacija želi eno mesto; premik tik pred prvim preizkusom na očalih bi prinesel več tveganja kot koristi, zato ostaja **odprto odstopanje**.
+26. **30. dan** zahteva štiri znane goste in nazadnje Marico, da se cilj ujema z besedilom.

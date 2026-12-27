@@ -7,7 +7,7 @@ import { MESTA, ORODJA } from '../data/postavitev';
 import { RECEPTI } from '../data/recepti';
 import { STRANKE, STRANKA_IDS, type StrankaId } from '../data/stranke';
 import { jeKoncan, jePijaca, ODLICNO, prestej, prilagodi, primerjaj, stavekNapake, type Napaka, type Ponudba } from './narocila';
-import { KOVANCI, kolicinaT, oblika, prosnja, stevnikT, SVECKE_T, steto, zacetnica } from './slovnica';
+import { KOVANCI, kolicinaT, manjkaGlagol, oblika, prosnja, stevnikT, SVECKE_T, steto, zacetnica } from './slovnica';
 import {
   DA, NE, RAZLICICA, type Dogodek, type Gost, type Izid, type Nacin, type Narocilo, type Predmet, type Profil, type Shranjeno, type StatistikaDneva, type Tek, type Tezavnost,
 } from './stanje';
@@ -242,9 +242,9 @@ export class Igra {
     if (t.nacin === 'zgodba') {
       const z = this.zvezdiceDneva(), prej = this.profil.zvezdice[t.dan - 1]!;
       if (z > 0) {
-        if (prej === 0) this.profil.kovanci += DNEVI[t.dan - 1]!.nagrada;
+        const nagrada = prej === 0 ? DNEVI[t.dan - 1]!.nagrada : 0;
         const novih = Math.max(0, z - Math.max(1, prej)); // druga in tretja zvezdica nagradita izziv, vsaka enkrat
-        this.profil.kovanci += novih * 8;
+        t.stat.nagrada = nagrada + novih * 8; this.profil.kovanci += t.stat.nagrada;
         this.profil.zvezdice[t.dan - 1] = Math.max(prej, z);
         if (t.dan === this.profil.dan) { if (t.dan < 30) this.profil.dan++; else this.profil.koncano = true; }
         this.nastaviStevec('dan', this.profil.koncano ? 30 : this.profil.dan - 1);
@@ -631,6 +631,16 @@ export class Igra {
     p.napredek = Math.min(1.3, (p.napredek ?? 0) + koliko);
     this.odda({ t: 'delo', id, op: 'nalij', koncan: false });
     return DA;
+  }
+  /** B ob pijačah: odstrani limono iz čaja ali odlije prelit oziroma načet sok. Zadnja postavljena posoda ima prednost. */
+  razveljaviPijaco(): Izid {
+    const naPultu = this.t.predmeti.filter((p) => p.v === 'kos' && p.mesto.startsWith('pijace.')).reverse(), caj = naPultu.find((p) => p.limona);
+    if (caj) { delete caj.limona; this.odda({ t: 'delo', id: caj.id, op: 'dodaj', koncan: false }); return DA; }
+    const koraki = RECEPTI.sok.koraki, tocenje = koraki.findIndex((k) => k.op === 'nalij' && !k.sestavina);
+    const sok = naPultu.find((p) => p.ref === 'sok' && (jeKoncan(p) ? (p.kakovost ?? 1) < 1 && tocenje === koraki.length - 1 : p.korak === tocenje && (p.napredek ?? 0) > 0));
+    if (!sok) return NE('Pri pijačah ni česa popraviti.');
+    sok.korak = tocenje; sok.napredek = 0; sok.kakovost = 1; sok.stanje = 'surovo'; delete sok.gotovOb;
+    this.odda({ t: 'delo', id: sok.id, op: 'nalij', koncan: false }); return DA;
   }
   koncajNatakanje(id: number): Izid {
     const p = this.poId.get(id), k = p && korakKosa(p); if (!p || k?.op !== 'nalij' || k.sestavina || k.postaja !== 'pijace') return NE('Ni česa zaključiti.');
@@ -1045,7 +1055,7 @@ export class Igra {
       case 'prodaj': je = s.prodano[c.izdelek] ?? 0; cilj = c.n; break;
       case 'speci': je = s.speceno[c.izdelek] ?? 0; cilj = c.n; break;
       case 'postrezi': je = s.postrezenih; cilj = c.n; break;
-      case 'gost': je = s.gostje.some((g) => g.kdo === c.kdo && (!c.izdelek || g.izdelki.includes(c.izdelek))) ? 1 : 0; break;
+      case 'gost': je = s.gostje.some((g) => g.kdo === c.kdo && (!c.izdelek || g.izdelki.includes(c.izdelek))) && s.postrezenih >= (c.vseh ?? 0) ? 1 : 0; break;
       case 'dogodek': je = s.dogodki.includes(c.id) ? 1 : 0; break;
       case 'vitrina': je = s.vitrinaNajvec[c.izdelek] ?? 0; cilj = c.n; break;
       case 'zasluzi': je = s.zasluzek; cilj = c.n; break;
@@ -1074,7 +1084,7 @@ export class Igra {
   stanjeNadgradnje(id: NadgradnjaId): { stopnja: number; najvec: number; cena: number | null; ucinek: string; razlog: string | null } {
     const n = NADGRADNJE[id], s = this.profil.nadgradnje[id], x = n.stopnje[s];
     if (!x) return { stopnja: s, najvec: n.stopnje.length, cena: null, ucinek: n.stopnje[s - 1]!.ucinek, razlog: 'Najvišja stopnja je že kupljena.' };
-    const razlog = this.profil.dan < x.odDne ? `Odklene se ${x.odDne}. dan.` : this.profil.kovanci < x.cena ? `Manjka še ${steto(x.cena - this.profil.kovanci, KOVANCI)}.` : null;
+    const razlog = this.profil.dan < x.odDne ? `Odklene se ${x.odDne}. dan.` : this.profil.kovanci < x.cena ? `${zacetnica(manjkaGlagol(x.cena - this.profil.kovanci))} še ${steto(x.cena - this.profil.kovanci, KOVANCI)}.` : null;
     return { stopnja: s, najvec: n.stopnje.length, cena: x.cena, ucinek: x.ucinek, razlog };
   }
   /** `pricakovana` je stopnja, ki jo je igralec videl: hiter dvojni pritisk ne kupi dveh stopenj. */
@@ -1090,7 +1100,7 @@ export class Igra {
   izberiVidez(k: VidezId, i: number): Izid {
     const cena = CENE_VIDEZA[k][i]; if (cena === undefined) return NE('Te različice ni.');
     if (!this.jeKupljen(k, i)) {
-      if (this.profil.kovanci < cena) return NE(`Manjka še ${steto(cena - this.profil.kovanci, KOVANCI)}.`);
+      if (this.profil.kovanci < cena) return NE(`${zacetnica(manjkaGlagol(cena - this.profil.kovanci))} še ${steto(cena - this.profil.kovanci, KOVANCI)}.`);
       this.profil.kovanci -= cena; this.profil.kupljeno.push(`${k}.${i}`); this.stej('okrasil', 1); this.odda({ t: 'nakup', id: `${k}.${i}` });
     }
     this.profil.videz[k] = i; this.odda({ t: 'shrani', razlog: 'videz' }); return DA;
@@ -1168,7 +1178,7 @@ export class Igra {
       const pripravljeno = t.predmeti.some((p) => jeKoncan(p) && !p.mesto.startsWith('prodaja.') && !p.mesto.startsWith('paket:') && g.narocilo!.vrstice.some((v) => v.izdelek === p.ref));
       if (r.some((y) => y.v === 'manjka' || y.v === 'prazno') && pripravljeno && !this.potrebe(true).length) return { besedilo: 'Izdelek je pripravljen. Položi ga na pladenj.', postaja: 'prodaja', recept: null };
       // na pladnju ni prav nekaj drugega kot količina: peka tega ne reši
-      if (!r.some((y) => y.v === 'manjka' || y.v === 'prazno')) return { besedilo: `Gost pravi: »${stavekNapake(x, g.narocilo!, STRANKE[g.kdo].spol)}«`, postaja: x.v === 'limona' ? 'pijace' : 'prodaja', recept: null };
+      if (!r.some((y) => y.v === 'manjka' || y.v === 'prazno')) { const naTorti = ['krema', 'svecke', 'jagode', 'borovnice', 'posip'].includes(x.v), dodatek = naTorti ? ' Popravi torto na vrtljivem stojalu.' : x.v === 'limona' ? (x.zeli ? ' Dodaj rezino limone.' : ' Čaj odnesi k pijačam, B odstrani limono.') : x.v === 'odvec' ? ' Odvečno vzemi s pladnja.' : ''; return { besedilo: `Gost pravi: »${stavekNapake(x, g.narocilo!, STRANKE[g.kdo].spol)}«${dodatek}`, postaja: naTorti ? 'okras' : x.v === 'limona' ? 'pijace' : 'prodaja', recept: null }; }
     }
     let i = this.aktivniRecept(); if (!i) return { besedilo: 'Oglej si knjigo receptov.', postaja: 'testo', recept: null };
     const iz = RECEPTI[i].izIzdelka, brez = !!iz && !t.predmeti.some((p) => p.v === 'kos' && p.ref === i);
