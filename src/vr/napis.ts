@@ -18,8 +18,7 @@ export class NapisRoke {
       const o = opis(); if (!o) { this.zmanjsaj(dt); return; } if (this.cas > zamik + 0.5) this.cas = zamik;
       const b = `${o.ime}|${o.namig}`; if (b !== this.besedilo) { this.besedilo = b; this.narisi(o.ime, o.namig); }
       k.position.set(o.p.x, o.p.y + o.dy + 0.085, o.p.z); k.visible = true;
-      // pri napravah z zaslončkom nad ročajem stoji napis pod ročajem, da stanje peke ostane vidno
-      if (/^(pecica|cvrtnik|vafelj)/.test(kljuc)) { const x = glava.x - o.p.x, z = glava.z - o.p.z, r = Math.hypot(x, z) || 1; k.position.set(o.p.x + (x / r) * 0.1, o.p.y - 0.15, o.p.z + (z / r) * 0.1); }
+      if (kljuc.startsWith('pecica')) k.position.y = o.p.y + 0.27; // nad pečico: zaslonček s stanjem peke in ročaj ostaneta vidna
     }
     this.merilo = Math.min(1, this.merilo + dt * 8); k.scale.setScalar(this.merilo);
     const dx = glava.x - k.position.x, dz = glava.z - k.position.z; k.rotation.set(-Math.atan2(glava.y - k.position.y, Math.hypot(dx, dz)), Math.atan2(dx, dz), 0, 'YXZ');
