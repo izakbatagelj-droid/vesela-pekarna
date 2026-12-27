@@ -13,6 +13,14 @@ dev/          razvojna galerija modelov (ni v produkciji)
 
 Pravila hranijo stanje, prikaz ga bere. Prikaz nikoli ne spreminja stanja mimo ukazov.
 
+## Hoja, puščica, dobava, prijem
+
+- `src/vr/hoja.ts`: tloris ovir in korak z drsenjem; brez odvisnosti od three.
+- `src/core/vodnik.ts`: ena sama naslednja poteza (`tarca`, `napis`) in kaj igralec že zna; `src/vr/puscica.ts` jo pokaže.
+- `src/core/dobava.ts` + `src/data/dobava.ts`: potrebe dneva, predlog, cene, škatle. Stanje: `profil.zaloga`, `tek.jutro`, `tek.kombi` in predmeti vrste `dostava`. Kombi: `src/view/okolje/kombi.ts`, znaki na posodah: `src/vr/zaloga.ts`.
+- `src/vr/prijemi.ts`: preglednica prijemov; lega v roki izhaja iz mej modela.
+- `src/core/prosto.ts` + `src/vr/povrsine.ts`: prosta mesta `prosto:<p|s>/x,y,z,yaw` in višinski zemljevid ravnih površin.
+
 ## Govor gostov
 
 `src/core/govor.ts` besedilo iz oblačka razdeli na posnete kose, `src/view/zvok/index.ts` jih predvaja zaporedoma iz `public/glas`. Odprtost ust je izračunana vnaprej (30 vrednosti na sekundo) in shranjena v `src/data/posnetki.json`. Če posnetka ni, lik mrmra s sintetičnim glasom iz `src/view/zvok/govor.ts`.

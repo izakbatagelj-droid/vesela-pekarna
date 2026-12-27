@@ -14,6 +14,7 @@ import {
 import { HLAJENJE, NAJVEC_OSEB, PRAVILA, VRNITEV_S_TAL, type Pravila } from './tezavnost';
 import type { IzdelekId, Korak, NapravaId, Okras, Opravilo, OrodjeId, Recept, Roka, SestavinaId } from './tipi';
 import { izgovorljive, sGlasom } from './govor';
+import { beriProsto, jeProsto, NAJVEC_PROSTIH } from './prosto';
 import { cenaKosarice, predlog, razdeliVSkatle, type Kosarica } from './dobava';
 import { IZ_PIPE, SKATEL, VOZNJA, V_SKATLI, ZAVOJ, vZalogi } from '../data/dobava';
 import { ZGODBICE } from '../data/pogovori';
@@ -146,7 +147,7 @@ export class Igra {
     const iz = p.mesto;
     if (this.zasedeno.get(iz) === p.id) this.zasedeno.delete(iz);
     p.mesto = mesto; if (mesto !== 'tla') { this.zasedeno.set(mesto, p.id); delete p.naTleh; delete p.tla; }
-    if (mesto !== 'tla' && !mesto.startsWith('roka.') && mesto !== 'robot') p.varno = mesto;
+    if (mesto !== 'tla' && !mesto.startsWith('roka.') && mesto !== 'robot' && !(p.v === 'orodje' && jeProsto(mesto))) p.varno = mesto; // orodje si vedno zapomni svoj dom
     this.odda({ t: 'premik', id: p.id, iz, v: mesto });
   }
   private pozabi(): void { this.zasedeno.clear(); this.poId.clear(); this.mestaV.clear(); this.podpis.ob = -1; }
@@ -272,6 +273,7 @@ export class Igra {
   /* ===================== mesta in lastništvo ===================== */
 
   mestoObstaja(m: string): boolean {
+    if (jeProsto(m)) return !!beriProsto(m);
     if (m.startsWith('orodje.')) return Number(m.slice(7)) < ORODJA.length;
     if (!VSA_MESTA.has(m)) return false;
     const v = vrstaMesta(m), i = Number(m.slice(m.indexOf('.') + 1));
@@ -320,6 +322,7 @@ export class Igra {
     }
     if (mesto === 'roka.leva' || mesto === 'roka.desna') return DA;
     if (!this.mestoObstaja(mesto)) return NE(besedila.igra.tegaMestaNi);
+    if (jeProsto(mesto)) return !jeProsto(p.mesto) && this.t.predmeti.filter((x) => jeProsto(x.mesto)).length >= NAJVEC_PROSTIH ? NE(besedila.igra.najprejPospraviPult) : DA; // kamor koli na ravno površino
     const v = vrstaMesta(mesto), zapora = this.zaprtaNaprava(mesto);
     if (zapora) return NE(zapora);
     switch (v) {
@@ -388,7 +391,7 @@ export class Igra {
 
   poloti(r: Roka, mesto: string): Izid {
     const p = this.vRoki(r); if (!p) return NE(besedila.igra.rokaJePrazna);
-    if (p.v === 'sestavina' || p.v === 'okras' || p.v === 'porcija') return this.uporabiVRoki(r, mesto);
+    if ((p.v === 'sestavina' || p.v === 'okras' || p.v === 'porcija') && !jeProsto(mesto)) return this.uporabiVRoki(r, mesto);
     const i = this.lahkoNa(p, mesto); if (!i.ok) return i;
     this.premakni(p, mesto);
     this.poOdlaganju(p);

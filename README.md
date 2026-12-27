@@ -14,6 +14,8 @@ Slika je posnetek dejanske igre v emulatorju IWER. Konceptne reference so v mapi
 - **Pet posebnih dogodkov**: Maričin spomin, Oskarjeva ocena, Pikina torta, šolska skupina, trije krogi za Brina.
 - **Štirje načini** (Zgodba, Neskončni dan, Brez časa, Prosto pečenje) in **tri težavnosti**.
 - **Trgovina, okraski, 30 dosežkov, pet mini iger**, robot Drobtinček in tri ločena mesta za shranjevanje.
+- **Dobava sestavin (zgodba).** Zjutraj v naročilnici izbereš sestavine, kombi jih pripelje pred vrata, ti pa škatle odneseš na mizo ob vratih in jih odpakiraš. Ura steče šele, ko je pekarna odprta. Posode se med peko praznijo: rumen znak pomeni malo, rdeč prazno. Sredi dneva naročiš na tablici ob mizi. Nujnih sestavin nikoli ne zmanjka zaradi denarja: razliko plača Marica. Izklop: Nastavitve → »Dobava: ne«.
+- **Odlaganje kamor koli.** Skodelico, sestavino, orodje ali izdelek lahko pustiš na pultu, mizici, stolu, klopi ali okenski polici. Rumen krog pokaže, kam bo stvar šla.
 - Gumb **Poglej demo** na začetni strani predvaja kratek predstavitveni video z zvokom.
 - Rumena puščica z napisom te vsako novo stvar nauči prvič: katero sestavino vzeti, kam jo dati, kaj odpreti. Ko jo enkrat opraviš, puščice zanjo ni več. Vrne se, če dolgo ne napreduješ ali pritisneš A. Izklopiš jo v nastavitvah.
 - Gostje govorijo slovensko: naročijo na glas, se zahvalijo in med čakanjem povejo zgodbico. Usta sledijo glasu. S prazno roko pokaži na gosta pri pultu in pritisni sprožilec, da ti pove zgodbico. Če še govori, počakaj, da konča.
@@ -68,7 +70,7 @@ Ukaz zgradi igro in izpiše naslov, na primer `https://192.168.1.20:8443/vesela-
 | `npm test` | Pravila, podatke, slovnico, shranjevanje, zvok, govor gostov, mini igre in simulacijo 30 dni |
 | `npm run build` | Produkcijsko gradnjo v `dist/` |
 | `npm run simulacija` | Izpiše rezultate po dnevih za vse tri težavnosti (`-- tezka` za eno) |
-| `npm run e2e` | Po gradnji odigra scenarije v aktivni seji WebXR z emulatorjem IWER, tudi cel 1. in 6. dan ter govor gostov (14 zagonov, do ure in pol; `-- marica` za izbranega) |
+| `npm run e2e` | Po gradnji odigra scenarije v aktivni seji WebXR z emulatorjem IWER, tudi cel 1. in 6. dan ter govor gostov (16 zagonov, do ure in pol; `-- marica` za izbranega) |
 
 Zadnji rezultati so v [STANJE.md](STANJE.md), odločitve v [ODLOCITVE.md](ODLOCITVE.md), načrt z dokazi v [NACRT.md](NACRT.md).
 

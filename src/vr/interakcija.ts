@@ -1,4 +1,4 @@
-import { BackSide, BufferAttribute, CircleGeometry, Group, Mesh, MeshBasicMaterial, RingGeometry, Vector3, type BufferGeometry, type Object3D } from 'three';
+import { BackSide, BufferAttribute, CircleGeometry, Group, Mesh, MeshBasicMaterial, Quaternion, RingGeometry, Vector3, type BufferGeometry, type Object3D } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { IMENA_SESTAVIN, jeVelik, korakKosa, type Igra } from '../core/igra';
 import { jeKoncan, jePijaca } from '../core/narocila';
@@ -6,10 +6,11 @@ import { zacetnica } from '../core/slovnica';
 import type { Izid, Predmet } from '../core/stanje';
 import type { BarvaKreme, IzdelekId, OrodjeId, Roka, SestavinaId, VrstaOkrasa } from '../core/tipi';
 import { IZDELKI } from '../data/izdelki';
-import { KOSI, MESTA, PLOSCE, type Mesto } from '../data/postavitev';
+import { KOSI, MESTA, ORODJA, PLOSCE, type Mesto } from '../data/postavitev';
 import { konicaOrodja, TORTA_R } from '../view/hrana';
 import type { Ucinek } from '../view/zvok';
 import { snovDodatna } from '../view/kit/snovi';
+import { beriProsto, zapisiProsto } from '../core/prosto';
 import { Kretnja, type VhodKretnje } from './kretnje';
 import type { Predmeti } from './predmeti';
 import type { Prizor, Vir } from './prizor';
@@ -24,7 +25,9 @@ interface Cilj { id: string; p: Vector3; r: number }
 interface KljuciPredmeta { p: string; levo: string; desno: string; spredaj: string; sredina: string; mesta: string[] }
 
 const PECICE = ['pecica1', 'pecica2', 'pecica3'] as const, VIR_K = new Map<string, string>();
-const _v = new Vector3(), _w = new Vector3(), _k = new Vector3(), _l = new Vector3();
+const _v = new Vector3(), _w = new Vector3(), _k = new Vector3(), _l = new Vector3(), _k2 = new Vector3(), _q = new Quaternion(), Y = new Vector3(0, 1, 0), _dom = new Vector3();
+const DELOVNO = [['testo', 0.34, 0.22, 0], ['prodaja', 0.27, 0.15, 0], ['okras', 0.17, 0.17, 0]] as const;
+const MESTA_ORODIJ = (dom: string, z: Prizor): Vector3 => { const o = ORODJA[Number(dom.slice(7))]; return o ? z.okvirji.svet(o.postaja, o.na, _dom) : _dom.set(0, -9, 0); };
 const mesta = MESTA.filter((m) => !m.id.startsWith('orodje')), MESTO = new Map(mesta.map((m) => [m.id, m]));
 const zaVrsto = (v: 'pekac' | 'skleda' | 'paket' | 'razklad' | 'prag'): Mesto[] => mesta.filter((m) => m.id.startsWith(`${v}.`));
 const MESTA_ZA = { pekac: zaVrsto('pekac'), skleda: zaVrsto('skleda'), paket: zaVrsto('paket'), dostava: [...zaVrsto('razklad'), ...zaVrsto('prag')], kos: mesta.filter((m) => !/^(pekac|skleda|paket|razklad|prag)\./.test(m.id)) };
@@ -245,9 +248,9 @@ export class Interakcija {
   private polna(r: StanjeRoke, p: Predmet, dt: number): void {
     const s = r.stran, g = this.g(); this.cilj[s] = null; this.ciljKljuc[s] = ''; this.obrobe[s].nastavi(null);
     const vk = this.pr.vidi.get(p.id); if (vk) vk.koren.getWorldPosition(_k); else _k.copy(r.p);
-    const mesto = p.v === 'sestavina' || p.v === 'okras' ? this.ciljSestavine(p, r, _k) : this.najMesto(p, _k, s);
-    const id = mesto?.id ?? ''; if (id !== this.zadnjeMesto[s]) { this.zadnjeMesto[s] = id; if (id) { this.prav[s] = this.jePrav(p, id); this.od.tresljaj(s, this.prav[s] ? 0.22 : 0.1, 14); if (this.prav[s]) this.od.zvok('hover', mesto!.p, 0.5); } }
-    this.pokaziObroc(s, mesto?.p ?? null, mesto?.r ?? 0.06);
+    const mesto = p.v === 'sestavina' || p.v === 'okras' ? this.ciljSestavine(p, r, _k) : this.najMesto(p, _k, s), prosto = mesto ? null : this.prostaLega(p, s);
+    const id = mesto?.id ?? (prosto ? 'prosto' : ''); if (id !== this.zadnjeMesto[s]) { this.zadnjeMesto[s] = id; if (id === 'prosto') this.prav[s] = false; else if (id) { this.prav[s] = this.jePrav(p, id); this.od.tresljaj(s, this.prav[s] ? 0.22 : 0.1, 14); if (this.prav[s]) this.od.zvok('hover', mesto!.p, 0.5); } }
+    this.pokaziObroc(s, (mesto ?? prosto)?.p ?? null, (mesto ?? prosto)?.r ?? 0.06);
     if (r.prijemSpust) { this.odlozi(r, p, mesto, _k.clone()); return; }
     if (r.sprozilecPritisk) this.sprozilecZPredmetom(r, p, mesto);
     if (!g.vRoki(s)) return;
@@ -271,7 +274,22 @@ export class Interakcija {
       default: return false;
     }
   }
+  /** Posebna območja, kjer imajo stvari natančna mesta: deska, pladenj in vrtljivo stojalo. */
+  private naDelovnem(x: number, z: number): boolean {
+    for (const [post, w, d, dx] of DELOVNO) { _k2.set(x, 0, z); const o = this.z.okvirji.na(post); _k2.x -= o.position.x; _k2.z -= o.position.z; _k2.applyAxisAngle(Y, -o.rotation.y); if (Math.abs(_k2.x - dx) < w && Math.abs(_k2.z) < d) return true; } return false;
+  }
+  private kandidat: Record<Roka, Cilj> = { leva: { id: '', p: new Vector3(), r: 0 }, desna: { id: '', p: new Vector3(), r: 0 } };
+  /** Prosto mesto na najbližji ravni površini tik pod predmetom v roki. */
+  private prostaLega(p: Predmet, s: Roka): Cilj | null {
+    const v = this.pr.vidi.get(p.id), g = this.g(); if (!v) return null; v.koren.getWorldPosition(_l); if (p.v === 'orodje' && MESTA_ORODIJ(p.varno, this.z).distanceTo(_l) < 0.2) return null;
+    const r = Math.min(0.2, Math.max(0.022, ((v.sx + v.sz) / 4) * 0.82)), x = _l.x, y = _l.y, z = _l.z;
+    const zasedeno = (px: number, pz: number, h: number): boolean => { if (this.naDelovnem(px, pz)) return true; for (const q of this.pr.vidi.values()) { if (q.id === p.id || q.vsebnik || q.mesto.startsWith('roka.') || q.mesto === 'robot') continue; q.koren.getWorldPosition(_k2); if (Math.abs(_k2.y - h) < 0.25 && Math.hypot(_k2.x - px, _k2.z - pz) < r + ((q.sx + q.sz) / 4) * 0.82) return true; } return false; };
+    if (!this.z.povrsine.najdi(x, y, z, r, zasedeno, _w)) return null;
+    v.koren.getWorldQuaternion(_q); _k2.set(0, 0, 1).applyQuaternion(_q); const yaw = Math.atan2(_k2.x, _k2.z), H = this.z.okvirji.pulti.position.y, pult = Math.abs(_w.y - H) < 0.03, c = this.kandidat[s];
+    c.id = zapisiProsto({ pult, x: _w.x, y: pult ? _w.y - H : _w.y, z: _w.z, yaw }); c.p.copy(_w); c.r = Math.max(0.04, r); return g.lahkoNa(p, c.id).ok ? c : null;
+  }
   private svetMesta(id: string, ven: Vector3): Vector3 {
+    const pr = beriProsto(id); if (pr) return ven.set(pr.x, pr.y + (pr.pult ? this.z.okvirji.pulti.position.y : 0), pr.z);
     const vp = /^(pekac|paket):(\d+)\/(\d+)$/.exec(id);
     if (vp) { const v = this.pr.vidi.get(Number(vp[2])); if (!v) return ven.set(0, -9, 0); const i = Number(vp[3]); if (vp[1] === 'paket') return ven.set(0, 0.16, 0).applyMatrix4(v.koren.matrixWorld); return ven.set(((i % 3) - 1) * 0.11, 0.02, i < 3 ? -0.06 : 0.06).applyMatrix4(v.koren.matrixWorld); }
     const m = MESTO.get(id)!; return this.z.okvirji.svet(m.postaja, m.na, ven);
@@ -312,7 +330,8 @@ export class Interakcija {
   }
 
   private odlozi(r: StanjeRoke, p: Predmet, m: { id: string; p: Vector3 } | null, poz: Vector3): void {
-    const s = r.stran, g = this.g(); this.obroci[s].visible = false;
+    const s = r.stran, g = this.g(); this.obroci[s].visible = false; const nadKosem = KOSI.some((k) => Math.hypot(k.x - poz.x, k.z - poz.z) < DOSEG_KOSA), c = m || nadKosem ? null : this.prostaLega(p, s);
+    if (c && g.poloti(s, c.id).ok) { this.od.zvok('odlozi', poz); this.od.tresljaj(s, 0.2, 20); return; }
     if (p.v === 'orodje') { g.varnoOdlozi(s); this.od.zvok('odlozi', poz, 0.7); return; }
     // koš: šteje samo nad obročem (r = 0,147 m), sicer bi krof ob desnem robu cvrtnika (0,18 m stran) pristal v smeteh
     for (const k of KOSI) { const dk = Math.hypot(k.x - poz.x, k.z - poz.z); if (dk < DOSEG_KOSA && !(m && Math.hypot(m.p.x - poz.x, m.p.z - poz.z) < dk) && poz.y > this.z.okvirji.pulti.position.y - 0.25) { const i = g.vKos(s); if (i.ok) { this.od.zvok('kos', poz); this.od.tresljaj(s, 0.3, 40); } if (g.vRoki(s)) g.varnoOdlozi(s); return; } }

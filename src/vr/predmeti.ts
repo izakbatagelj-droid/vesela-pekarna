@@ -7,6 +7,7 @@ import { RECEPTI } from '../data/recepti';
 import * as H from '../view/hrana';
 import { pekac as modelPekaca, zaboj } from '../view/naprave';
 import { snovSence } from '../view/kit/snovi';
+import { beriProsto } from '../core/prosto';
 import { Obmocje } from './mirujoci';
 import { legaVRoki, mejeModela, prijemZa, type Prijem } from './prijemi';
 import type { Okvirji } from './okvir';
@@ -102,6 +103,7 @@ export class Predmeti {
       return { stars: st?.koren ?? this.s.svet, merilo };
     }
     if (m.startsWith('roka.')) { merilo = this.vDlani(p, pos, q, rokaMesta(m)); return { stars: this.s.roka[rokaMesta(m)], merilo }; }
+    const pr = beriProsto(m); if (pr) { pos.set(pr.x, pr.y, pr.z); q.setFromAxisAngle(Y, pr.yaw); return { stars: pr.pult ? this.o.pulti : this.s.svet, merilo }; }
     if (m === 'robot') return { stars: this.s.robot, merilo };
     if (m === 'stojalo.0') return { stars: this.s.stojalo, merilo };
     if (m === 'tla') { pos.set(p.tla![0], 0.01, p.tla![2]); return { stars: this.s.svet, merilo }; }

@@ -14,6 +14,7 @@ import { PLAST_SKRITA as PLAST_OBROBE } from './mirujoci';
 import { Okvirji, type ImePostaje } from './okvir';
 import { Izrez, meritveRazreza, razrezi, razstavi } from './razrez';
 import { PrikazZaloge } from './zaloga';
+import { Povrsine } from './povrsine';
 import { besedila } from '../data/besedila';
 
 export interface Vir { vrsta: 'sestavina' | 'okras' | 'posoda' | 'embalaza'; id: string; postaja: ImePostaje; na: T3; koren: Object3D }
@@ -33,6 +34,12 @@ export class Prizor {
   readonly blagajna = new N.Blagajna(); readonly kovancnik = new N.Kovancnik(); readonly vitrina = new N.Vitrina();
   readonly stojalo = new N.Stojalo(); readonly ozemalnik = new N.Ozemalnik(); readonly ura = N.ura(); readonly delci = new N.Delci();
   readonly robot = new Drobtincek(); readonly talni = talniCilji();
+  /** Ravne površine za odlaganje; na novo jih prebere, ko se oprema ali višina pulta spremeni. */
+  readonly povrsine = new Povrsine(); private kljucPovrsin = '';
+  private osveziPovrsine(g: Igra): void {
+    const k = `${this.okvirji.pulti.position.y}|${g.stPecic()}|${g.mestVitrine()}|${this.okolje.poglavje}|${this.kljuc}`; if (k === this.kljucPovrsin) return; this.kljucPovrsin = k;
+    this.povrsine.zgradi([this.okolje.koren, this.okvirji.pulti], (o) => /^(ulica|strop|vrata|visece|predmet:|postaja:prag|lise|mirujoci)/.test(o.name));
+  }
   readonly zaloga = new PrikazZaloge(); readonly tablicaDobave = new Group();
   readonly viri: Vir[] = []; readonly nadevi: Vir[] = [];
   private lutka: Object3D | null = null; private lutkaV = -1; private kljucNadevov = ''; private robotPot = 0; private kljuc = '';
@@ -122,6 +129,7 @@ export class Prizor {
       this.vodiRobota(g, dt);
     }
     for (const n of this.naprave) if (n.koren.visible) n.posodobi(dt, t);
+    if (tk) this.osveziPovrsine(g);
     if (this.sence > 0) { this.sence -= dt; if (this.sence <= 0) this.svetloba.osveziSence(); }
     this.izrez.posodobi();
   }

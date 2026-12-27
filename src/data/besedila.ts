@@ -31,6 +31,7 @@ export const besedila = {
     naDeskoGreTesto: 'Na desko gre testo.',
     masaGreVModelcekNaPekacu: 'Masa gre v modelček na pekaču, v ponev ali v pekač za vaflje.',
     manjsiKosPoloziNaRobDeske: 'Manjši kos položi na rob deske.',
+    najprejPospraviPult: 'Najprej pospravi nekaj stvari s pultov.',
     najprejPospraviDesko: 'Najprej pospravi desko.',
     taKosPotrebujeCeloDesko: 'Ta kos potrebuje celo desko.',
     vCvrtnikGredoOblikovaniKrofi: 'V cvrtnik gredo oblikovani krofi.',
