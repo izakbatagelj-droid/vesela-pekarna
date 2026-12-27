@@ -5,8 +5,9 @@ if (process.argv.includes('--dvoje')) {
   const { h, g, zapri } = await dveSeji({ meritev: true });
   try {
     await h.lahko(false);
-    await h.poglej(0, 1.25, 0.65);
+    await h.poglej(...await g.igra('(a)=>a.glava.toArray()'));
     await h.slicic(4);
+    await h.p.waitForFunction('window.__pekarna.soba.promet.ms > 0', null, { timeout: 15000 });
     const m = () => h.igra('(a)=>{const r=a.world.renderer,N=r.xr.getCamera().cameras.length||1;return{klici:r.info.render.calls/N,trikotniki:r.info.render.triangles/N,js:a.casRisanja}}');
     const skupaj = await h.igra('async(a)=>({...await a.soba.statistika(),ob:performance.now()})');
     const oba = await m();
@@ -14,7 +15,7 @@ if (process.argv.includes('--dvoje')) {
     await h.slicic(6);
     const sam = await m();
     await h.igra('(a)=>a.soigralec.koren.traverse(o=>o.layers.enable(0))');
-    await h.slicic(18);
+    await h.p.waitForTimeout(5000);
     const po = await h.igra('async(a)=>({...await a.soba.statistika(),ob:performance.now()})');
     const sekund = (po.ob - skupaj.ob) / 1000;
     console.log(JSON.stringify({ sekund, brezLika: sam, sSoigralcem: oba, dodatnihKlicev: oba.klici - sam.klici,

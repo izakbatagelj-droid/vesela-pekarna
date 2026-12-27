@@ -32,7 +32,7 @@ export async function zazeni({ poizvedba = 'razvoj', w = 400, h = 300, xr = true
 /** Vhodi gredo samo prek navideznih očal in krmilnikov; __pekarna se uporablja za branje položajev in stanja. */
 export class Emulator {
   constructor(p) { this.p = p; }
-  async pripravljeno() { await this.p.waitForFunction('window.__pekarna', null, { timeout: 240000 }).catch((e) => {
+  async pripravljeno() { await this.p.waitForFunction('window.__pekarna', null, { timeout: 120000 }).catch((e) => {
     throw new Error(`Pekarna se ni pripravila. ${this.napake?.join(' | ') ?? ''}`, { cause: e });
   }); }
   async vstopi() { await this.pripravljeno(); await this.klikStran(); await this.p.waitForFunction('!!window.__pekarna.world.session', null, { timeout: 30000 }); await this.lahko(true); await this.cakaj(1.2); }

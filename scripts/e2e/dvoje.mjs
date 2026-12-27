@@ -137,6 +137,31 @@ async function scenarij() {
     assert.equal(await h.igra('(a)=>a.g.tek.stat.postrezenih'), 1);
     await g.slika('dvoje-povzetek.png');
     console.log(' ✓ gostitelj ustavi in zaključi dan, oba vidita povzetek');
+
+    await h.klik('meni');
+    await h.klik('nastavitve');
+    await h.klik('dobava');
+    await h.klik('nazaj');
+    await h.klik('nadaljuj');
+    await h.klik('odpri');
+    assert.equal((await h.stanje()).zaslon, 'dobava');
+    await h.klik('naroci');
+    await g.p.waitForFunction('window.__pekarna.g.tek?.predmeti.some(p=>p.mesto.startsWith("prag."))');
+    await g.cakaj(1.2);
+    const skatla = await g.igra('(a)=>a.g.tek.predmeti.filter(p=>p.mesto.startsWith("prag.")).at(-1).id');
+    const cilji = await g.igra('(a)=>a.teleport.cilji.map(c=>c.postaja)');
+    await gi.na(cilji.indexOf('prag'));
+    await gi.primiTarco('desna', `p${skatla}`);
+    await drziNa(h, skatla, 'roka2.desna');
+    await gi.na(cilji.indexOf('razklad'));
+    await odlozi(gi, 'desna', 'razklad.0', skatla);
+    await drziNa(h, skatla, 'razklad.0');
+    await hi.sprozi('leva', `p${skatla}`);
+    await g.p.waitForFunction((id) => window.__pekarna.g.predmet(id)?.odprt, skatla);
+    await hi.sprozi('leva', `p${skatla}`);
+    await g.p.waitForFunction('Object.values(window.__pekarna.g.profil.zaloga).some(n=>n>0)');
+    assert.deepEqual(await stanjeShrambe(g), gshramba);
+    console.log(' ✓ gost odnese dostavljeno škatlo, gostitelj jo odpre in oba vidita zalogo');
     assert.deepEqual([...h.napake, ...g.napake], []);
   } catch (e) {
     console.error(await Promise.all([h, g].map((x) => x.stanje().catch(() => null))));
