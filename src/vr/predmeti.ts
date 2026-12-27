@@ -21,6 +21,9 @@ interface Vid { id: number; koren: Group; model: Object3D; kljuc: string; mesto:
 const _p = new Vector3(), _q = new Quaternion(), _s = new Vector3(), _m = new Matrix4(), Y = new Vector3(0, 1, 0), X = new Vector3(1, 0, 0);
 const _q2 = new Quaternion(), _inv = new Matrix4(), _okrog = new Vector3();
 const BREZ_SENCE = /^(roka|vitrina|pekac:|paket:|orodje|robot|cvrtnik|ponev|vafelj|stojalo|pekac\.pecica)/;
+/** Najprej samostojni predmeti, nato vsebina pekačev in paketov. */
+const PRVI_IN_VSEBINA = [true, false] as const;
+const rokaMesta = (m: string): Roka => (m === 'roka.leva' ? 'leva' : 'desna');
 const gladko = (t: number): number => t * t * (3 - 2 * t);
 
 export interface Sidra {
@@ -95,7 +98,7 @@ export class Predmeti {
       } else { const t = p.ref === 'torta'; pos.set(t ? 0 : ((i % 3) - 1) * 0.045, t ? 0.012 : 0.05 + Math.floor(i / 3) * 0.05, t ? 0 : ((i * 7) % 3 - 1) * 0.012); q.setFromAxisAngle(X, t ? 0 : -0.9); merilo = t ? 1 : 0.8; }
       return { stars: st?.koren ?? this.s.svet, merilo };
     }
-    if (m.startsWith('roka.')) { this.vDlani(p, pos, q); return { stars: this.s.roka[m.slice(5) as Roka], merilo }; }
+    if (m.startsWith('roka.')) { this.vDlani(p, pos, q); return { stars: this.s.roka[rokaMesta(m)], merilo }; }
     if (m === 'robot') return { stars: this.s.robot, merilo };
     if (m === 'stojalo.0') return { stars: this.s.stojalo, merilo };
     if (m === 'tla') { pos.set(p.tla![0], 0.01, p.tla![2]); return { stars: this.s.svet, merilo }; }
@@ -133,7 +136,7 @@ export class Predmeti {
   /** Mirujoče predmete vsake postaje izriše združene; naenkrat prezida največ eno postajo. */
   private zdruzi(dt: number): void {
     for (const o of this.obmocja.values()) o.stevilo = o.cakajo = 0;
-    for (const pr of [true, false]) for (const v of this.vidi.values()) {
+    for (const pr of PRVI_IN_VSEBINA) for (const v of this.vidi.values()) {
       if ((v.vsebnik === 0) !== pr) continue; const st = pr ? undefined : this.vidi.get(v.vsebnik); let m: Obmocje | null = null;
       if (v.t >= 1 && v.koren.visible) { if (st) m = st.miruje; else if (v.okvir) { m = this.obmocja.get(v.obmocje) ?? null; if (!m) { m = new Obmocje(v.okvir); this.obmocja.set(v.obmocje, m); } } }
       const pv = st ? st.premik : 0;
@@ -178,7 +181,7 @@ export class Predmeti {
     }
     // pekač v roki ostane vodoraven, sledi le zasuku okoli navpičnice
     if (p.mesto.startsWith('roka.') && (p.v === 'pekac' || p.v === 'skleda' || p.ref === 'torta' || this.jePosoda(p))) {
-      const st = this.s.roka[p.mesto.slice(5) as Roka]; st.getWorldQuaternion(_q); _p.set(0, 0, -1).applyQuaternion(_q); const yaw = Math.atan2(-_p.x, -_p.z);
+      const st = this.s.roka[rokaMesta(p.mesto)]; st.getWorldQuaternion(_q); _p.set(0, 0, -1).applyQuaternion(_q); const yaw = Math.atan2(-_p.x, -_p.z);
       v.koren.quaternion.copy(_q.invert()).multiply(_q2.setFromAxisAngle(Y, yaw));
     }
     v.koren.visible = !v.vPaketu || !!this.g().predmet(v.vsebnik)?.odprt;

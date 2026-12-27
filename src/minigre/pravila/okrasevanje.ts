@@ -95,7 +95,7 @@ export class Okrasevanje extends Pravila {
     const pritisk = this.gumba[0]!.preveri(dt, roke, this.drzi) ?? this.gumba[1]!.preveri(dt, roke, this.drzi);
     if (pritisk) {
       this.zvok('gumb'); this.tresi(pritisk);
-      if (this.pokritost < 0.1) { this.odzovi('Najprej nanesi nekaj kreme.'); return; }
+      if (this.pokritost < 0.1 && this.kepice.length < NAJVEC_KEPIC) { this.odzovi('Najprej nanesi nekaj kreme.'); return; }
       this.zakljuciTorto();
     } else if (this.pokritost >= 0.97 && !this.brizga.leva && !this.brizga.desna) this.zakljuciTorto();
   }
