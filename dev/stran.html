@@ -1,0 +1,8 @@
+<!doctype html><html lang="sl"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Stran</title>
+<script type="module">
+import { ustvariStran } from '../src/stran/index.ts';
+const q = new URLSearchParams(location.search), klici = []; window.klici = klici;
+const s = ustvariStran(document.body, { zacni: () => klici.push(['zacni', navigator.userActivation?.isActive]), preveriZnova: () => klici.push(['znova']), ...(q.has('pogled') ? { predogled: () => klici.push(['predogled']) } : {}) });
+s.stanje(q.get('koda') ? { vrsta: 'napaka', koda: q.get('koda') } : { vrsta: q.get('s') ?? 'pripravljeno', delez: 0.42 });
+if (q.get('o')) s.opozorilo(q.get('o')); window.stran = s;
+</script></html>
