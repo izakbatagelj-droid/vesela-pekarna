@@ -8,7 +8,7 @@ const M = 'src/view/liki/', b = readFileSync(`${M}liki.bin`), { kazalo, liki } =
 
 describe('vnaprej pripravljeni liki', () => {
   it('datoteka ustreza trenutni kodi (sicer: node scripts/speci-like.mjs)', () => {
-    const h = createHash('sha1'); for (const f of ['gradnja', 'obraz', 'oblacila', 'videz', 'priprava']) h.update(readFileSync(`${M}${f}.ts`));
+    const h = createHash('sha1'); for (const f of ['gradnja', 'obraz', 'oblacila', 'videz', 'priprava', 'telo']) h.update(readFileSync(`${M}${f}.ts`));
     expect(kazalo.odtis).toBe(h.digest('hex').slice(0, 12));
   });
   it('vseh 15 likov je v proračunu 7000 trikotnikov in brez neveljavnih števil', () => {

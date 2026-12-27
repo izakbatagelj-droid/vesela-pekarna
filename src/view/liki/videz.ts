@@ -520,7 +520,7 @@ function pletena(g: Glava, barva: number, temna: number, o: { na: V3; kot: V3; r
 
 /* ---------- sestavljanje geometrij ---------- */
 
-export interface GeometrijeLika { trup: BufferGeometry; glava: BufferGeometry; obraz: BufferGeometry; nadlaket: BufferGeometry; podlaketL: BufferGeometry; podlaketD: BufferGeometry; noge: BufferGeometry; mere: MereLika }
+export interface GeometrijeLika { trup: BufferGeometry; glava: BufferGeometry; obraz: BufferGeometry; nadlaket: BufferGeometry; podlaketL: BufferGeometry; podlaketD: BufferGeometry; noge: BufferGeometry; mere: MereLika; /** Indeksi poenostavljenega združenega telesa (glej telo.ts); le v vnaprej pripravljenih likih. */ dalec?: Uint16Array }
 export interface MereLika { visina: number; vrat: number; glavaY: number; rama: V3; lu: number; lf: number; kolk: number; g: number }
 
 const shramba = new Map<LikId, GeometrijeLika>();

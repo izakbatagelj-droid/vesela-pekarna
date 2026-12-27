@@ -10,7 +10,7 @@ import { vstaviGeometrije } from './videz';
  */
 export const DELI_LIKA = ['trup', 'glava', 'obraz', 'nadlaket', 'podlaketL', 'podlaketD', 'noge'] as const;
 interface Zapis { n: number; i: number; m: number; s: number; u: number; ms: number; isto?: string }
-export interface Kazalo { odtis: string; liki: Record<string, { mere: MereLika; deli: Record<string, Zapis> }> }
+export interface Kazalo { odtis: string; liki: Record<string, { mere: MereLika; deli: Record<string, Zapis>; dalec?: number }> }
 
 const poravnaj = (x: number): number => (x + 3) & ~3;
 
@@ -27,7 +27,8 @@ export function zapisi(liki: Map<LikId, GeometrijeLika>, odtis: string): Uint8Ar
       daj(kv(p, s)); daj(Int8Array.from(q.getAttribute('normal').array, (x) => Math.round(x * 127))); daj(kv(u, su)); daj(Uint8Array.from(q.getAttribute('color').array, (x) => Math.round(Math.sqrt(Math.min(1, Math.max(0, x))) * 255))); daj(Uint16Array.from(q.index!.array));
       for (const m of mo) daj(kv(m.array, ms));
     }
-    k.liki[id] = { mere: g.mere, deli };
+    if (g.dalec) daj(g.dalec);
+    k.liki[id] = { mere: g.mere, deli, ...(g.dalec ? { dalec: g.dalec.length } : {}) };
   }
   const j = new TextEncoder().encode(JSON.stringify(k)), gl = poravnaj(j.length), v = new Uint8Array(4 + gl + dol).fill(32); new DataView(v.buffer).setUint32(0, gl, true); v.set(j, 4); let o = 4 + gl; for (const b of kosi) { v.set(b, o); o += b.length; }
   return v;
@@ -48,6 +49,7 @@ export function preberi(b: ArrayBuffer): { kazalo: Kazalo; liki: Map<LikId, Geom
       if (q.m) { g.morphTargetsRelative = true; g.morphAttributes.position = Array.from({ length: q.m }, () => new BufferAttribute(f16(q.n * 3, q.ms), 3)); }
       g.computeBoundingBox(); g.computeBoundingSphere(); ven[d] = g;
     }
+    if (z.dalec) { ven['dalec'] = new Uint16Array(b, o, z.dalec).slice(); o += poravnaj(z.dalec * 2); }
     liki.set(id as LikId, ven as unknown as GeometrijeLika);
   }
   return { kazalo, liki };
