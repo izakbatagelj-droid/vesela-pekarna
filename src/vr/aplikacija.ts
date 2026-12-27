@@ -126,7 +126,7 @@ export class Aplikacija {
     return new Promise((konec) => {
       const izvirna = xr.requestSession; let napaka: unknown = null;
       // SDK zavrnitev samo zapiše v konzolo; ovoj jo posreduje strani, da lahko igralcu razloži težavo.
-      const ovoj = (m: XRSessionMode, o?: XRSessionInit): Promise<XRSession> => { const p = izvirna.call(xr, m, o); p.then((s) => { s.addEventListener('end', () => this.konecSeje()); void s.updateTargetFrameRate?.(72)?.catch(() => undefined); // igra cilja na 72 Hz
+      const ovoj = (m: XRSessionMode, o?: XRSessionInit): Promise<XRSession> => { let p: Promise<XRSession>; try { p = izvirna.call(xr, m, o); } catch (e) { napaka = e; konec(kodaNapake(e)); throw e; } p.then((s) => { s.addEventListener('end', () => this.konecSeje()); void s.updateTargetFrameRate?.(72)?.catch(() => undefined); // igra cilja na 72 Hz
         konec(null); }, (e: unknown) => { napaka = e; konec(kodaNapake(e)); }); return p; };
       try { Object.defineProperty(xr, 'requestSession', { value: ovoj, configurable: true, writable: true }); this.world.launchXR(); } catch (e) { napaka = e; konec(kodaNapake(e)); } finally { delete (xr as unknown as Record<string, unknown>).requestSession; if (xr.requestSession !== izvirna) Object.defineProperty(xr, 'requestSession', { value: izvirna, configurable: true, writable: true }); }
       void napaka;
@@ -136,9 +136,9 @@ export class Aplikacija {
     this.world.renderMode = v === VisibilityState.NonImmersive && !document.body.classList.contains('ogled') ? 'on-demand' : 'continuous';
     if (v === VisibilityState.Visible) { this.stran?.stanje({ vrsta: 'vSeji' }); this.stran?.skrij(true); if (this.novaSeja) { this.novaSeja = false; this.umeriCez = 0.6; } // samo ob vstopu; po sistemskem meniju igralca ne premikamo
       this.zvok.premor(false); if (!this.zaslon && !this.g.tek) this.odpri(this.mesto ? 'meni' : 'mesta'); }
-    else if (v !== VisibilityState.NonImmersive) this.zacasniPremor(); // univerzalni meni ali sneta očala
+    else if (v !== VisibilityState.NonImmersive) { this.zacasniPremor(); if (v === VisibilityState.Hidden) this.zvok.premor(true); } // univerzalni meni ali sneta očala; ob snetih sličice ne tečejo, zato zvok ustavimo tukaj
   }
-  private novaSeja = true;
+  private novaSeja = true; private nakupOd = 0; // hiter dvojni pritisk ne sme kupiti dveh stopenj
   private konecSeje(): void { this.novaSeja = true; this.zacasniPremor(); this.shrani(); this.zvok.premor(true); this.stran?.skrij(false); this.stran?.stanje({ vrsta: 'pripravljeno' }); }
   /** Izguba fokusa: vse se ustavi, nadaljevanje je igralčeva odločitev. */
   private zacasniPremor(): void { if (this.mini && !this.zaslon && this.mini.stanje.faza === 'igra') { this.preklopiPremor(); return; } if (this.g.tek && !this.g.tek.koncan && !this.zaslon && !this.mini) this.odpri('premor'); this.shrani(); }
@@ -278,7 +278,7 @@ export class Aplikacija {
         else if (a === 'visina') { if (b === 'umeri') this.umeri(); else n.visinaPulta = Math.max(0.55, Math.min(1.15, Math.round((n.visinaPulta + (b === 'vec' ? 0.02 : -0.02)) * 100) / 100)); } else if (a === 'tezavnost') { g.profil.tezavnost = b as Tezavnost; if (g.tek && !g.tek.koncan && g.tek.nacin !== 'prosto') this.obvesti({ vrsta: 'namig', naslov: 'Nova težavnost velja od naslednjega dne.' }, true); } else if (a === 'sumniki') { this.odpri('sumniki', true); return; }
         this.uporabiProfil(); this.shrani(); this.narisi(); return;
       }
-      case 'trgovina': if (id.startsWith('kupi.')) { const x = id.slice(5) as NadgradnjaId, st = g.profil.nadgradnje[x], i = g.kupi(x, st); this.trgSporocilo = i.ok ? `${NADGRADNJE[x].ime}: kupljeno!` : i.razlog ?? ''; this.zvok.ucinek(i.ok ? 'blagajna' : 'napaka'); this.obdelajDogodke(); this.narisi(); } return;
+      case 'trgovina': if (id.startsWith('kupi.')) { if (this.t < this.nakupOd) return; this.nakupOd = this.t + 0.6; const x = id.slice(5) as NadgradnjaId, st = g.profil.nadgradnje[x], i = g.kupi(x, st); this.trgSporocilo = i.ok ? `${NADGRADNJE[x].ime}: kupljeno!` : i.razlog ?? ''; this.zvok.ucinek(i.ok ? 'blagajna' : 'napaka'); this.obdelajDogodke(); this.narisi(); } return;
       case 'okraski': {
         if (id === 'nazaj') { this.predogled = false; this.prizor.videz(this.videzPredogleda()); this.nazaj(); return; } if (id.startsWith('skupina.')) { this.okrasSkupina = id.slice(8) as VidezId; this.okrasIzbran = g.profil.videz[this.okrasSkupina]; this.predogled = false; } else if (id.startsWith('razlicica.')) { this.okrasIzbran = Number(id.slice(10)); this.predogled = true; } else if (id === 'predogled') this.predogled = !this.predogled; else if (id === 'vrni') { this.predogled = false; this.okrasIzbran = g.profil.videz[this.okrasSkupina]; } else if (id === 'potrdi') { const i = g.izberiVidez(this.okrasSkupina, this.okrasIzbran); this.zvok.ucinek(i.ok ? 'odklep' : 'napaka'); this.predogled = false; this.obdelajDogodke(); this.uporabiProfil(); }
         this.prizor.videz(this.videzPredogleda()); this.narisi(); return;
