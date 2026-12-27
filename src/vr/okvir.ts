@@ -13,7 +13,7 @@ export class Okvirji {
       const g = new Group(); g.name = `postaja:${k}`; g.position.set(v.x, 0, v.z); g.rotation.y = v.yaw; this.pulti.add(g); this.o.set(k as ImePostaje, g);
     }
   }
-  visina(h: number): void { this.pulti.position.y = h; this.pulti.updateMatrixWorld(true); }
+  visina(h: number): void { this.pulti.position.y = h; this.o.get('prag')!.position.y = 0.92 - h; /* zunaj ni pulta */ this.pulti.updateMatrixWorld(true); }
   na(p: ImePostaje): Group { return this.o.get(p)!; }
   svet(p: ImePostaje, na: T3, ven = new Vector3()): Vector3 { return ven.set(na[0], na[1], na[2]).applyMatrix4(this.na(p).matrixWorld); }
 }

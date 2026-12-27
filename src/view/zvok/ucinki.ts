@@ -1,6 +1,6 @@
 import type { Platno } from './sint';
 
-export type Ucinek = 'prijem'|'odlozi'|'padec'|'sestavina'|'tekocina'|'mesalnikStart'|'mesalnikKonec'|'gneti'|'valjar'|'rez'|'oblikuj'|'namazi'|'posip'|'napolni'|'zvij'|'obrni'|'vrataPecicaOdpri'|'vrataPecicaZapri'|'cvrtje'|'peceno'|'surovo'|'opozoriloPeke'|'zazgano'|'zvonecVrat'|'blagajna'|'kovanci'|'uspeh'|'napaka'|'gumb'|'hover'|'stran'|'teleport'|'obrat'|'zvezdica'|'dosezek'|'odklep'|'konecDneva'|'pakiranje'|'kos'|'robot'|'robotCaka'|'stisni'|'svecke'|'korak';
+export type Ucinek = 'prijem'|'odlozi'|'padec'|'sestavina'|'tekocina'|'mesalnikStart'|'mesalnikKonec'|'gneti'|'valjar'|'rez'|'oblikuj'|'namazi'|'posip'|'napolni'|'zvij'|'obrni'|'vrataPecicaOdpri'|'vrataPecicaZapri'|'cvrtje'|'peceno'|'surovo'|'opozoriloPeke'|'zazgano'|'zvonecVrat'|'hupa'|'blagajna'|'kovanci'|'uspeh'|'napaka'|'gumb'|'hover'|'stran'|'teleport'|'obrat'|'zvezdica'|'dosezek'|'odklep'|'konecDneva'|'pakiranje'|'kos'|'robot'|'robotCaka'|'stisni'|'svecke'|'korak';
 
 export interface OpisUcinka {
   /** Glasnost učinka pred skupnim vodilom (umerjeno s scripts/zvok-izris.mjs). */
@@ -68,6 +68,7 @@ export const UCINKI: Record<Ucinek, OpisUcinka> = {
   surovo: { moc: 0.45, prednost: 2, odmev: .1, hrtf: true, igraj: (p) => niz(p, 'les', .16, .4, [[392, 0], [329.6, .14]]) },
   opozoriloPeke: { moc: 0.71, prednost: 3, odmev: .12, hrtf: true, igraj: (p) => niz(p, 'les', .22, .5, [[659.3, 0], [523.3, .15], [659.3, .5], [523.3, .65]]) },
   zazgano: { moc: 0.69, prednost: 3, odmev: .1, hrtf: true, igraj: (p) => { p.sum({ tip: 'lowpass', f: 1500, f2: 350, d: .6, a: .06, v: .42, barva: 'roza' }); [311, 277, 233].forEach((f, i) => p.ton({ f, f2: f * .97, t: .1 + i * .2, d: i === 2 ? .45 : .2, a: .02, r: .1, v: .26, val: 'klarinet', lp: 1300 })); } },
+  hupa: { moc: 0.8, prednost: 3, odmev: .25, hrtf: true, igraj: (p) => { for (const [t, d] of [[0, .13], [.2, .26]] as const) for (const [f, v] of [[392, .3], [494, .22]] as const) p.ton({ f, t, d, a: .012, r: .06, v, val: 'robot', lp: 1700 }); } },
   zvonecVrat: { moc: 0.90, prednost: 3, odmev: .3, hrtf: true, igraj: (p) => { for (const [f, t, v] of [[1480, 0, 1], [1865, .085, .75], [1480, .19, .6], [1865, .3, .42], [1480, .43, .25]]) p.zvon(f, t, .85, .26 * v, 'zvonec'); } },
   blagajna: { moc: 0.73, prednost: 3, odmev: .15, igraj: (p) => {
     p.sum({ f: 1300, d: .045, v: .5, q: 1.4 }); p.sum({ f: 800, t: .06, d: .05, v: .45, q: 1.4 });

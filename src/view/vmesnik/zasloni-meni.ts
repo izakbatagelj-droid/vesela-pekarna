@@ -152,9 +152,9 @@ export function zaslonPremor(p: Plosca, m: ModelPremora, ikone: Ikone): void {
 /* ---------- 8 nastavitve ---------- */
 export interface ModelNastavitev {
   /** 0..10 */ glasba: number; /** 0..10 */ ucinki: number; zvok: boolean; polozaj: 'sedim' | 'stojim';
-  /** višina pulta v centimetrih */ visinaCm: number; vibracije: boolean; tezavnost: Tezavnost; /** prosta hoja namesto teleporta */ hoja?: boolean; puscica?: boolean;
+  /** višina pulta v centimetrih */ visinaCm: number; vibracije: boolean; tezavnost: Tezavnost; /** prosta hoja namesto teleporta */ hoja?: boolean; puscica?: boolean; dobava?: boolean;
 }
-/** Gumbi: glasba.manj, glasba.vec, ucinki.manj, ucinki.vec, zvok, polozaj.sedim, polozaj.stojim, visina.manj, visina.vec, visina.umeri, vibracije, tezavnost.lahka|srednja|tezka, hoja, puscica, sumniki, nazaj. */
+/** Gumbi: glasba.manj, glasba.vec, ucinki.manj, ucinki.vec, zvok, polozaj.sedim, polozaj.stojim, visina.manj, visina.vec, visina.umeri, vibracije, tezavnost.lahka|srednja|tezka, hoja, puscica, dobava, sumniki, nazaj. */
 export function zaslonNastavitve(p: Plosca, m: ModelNastavitev, _ikone: Ikone): void {
   p.narisi((c, w, _h, d) => {
     glava(c, d, w, besedila.zasloniMeni.nastavitve, { nazaj: true });
@@ -181,8 +181,9 @@ export function zaslonNastavitve(p: Plosca, m: ModelNastavitev, _ikone: Ikone): 
     gumb(c, d, { id: 'visina.umeri', napis: besedila.zasloniMeni.umeriVisino, ikona: 'dlan', x: x + 60, y: 414, w: W - 120, h: 70, vrsta: 'glavni', vel: 26 });
     x = polje(1, 510, 152, 'tezavnost', besedila.zasloniMeni.tezavnost2); const w3 = (W - 56) / 3;
     (['lahka', 'srednja', 'tezka'] as const).forEach((t, i) => gumb(c, d, { id: `tezavnost.${t}`, napis: IME_TEZAVNOSTI[t], x: x + 18 + i * (w3 + 10), y: 576, w: w3, h: 70, vrsta: m.tezavnost === t ? 'glavni' : 'miren', izbran: m.tezavnost === t, vel: 23 }));
-    gumb(c, d, { id: 'hoja', napis: m.hoja === false ? besedila.zasloniMeni.premikSkok : besedila.zasloniMeni.premikHoja, x: X[0], y: 594, w: 160, h: 68, vrsta: 'glavni', vel: 21 });
-    gumb(c, d, { id: 'puscica', napis: m.puscica === false ? besedila.zasloniMeni.puscicaNe : besedila.zasloniMeni.puscicaDa, x: X[0] + 170, y: 594, w: 160, h: 68, vrsta: m.puscica === false ? 'miren' : 'glavni', vel: 21 });
-    gumb(c, d, { id: 'sumniki', napis: besedila.zasloniMeni.crkeCSZ, x: X[0] + 340, y: 594, w: W - 340, h: 68, vrsta: 'miren', vel: 21 });
+    gumb(c, d, { id: 'hoja', napis: m.hoja === false ? besedila.zasloniMeni.premikSkok : besedila.zasloniMeni.premikHoja, x: X[0], y: 594, w: 114, h: 68, vrsta: 'glavni', vel: 19 });
+    gumb(c, d, { id: 'puscica', napis: m.puscica === false ? besedila.zasloniMeni.puscicaNe : besedila.zasloniMeni.puscicaDa, x: X[0] + 121, y: 594, w: 118, h: 68, vrsta: m.puscica === false ? 'miren' : 'glavni', vel: 19 });
+    gumb(c, d, { id: 'dobava', napis: m.dobava === false ? besedila.dobava.dobavaNe : besedila.dobava.dobavaDa, x: X[0] + 246, y: 594, w: 118, h: 68, vrsta: m.dobava === false ? 'miren' : 'glavni', vel: 19 });
+    gumb(c, d, { id: 'sumniki', napis: besedila.zasloniMeni.crkeCSZ, x: X[0] + 371, y: 594, w: W - 371, h: 68, vrsta: 'miren', vel: 19 });
   });
 }

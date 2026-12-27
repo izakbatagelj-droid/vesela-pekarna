@@ -19,7 +19,7 @@ export class Teleport {
   odprto: (i: number) => boolean = () => true;
   readonly cilji = CILJI;
   /** Začetna hitrost loka v m/s: z enim skokom doseže vsak cilj v pekarni. */
-  readonly hitrost = 7;
+  readonly hitrost = 7.7;
   /** Prosta hoja namesto teleporta; takrat krogov na tleh ni. */
   hoja = true;
   /** Gibljive ovire: gostje in robot. */

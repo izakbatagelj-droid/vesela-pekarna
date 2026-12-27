@@ -46,6 +46,16 @@ export class IgralecXR {
     }
     if (k.orodje) await this.e.spusti(r);
   }
+  /** Jutranja dobava do odprtja: naroči, počaka kombi, znosi škatle in jih odpakira. Vrne ceno. */
+  async dobava() {
+    const e = this.e; await e.cakaj(0.6); if ((await e.stanje()).zaslon !== 'dobava') return 0; const kov = () => e.igra('(a)=>a.g.profil.kovanci'), prej = await kov(), st = () => e.igra("(a)=>a.g.tek.predmeti.filter(p=>p.v==='dostava').map(p=>[p.id,p.mesto])");
+    await e.klik('naroci'); const cena = prej - (await kov()), C = await e.igra('(a)=>a.teleport.cilji.map(c=>c.postaja)'); await this.cakajNa("a.g.tek.predmeti.some(p=>p.v==='dostava')", 20); await e.cakaj(1.6);
+    for (let n = 0, s = await st(); s.length && n < 12; n++, s = await st()) {
+      if (!s.some((x) => x[1] === 'razklad.0')) { const id = s.sort((a, b) => (a[1] < b[1] ? 1 : -1))[0][0]; await this.na(C.indexOf('prag')); await this.primiTarco('desna', `p${id}`); await this.na(C.indexOf('razklad')); await this.spustiNa('desna', 'razklad.0'); }
+      const id = (await st()).find((x) => x[1] === 'razklad.0')[0]; for (let k = 0; k < 8 && (await st()).some((x) => x[0] === id); k++) await this.sprozi('leva', `p${id}`);
+    }
+    await this.cakajNa('!a.g.tek.jutro', 5); return cena;
+  }
   async cakajNa(izraz, s = 60) { for (let i = 0; i < s * 4; i++) { if (await this.e.igra(`(a)=>!!(${izraz})`)) return; await this.e.cakaj(0.25); } throw new Error(`Ni dočakano: ${izraz}`); }
 }
 export async function zacniDan(dan, o = {}) { const e = await zazeni({ hramba: shranjeno(dan, o.tez ?? 'srednja', o.kovanci ?? 50, o.nadgradnje ? 1 : 0), ...o.zazeni }); await e.vstopi(); await e.klik('mesto.0.nadaljuj'); await e.klik('nadaljuj'); const i = new IgralecXR(e, o.tiho); return { e, i }; }

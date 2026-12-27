@@ -9,7 +9,8 @@ import { RECEPTI } from '../src/data/recepti';
 
 export const mora = (i: Izid): void => { if (!i.ok) throw new Error(i.razlog); };
 export function nova(o: { dan?: number; nacin?: Nacin; tez?: Tezavnost; profil?: Partial<Profil>; gostje?: GostSpec[] } = {}): Igra {
-  const g = new Igra({ ...novProfil(), dan: o.dan ?? 30, tezavnost: o.tez ?? 'srednja', ...o.profil });
+  // dobavo preverja dobava.test.ts; ostali testi mehanik začnejo s polnimi posodami
+  const pr = novProfil(), g = new Igra({ ...pr, nastavitve: { ...pr.nastavitve, dobava: false }, dan: o.dan ?? 30, tezavnost: o.tez ?? 'srednja', ...o.profil });
   mora(g.zacniDan({ nacin: o.nacin ?? 'zgodba', dan: o.dan ?? 30 }));
   if (o.gostje) { g.tek!.seznam = o.gostje; g.tek!.prihodi = o.gostje.map((_, i) => ({ ob: 0.1, indeks: i })); }
   return g;

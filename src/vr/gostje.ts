@@ -49,25 +49,27 @@ export class Gostje {
     this.govor.nastaviGovor({ ime: s.ime, stavek: besedilo }); this.govorec = gost; this.govorDo = t + Math.max(2.4 + besedilo.length * 0.055, trajanje + 1.2); if (!trajanje) v.lik.govori(Math.min(3.2, besedilo.length * 0.06));
   }
 
+  /** Ob škatlah na pragu gredo gostje po drugi strani vrat. */
+  private mimo = 0;
   private pot(v: Vid, k: number): void {
     const c = VRSTA[k]!; v.mesto = k; v.yaw = c.yaw; const p = v.lik.koren.position; v.pot.length = 0;
-    if (p.z < VRATA.z + 0.3) { v.pot.push(PRAG.clone()); if (k >= 3) v.pot.push(new Vector3(1.4, 0, -3.15)); }
+    if (p.z < VRATA.z + 0.3) { v.pot.push(PRAG.clone().setX(PRAG.x + this.mimo)); if (k >= 3) v.pot.push(new Vector3(1.4, 0, -3.15)); }
     v.pot.push(new Vector3(c.x, 0, c.z)); v.dosegel = false;
   }
   private odhod(v: Vid): void {
     v.odhaja = true; const p = v.lik.koren.position; v.pot.length = 0;
     if (p.x < 1.4) { if (p.z > -1.8) v.pot.push(new Vector3(1.3, 0, -1.25), new Vector3(2.15, 0, -1.7)); else v.pot.push(new Vector3(Math.min(p.x, 0.4), 0, -3.15), new Vector3(1.6, 0, -3.15)); }
-    v.pot.push(new Vector3(VRATA.x - 0.1, 0, VRATA.z + 0.5), ZUNAJ.clone());
+    v.pot.push(new Vector3(VRATA.x - 0.1 + this.mimo * 1.3, 0, VRATA.z + 0.5), ZUNAJ.clone().setX(ZUNAJ.x + this.mimo));
   }
 
   posodobi(g: Igra, dt: number, t: number): void {
-    this.cas = t; const tek = g.tek; if (!tek) { if (this.vidi.size) this.ponastavi(); return; }
+    this.cas = t; this.mimo = g.kombiPredVrati ? 0.26 : 0; const tek = g.tek; if (!tek) { if (this.vidi.size) this.ponastavi(); return; }
     this.doOsvezitve -= dt; const osvezi = this.doOsvezitve <= 0; if (osvezi) { this.doOsvezitve = 0.1; this.pladenjPoln = tek.predmeti.some((p) => p.mesto.startsWith('prodaja.')); }
     for (const x of tek.gostje) {
       let v = this.vidi.get(x.id);
       if (!v) {
         const lik = this.bazen.get(x.kdo) ?? new Lik(x.kdo); this.bazen.delete(x.kdo);
-        const k = tek.gostje.indexOf(x); lik.koren.position.copy(ZUNAJ).add(_v.set((k % 2) * 0.5 - 0.25, 0, -k * 0.35)); lik.koren.rotation.y = 0; lik.spusti(); lik.senca.visible = false; this.koren.add(lik.koren);
+        const k = tek.gostje.indexOf(x); lik.koren.position.copy(ZUNAJ).add(_v.set(this.mimo || (k % 2) * 0.5 - 0.25, 0, -k * 0.35)); lik.koren.rotation.y = 0; lik.spusti(); lik.senca.visible = false; this.koren.add(lik.koren);
         v = { lik, pot: [], yaw: 0, mesto: -2, odhaja: false, nosi: null, govoriDo: 0, dosegel: false, dalec: false }; lik.dalec = false; this.vidi.set(x.id, v); this.obVstopu(x.kdo);
         if (x.stanje === 'caka') { const c = VRSTA[Math.max(0, x.mesto)]!; lik.koren.position.set(c.x, 0, c.z); v.mesto = x.mesto; v.yaw = c.yaw; v.dosegel = true; } // obnova sredi dneva
       }

@@ -1,4 +1,5 @@
 import { IZDELEK_IDS } from '../data/izdelki';
+import { ociscenaZaloga, zacetnaZaloga } from './dobava';
 import { novProfil } from './igra';
 import { RAZLICICA, type Shranjeno } from './stanje';
 import { besedila } from '../data/besedila';
@@ -23,6 +24,8 @@ export function posodobiRazlicico(x: Shranjeno): Shranjeno {
   const o = novProfil(), p = { ...o, ...x.profil } as Shranjeno['profil'];
   p.nadgradnje = { ...o.nadgradnje, ...p.nadgradnje }; p.videz = { ...o.videz, ...p.videz }; p.nastavitve = { ...o.nastavitve, ...p.nastavitve };
   p.videno = { ...o.videno, ...p.videno }; p.rekordi = { ...o.rekordi, ...p.rekordi }; p.vadnica = { ...o.vadnica, ...p.vadnica };
+  // igra iz časa pred dobavo: posode so polne, da nihče ne ostane sredi zgodbe brez moke
+  p.zaloga = x.profil.zaloga ? ociscenaZaloga(x.profil.zaloga) : p.dan > 1 || p.vadnica.koncana ? zacetnaZaloga(p.dan) : {};
   p.zvezdice = Array.from({ length: 30 }, (_, i) => Math.max(0, Math.min(3, Math.trunc(Number(p.zvezdice?.[i]) || 0))));
   p.dan = Math.max(1, Math.min(30, Math.trunc(p.dan) || 1)); p.kovanci = Math.max(0, Math.trunc(p.kovanci) || 0);
   p.videno.recepti = p.videno.recepti.filter((i) => IZDELEK_IDS.includes(i));

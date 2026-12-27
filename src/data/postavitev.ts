@@ -10,7 +10,7 @@ export const VISINA_PULTA = 0.92;
 export const SOBA = { x0: -4, x1: 4, z0: -3.6, z1: 2.4, visina: 2.9 } as const;
 
 export interface Okvir { x: number; z: number; /** zasuk okoli y */ yaw: number }
-export const OKVIRJI: Record<PostajaId | 'pecica2' | 'pecica3', Okvir> = {
+export const OKVIRJI: Record<PostajaId | 'pecica2' | 'pecica3' | 'razklad' | 'prag', Okvir> = {
   prodaja: { x: 0, z: -0.5, yaw: 0 },
   vitrina: { x: -0.9, z: -0.5, yaw: 0 },
   mesanje: { x: 2.45, z: 2.0, yaw: Math.PI },
@@ -22,10 +22,12 @@ export const OKVIRJI: Record<PostajaId | 'pecica2' | 'pecica3', Okvir> = {
   okras: { x: -3.6, z: 0.55, yaw: Math.PI / 2 },
   pijace: { x: 3.6, z: 0.25, yaw: -Math.PI / 2 },
   trgovina: { x: 3.5, z: 1.95, yaw: (-3 * Math.PI) / 4 },
+  razklad: { x: 3.66, z: -0.8, yaw: -Math.PI / 2 },
+  prag: { x: 2.43, z: -3.98, yaw: 0 }, // zunaj pred vrati; višina ne sledi pultu
 };
 
 /** Talni cilji teleporta: svetovni položaj in pogled (yaw 0 gleda proti -z). */
-export const CILJI: { postaja: PostajaId; ime: string; x: number; z: number; yaw: number }[] = [
+export const CILJI: { postaja: PostajaId | 'razklad' | 'prag'; ime: string; x: number; z: number; yaw: number }[] = [
   { postaja: 'prodaja', ime: 'Prodaja', x: 0, z: -0.035, yaw: 0 },
   { postaja: 'vitrina', ime: 'Vitrina', x: -0.95, z: -0.035, yaw: 0 },
   { postaja: 'mesanje', ime: 'Mešanje', x: 2.4, z: 1.535, yaw: Math.PI },
@@ -37,6 +39,8 @@ export const CILJI: { postaja: PostajaId; ime: string; x: number; z: number; yaw
   { postaja: 'pijace', ime: 'Pijače', x: 3.135, z: 0.25, yaw: -Math.PI / 2 },
   { postaja: 'trgovina', ime: 'Trgovina', x: 2.95, z: 1.2, yaw: (-3 * Math.PI) / 4 },
   { postaja: 'vitrina', ime: 'Velika vitrina', x: -1.85, z: -0.035, yaw: 0 }, // za kupljeni razširitvi
+  { postaja: 'prag', ime: 'Vrata', x: 2.55, z: -3.45, yaw: 0 },
+  { postaja: 'razklad', ime: 'Razklad', x: 3.17, z: -0.8, yaw: -Math.PI / 2 },
 ];
 
 /** Delovne plošče (svetovni pravokotniki, vrh na višini pulta). */
@@ -81,6 +85,8 @@ export const MESTA: Mesto[] = [
   { id: 'pekac.stedilnik', postaja: 'stedilnik', na: [0.555, 0, 0.02] },
   { id: 'stojalo.0', postaja: 'okras', na: [0, 0.11, 0] },
   ...mreza('pijace', 'pijace', [-0.15, 0, 0.15], [0.08], 0.01),
+  { id: 'razklad.0', postaja: 'razklad', na: [0, 0, 0] },
+  ...[0, 1, 2].map((i): Mesto => ({ id: `prag.${i}`, postaja: 'prag', na: [0, -0.37 + i * 0.262, 0], yaw: [0.08, -0.06, 0.05][i]! })), // skladovnica na vozičku; najprej gre zgornja
 ];
 
 /** Pekač 0,36 × 0,26 m; šest mest za kose velikosti 1 v lokalnih koordinatah pekača. */

@@ -173,6 +173,9 @@ export class Okolje {
     p.needsUpdate = true;
   }
 
+  /** Kombi in voziček pred vrati. */
+  dostava(dt: number, t: number, prihod: number | null, caka: boolean): void { if (!this.ul) return; this.ul.kombi.posodobi(dt, t, prihod, caka); this.ul.vozicek.visible = caka; }
+
   /** 0 = zaprto, 1 = odprto (navzven). Premik vrat zaziblje zvonček. */
   vrata(odprto: number): void {
     const o = Math.max(0, Math.min(1, odprto)); this.zvonHit += Math.abs(o - this.odprto) * 5; this.odprto = o; this.krilo.rotation.y = -o * 1.75;

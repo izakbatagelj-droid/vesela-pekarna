@@ -126,9 +126,24 @@ export class Igralec {
   poteza(): void {
     if (this.konec) return;
     this.cas(this.tempo.premislek); if (this.konec) return;
-    if (this.nevarnost() || this.strezi() || this.nadaljujDelo() || this.pospravi() || this.novaSerija()) return;
+    if (this.dobava() || this.nevarnost() || this.strezi() || this.nadaljujDelo() || this.pospravi() || this.novaSerija()) return;
     this.cas(0.6);
   }
+
+  /** Naroči, kar manjka, počaka kombi, znosi škatle na mizo in jih odpakira. */
+  private dobava(): boolean {
+    const g = this.g, t = g.tek!; if (!g.omejeno) return false;
+    const m = g.na('razklad.0'); if (m) { this.pojdi('razklad'); this.cas(this.tempo.prijem); if (!this.konec && g.predmet(m.id)) this.ok(g.odpakiraj(m.id)); return true; }
+    const s = [2, 1, 0].map((i) => g.na(`prag.${i}`)).find(Boolean);
+    if (s) { this.pojdi('prag'); if (!this.ok(g.vzemi('desna', s.id))) return false; this.cas(this.tempo.prijem); this.pojdi('razklad'); if (this.konec) return true; if (!this.ok(g.poloti('desna', 'razklad.0'))) g.varnoOdlozi('desna'); return true; }
+    if (t.kombi) { if (!t.jutro) return false; this.cas(1); return true; }
+    if (!t.jutro && !this.brezZaloge) return false;
+    this.brezZaloge = false; const k = g.predlogNarocila(); if (!Object.keys(k).length) { g.odpriPekarno(); return false; }
+    this.pojdi('razklad'); this.cas(this.tempo.premislek * 3); return !this.konec && this.ok(g.naroci(k));
+  }
+  private brezZaloge = false;
+  /** Med dnevom je posoda lahko prazna: takrat naroči še enkrat. */
+  private vzemiSestavino(s: SestavinaId): boolean { if (this.g.zmanjkalo(s)) this.brezZaloge = true; return this.ok(this.g.vzemiSestavino('desna', s)); }
 
   /** Pečeno iz naprav, zažgano v koš. */
   private nevarnost(): boolean {
@@ -192,7 +207,7 @@ export class Igralec {
     }
     // s pladnja odstrani, kar ne sodi v to naročilo
     for (let i = 0; i < 8; i++) { const x = g.na(`prodaja.${i}`); if (x && !izbrani.includes(x)) { const m = g.prostaPolica(); if (jePijaca(x.ref as IzdelekId) || !m) { this.ok(g.vzemi('desna', x.id)); this.ok(g.vKos('desna')); } else this.prenesi(x, m, 'vitrina'); } }
-    if (n.vrstice.some((v) => v.izdelek === 'caj') && n.limona) for (const p of izbrani) if (p.ref === 'caj' && !p.limona) { this.pojdi(this.postajaPredmeta(p)); if (this.ok(g.vzemiSestavino('desna', 'limona'))) { this.cas(this.tempo.prijem); if (!this.ok(g.uporabiSestavino('desna', p.id))) g.varnoOdlozi('desna'); } }
+    if (n.vrstice.some((v) => v.izdelek === 'caj') && n.limona) for (const p of izbrani) if (p.ref === 'caj' && !p.limona) { this.pojdi(this.postajaPredmeta(p)); if (this.vzemiSestavino('limona')) { this.cas(this.tempo.prijem); if (!this.ok(g.uporabiSestavino('desna', p.id))) g.varnoOdlozi('desna'); } }
     const jedi = izbrani.filter((p) => !jePijaca(p.ref as IzdelekId)), pijace = izbrani.filter((p) => jePijaca(p.ref as IzdelekId));
     const prostoNaPladnju = (): string | null => { for (let i = 0; i < 8; i++) if (!g.na(`prodaja.${i}`)) return `prodaja.${i}`; return null; };
     const naPladenj = (v: Predmet[]): boolean => this.prenesiVse(v.filter((p) => !p.mesto.startsWith('prodaja.')), prostoNaPladnju, 'prodaja');
@@ -227,16 +242,16 @@ export class Igralec {
     if (k.sestavina && k.op !== 'stisni') {
       const s = k.sestavina, id = p.id, korak = p.korak;
       if (k.op === 'namazi' || k.op === 'nalij') {
-        if (!this.ok(g.vzemiSestavino('desna', s))) return false; this.cas(this.tempo.prijem);
+        if (!this.vzemiSestavino(s)) return false; this.cas(this.tempo.prijem);
         for (let i = 0; i < k.enot && g.predmet(id)?.korak === korak; i++) { this.cas(this.tempo.enota); if (this.konec) return true; if (!this.ok(g.uporabiSestavino('desna', id))) break; }
         if (g.vRoki('desna')) g.varnoOdlozi('desna');
       } else {
-        const naKos = (): void => { if (!this.ok(g.vzemiSestavino('desna', s))) return; this.cas(this.tempo.prijem); if (!this.konec && !this.ok(g.uporabiSestavino('desna', id))) g.varnoOdlozi('desna'); };
+        const naKos = (): void => { if (!this.vzemiSestavino(s)) return; this.cas(this.tempo.prijem); if (!this.konec && !this.ok(g.uporabiSestavino('desna', id))) g.varnoOdlozi('desna'); };
         naKos();
       }
       return true;
     }
-    if (k.op === 'stisni') { if (this.ok(g.vzemiSestavino('desna', 'pomaranca'))) { this.cas(this.tempo.prijem + 0.5); if (!this.ok(g.uporabiSestavino('desna', p.id))) g.varnoOdlozi('desna'); } return true; }
+    if (k.op === 'stisni') { if (this.vzemiSestavino('pomaranca')) { this.cas(this.tempo.prijem + 0.5); if (!this.ok(g.uporabiSestavino('desna', p.id))) g.varnoOdlozi('desna'); } return true; }
     if (k.op === 'nalij' && k.postaja === 'pijace') { for (let i = 0; i < 10; i++) { this.cas(0.15); g.natoci(p.id, 0.1); } return this.ok(g.koncajNatakanje(p.id)); }
     this.cas(this.tempo.enota + (k.orodje && (p.napredek ?? 0) === 0 ? this.tempo.prijem * 0.6 : 0)); if (this.konec) return true;
     return this.ok(g.delaj(p.id, k.op, k.orodje ? { orodje: k.orodje } : {}));
@@ -396,12 +411,12 @@ export class Igralec {
     this.pojdi('mesanje'); if (s.mesto !== 'skleda.mesalnik') this.prenesi(s, 'skleda.mesalnik', 'mesanje');
     if (s.vsebina!.length && !g.mozniRecepti(s.vsebina!).includes(i)) while (s.vsebina!.length) this.ok(g.odvzemiZadnjo());
     for (const [x, n] of Object.entries(m.sestavine)) for (let j = s.vsebina!.filter((y) => y === x).length; j < n!; j++) {
-      if (this.zmota('sestavina') && this.ok(g.vzemiSestavino('desna', (['sol', 'sladkor', 'mleko', 'maslo', 'voda'] as const)[Math.floor(this.nakljucno() * 5)]!))) {
+      if (this.zmota('sestavina') && this.vzemiSestavino((['sol', 'sladkor', 'mleko', 'maslo', 'voda'] as const)[Math.floor(this.nakljucno() * 5)]!)) {
         this.cas(this.tempo.prijem); if (this.konec) return true;
         if (this.ok(g.dodajVSkledo('desna'))) { this.cas(1.5); if (this.konec) return true; this.ok(g.odvzemiZadnjo()); } else g.varnoOdlozi('desna');
         this.cas(1); if (this.konec) return true;
       }
-      if (!this.ok(g.vzemiSestavino('desna', x as SestavinaId))) return false; this.cas(this.tempo.prijem); if (this.konec) return true;
+      if (!this.vzemiSestavino(x as SestavinaId)) return false; this.cas(this.tempo.prijem); if (this.konec) return true;
       if (!this.ok(g.dodajVSkledo('desna'))) { g.varnoOdlozi('desna'); return false; }
     }
     this.cas(0.5); return !this.konec && this.ok(g.zazeniMesalnik());

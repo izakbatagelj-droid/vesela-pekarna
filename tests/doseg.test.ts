@@ -11,9 +11,9 @@ const RAME = 0.22, BOK = 0.18, ROKA = 0.62;
 /* Iz src/vr/interakcija.ts: prijemna točka je 4,5 cm pred dlanjo, prijem dovoli še 7,5 cm od roba tarče. */
 const PRED_DLANJO = 0.045, DODATEK = 0.075;
 /** Koliko dlje od prijema krmilnika sega predmet v roki (predmeti.ts vDlani) in koliko še potegne mesto; polovica dosega iz najMesto. */
-const ODLAGANJE = { kos: 0.06 + 0.075, velik: 0.12 + 0.15, pekac: 0.15 + 0.15, skleda: 0.12 + 0.12, paket: 0.05 + 0.12 };
+const ODLAGANJE = { kos: 0.06 + 0.075, velik: 0.12 + 0.15, pekac: 0.15 + 0.15, skleda: 0.12 + 0.12, paket: 0.05 + 0.12, dostava: 0.16 + 0.21 };
 /** Za koliko je dlan nad dnom predmeta, ki ga odlaga. */
-const DRZI = { kos: 0.025, velik: 0.025, pekac: 0.02, skleda: 0.06, paket: 0.12 };
+const DRZI = { kos: 0.025, velik: 0.025, pekac: 0.02, skleda: 0.06, paket: 0.12, dostava: 0.15 };
 const LEGE = [['stoje', 1.6], ['sede', 1.15]] as const;
 const visinaPulta = (oci: number): number => Math.max(0.55, Math.min(1.1, oci - 0.68)); // Aplikacija.umeri
 
@@ -31,9 +31,9 @@ beforeAll(async () => {
     for (const v of ORODJA) prijem(`${v.orodje} ${v.barva ?? ''}`, v.postaja, [v.na[0], 0.03, v.na[2]], v.orodje === 'valjar' ? 0.08 : 0.055);
     for (const m of MESTA) {
       const vrsta = m.id.split('.')[0]!, [x, y, z] = m.na, p = m.postaja as ImePostaje;
-      const d = m.id === 'deska.velika' ? 'velik' : vrsta === 'pekac' || vrsta === 'skleda' || vrsta === 'paket' ? vrsta : 'kos';
+      const d = m.id === 'deska.velika' ? 'velik' : vrsta === 'prag' || vrsta === 'razklad' ? 'dostava' : vrsta === 'pekac' || vrsta === 'skleda' || vrsta === 'paket' ? vrsta : 'kos';
       t.push({ id: `odloži ${m.id}`, postaja: post(p), p: o.svet(p, [x, y + DRZI[d], z]), doseg: ROKA + ODLAGANJE[d] });
-      if (d === 'pekac') prijem(m.id, p, [x, y + 0.02, z + 0.12], 0.05); else if (d === 'skleda') prijem(m.id, p, [x, y + 0.07, z], 0.075); else if (d === 'paket') prijem(m.id, p, [x, y + 0.12, z], 0.09); else prijem(m.id, p, [x, y + 0.025, z], d === 'velik' ? 0.12 : 0.055);
+      if (d === 'dostava') prijem(m.id, p, [x, y + 0.145, z], 0.17); else if (d === 'pekac') prijem(m.id, p, [x, y + 0.02, z + 0.12], 0.05); else if (d === 'skleda') prijem(m.id, p, [x, y + 0.07, z], 0.075); else if (d === 'paket') prijem(m.id, p, [x, y + 0.12, z], 0.09); else prijem(m.id, p, [x, y + 0.025, z], d === 'velik' ? 0.12 : 0.055);
     }
     // naprave: prava prijemala iz modelov, odprta in zaprta
     const naprava = (id: keyof typeof NAPRAVE, n: { koren: { position: Vector3; getWorldPosition(v: Vector3): Vector3; updateWorldMatrix(a: boolean, b: boolean): void }; posodobi(dt: number, t: number): void }, d: { getWorldPosition(v: Vector3): Vector3 }, ime: string, r = 0.06): void => {

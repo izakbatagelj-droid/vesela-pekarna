@@ -17,7 +17,7 @@ import type { StanjeRoke, Vnos } from './vnos';
 import { besedila } from '../data/besedila';
 
 export interface Odziv { zvok(u: Ucinek, na?: Vector3, moc?: number): void; sporocilo(b: string, na: Vector3): void; tresljaj(r: Roka, moc: number, ms: number): void; delci(v: 'moka' | 'para' | 'iskre' | 'srcki' | 'drobtine' | 'kovanci' | 'konfeti', na: Vector3, moc?: number): void }
-type VrstaTarce = 'predmet' | 'pekac' | 'zmes' | 'caj' | 'paket' | 'vir' | 'naprava' | 'stojalo' | 'ozemalnik' | 'robot';
+type VrstaTarce = 'predmet' | 'pekac' | 'zmes' | 'caj' | 'paket' | 'vir' | 'naprava' | 'stojalo' | 'ozemalnik' | 'robot' | 'dostava';
 /** Tarča je zapis iz zaloge: vsako sličico se napolni znova, zato je ne hrani čez sličico (hrani ključ). */
 interface Tarca { kljuc: string; vrsta: VrstaTarce; p: Vector3; r: number; koren: Object3D | null; id: number; vir: Vir | null; primi: boolean; sprozi: boolean; prednost: number }
 interface Cilj { id: string; p: Vector3; r: number }
@@ -26,8 +26,8 @@ interface KljuciPredmeta { p: string; levo: string; desno: string; spredaj: stri
 const PECICE = ['pecica1', 'pecica2', 'pecica3'] as const, VIR_K = new Map<string, string>();
 const _v = new Vector3(), _w = new Vector3(), _k = new Vector3(), _l = new Vector3();
 const mesta = MESTA.filter((m) => !m.id.startsWith('orodje')), MESTO = new Map(mesta.map((m) => [m.id, m]));
-const zaVrsto = (v: 'pekac' | 'skleda' | 'paket'): Mesto[] => mesta.filter((m) => m.id.startsWith(`${v}.`));
-const MESTA_ZA = { pekac: zaVrsto('pekac'), skleda: zaVrsto('skleda'), paket: zaVrsto('paket'), kos: mesta.filter((m) => !/^(pekac|skleda|paket)\./.test(m.id)) };
+const zaVrsto = (v: 'pekac' | 'skleda' | 'paket' | 'razklad' | 'prag'): Mesto[] => mesta.filter((m) => m.id.startsWith(`${v}.`));
+const MESTA_ZA = { pekac: zaVrsto('pekac'), skleda: zaVrsto('skleda'), paket: zaVrsto('paket'), dostava: [...zaVrsto('razklad'), ...zaVrsto('prag')], kos: mesta.filter((m) => !/^(pekac|skleda|paket|razklad|prag)\./.test(m.id)) };
 const IMENA_VIROV: Record<string, string> = { jagoda: 'jagoda', borovnica: 'borovnica', svecka: 'svečka', skodelica: besedila.interakcija.rdecaSkodelicaZaKakav, salcka: besedila.interakcija.turkiznaSkodelicaZaCaj, kozarec: besedila.interakcija.kozarecZaSok, vrecka: 'vrečka', skatla: 'škatla' };
 const IMENA_ORODIJ: Record<OrodjeId, string> = { valjar: 'valjar', noz: 'nož', strgalo: 'strgalo', modelcek: 'modelček', brizga: 'brizga', sito: 'sito', soljenka: 'soljenka', lopatka: 'lopatka', zlica: 'žlica', kremavrecka: besedila.interakcija.vreckaSKremo, posipalnik: 'posipalnik' };
 /** Naprava po preklopu za hip ne sprejme novega ukaza: prijem in sprožilec hkrati je ne odpreta in zapreta. */
@@ -119,6 +119,9 @@ export class Interakcija {
         this.dodaj(k.spredaj, 'pekac', _w.set(0, 0.02, 0.12).applyMatrix4(v.koren.matrixWorld), 0.05, v.koren, p.id, true, true, 0.01);
         if (!g.vsebina(p).length) this.dodaj(k.sredina, 'pekac', _v, 0.09, v.koren, p.id); continue;
       }
+      if (p.v === 'dostava') { // iz skladovnice se jemlje samo zgornja škatla
+        if (p.mesto.startsWith('prag.') && g.na(`prag.${Number(p.mesto[5]) + 1}`)) continue; _v.y += 0.12; this.dodaj(k.p, 'dostava', _v, 0.17, v.koren, p.id, true, true, p.mesto.startsWith('roka.') ? 0.1 : 0); continue;
+      }
       if (p.v === 'skleda' && p.zmes) { this.dodaj('zmes', 'zmes', _v, 0.075, v.koren, p.id); this.dodaj(k.p, 'predmet', _w.set(0.1, 0.09, 0).applyMatrix4(v.koren.matrixWorld), 0.035, v.koren, p.id); continue; }
       const caj = p.ref === 'caj' && korakKosa(p)?.op === 'odstrani';
       // predaja iz druge roke ima prednost pred tem, kar leži spodaj
@@ -141,6 +144,7 @@ export class Interakcija {
       case 'zmes': return this.povej(r, g.vzemiIzSklede(r)); case 'caj': return g.delaj(t.id, 'odstrani'); case 'naprava': return this.preklopi(t.kljuc, r);
       case 'vir': { const x = t.vir!; return x.vrsta === 'sestavina' ? g.vzemiSestavino(r, x.id as SestavinaId) : x.vrsta === 'okras' ? g.vzemiOkras(r, x.id as 'jagoda') : x.vrsta === 'posoda' ? g.vzemiPosodo(r, x.id as 'skodelica') : g.vzemiEmbalazo(r, x.id as 'vrecka'); }
       case 'stojalo': this.obNapravi?.('stojalo'); this.vrtim = r; this.vrtimKot = this.kotOkoliStojala(this.v[r].p); return { ok: true };
+      case 'dostava': return g.predmet(t.id)?.mesto === 'razklad.0' ? g.odpakiraj(t.id) : g.vzemi(r, t.id);
       default: return g.vzemi(r, t.id);
     }
   }
@@ -149,6 +153,7 @@ export class Interakcija {
     switch (t.vrsta) {
       case 'caj': return g.delaj(t.id, 'odstrani'); case 'naprava': return this.preklopi(t.kljuc, r);
       case 'pekac': return p ? this.sproziPekac(r, p) : { ok: false }; case 'paket': return p ? this.sproziPaket(p) : { ok: false };
+      case 'dostava': return this.povej(r, g.odpakiraj(t.id));
       case 'ozemalnik': this.obNapravi?.('ozemalnik'); this.natakam[r] = t.id; return { ok: true };
       case 'robot': this.obNapravi?.('robot'); return this.povej(r, g.robotOdnesi());
       default: return { ok: false };
@@ -164,7 +169,8 @@ export class Interakcija {
   opis(r: Roka): { kljuc: string; p: Vector3; dy: number; ime: string; namig: string } | null {
     const t = this.cilj[r], g = this.g(); if (!t || !g.tek) return null; const p = g.predmet(t.id); let ime = '', namig = '';
     switch (t.vrsta) {
-      case 'vir': ime = t.vir!.vrsta === 'sestavina' ? IMENA_SESTAVIN[t.vir!.id as SestavinaId] : IMENA_VIROV[t.vir!.id] ?? ''; break;
+      case 'vir': ime = t.vir!.vrsta === 'sestavina' ? IMENA_SESTAVIN[t.vir!.id as SestavinaId] : IMENA_VIROV[t.vir!.id] ?? ''; if (g.omejeno && t.vir!.vrsta === 'sestavina') { const n = g.zalogaSestavine(t.vir!.id as SestavinaId); if (n !== Infinity) namig = n ? besedila.dobava.se(n) : besedila.dobava.prazna; } break;
+      case 'dostava': ime = besedila.dobava.skatla; namig = p?.mesto !== 'razklad.0' ? besedila.dobava.primiJo : p.odprt ? besedila.dobava.sprozilecVzame : besedila.dobava.sprozilecOdpre; break;
       case 'naprava': {
         const s = (n: string): string => g.stanjeNaprave(n).stanje, o = (zaprto: boolean): string => (zaprto ? besedila.interakcija.sprozilecOdpre : besedila.interakcija.sprozilecZapre);
         if (t.kljuc === 'mesalnik') { ime = 'mešalnik'; namig = g.tek.mesalnik.deluje ? besedila.interakcija.zeMesa : besedila.interakcija.sprozilecZazene; } else if (t.kljuc === 'blagajna') { ime = 'blagajna'; namig = besedila.interakcija.pritisniZaPlacilo; }
@@ -256,12 +262,12 @@ export class Interakcija {
     const predmet = (id: number, dy: number): boolean => { const x = this.pr.vidi.get(id); if (!x) return false; x.koren.getWorldPosition(ven); ven.y += dy; return true; };
     switch (v) {
       case 'vir': { const x = [...z.viri, ...z.nadevi].find((q) => q.id === ref); if (!x) return false; x.koren.getWorldPosition(ven); ven.y += 0.13; return true; }
-      case 'predmet': { const p = g.predmet(Number(ref)); return !!p && predmet(p.id, p.v === 'paket' ? 0.2 : p.v === 'kos' ? (p.ref === 'torta' ? 0.17 : 0.09) : 0.07); }
+      case 'predmet': { const p = g.predmet(Number(ref)); return !!p && predmet(p.id, p.v === 'dostava' ? (p.odprt ? 0.42 : 0.36) : p.v === 'paket' ? 0.2 : p.v === 'kos' ? (p.ref === 'torta' ? 0.17 : 0.09) : 0.07); }
       case 'mesto': if (!/^(pekac|paket):/.test(ref) && !MESTO.has(ref)) return false; this.svetMesta(ref, ven); ven.y += 0.05; return ven.y > -1;
       case 'skleda': return predmet(g.skleda.id, 0.17); case 'zmes': return predmet(g.skleda.id, 0.14);
       case 'ozemalnik': z.ozemalnik.koren.getWorldPosition(ven); ven.y += 0.24; return true;
       case 'kos': { let naj = 9; for (const k of KOSI) { const d = Math.hypot(k.x - glava.x, k.z - glava.z); if (d < naj) { naj = d; ven.set(k.x, z.okvirji.pulti.position.y + 0.06, k.z); } } return true; }
-      case 'naprava': { const o = ref === 'mesalnik' ? z.mesalnik.rocica : ref === 'cvrtnik' ? z.cvrtnik.rocaj : ref === 'vafelj' ? z.vafelj.rocaj : ref === 'blagajna' ? z.blagajna.gumb : z.pecice[Number(ref.at(-1)) - 1]?.rocaj; if (!o) return false; o.getWorldPosition(ven); ven.y += 0.035; if (ref.startsWith('pecica')) ven.z -= 0.05; return true; }
+      case 'naprava': { if (ref === 'dobava') { z.tablicaDobave.getWorldPosition(ven); ven.y += 0.1; return true; } const o = ref === 'mesalnik' ? z.mesalnik.rocica : ref === 'cvrtnik' ? z.cvrtnik.rocaj : ref === 'vafelj' ? z.vafelj.rocaj : ref === 'blagajna' ? z.blagajna.gumb : z.pecice[Number(ref.at(-1)) - 1]?.rocaj; if (!o) return false; o.getWorldPosition(ven); ven.y += 0.035; if (ref.startsWith('pecica')) ven.z -= 0.05; return true; }
       default: return false;
     }
   }
@@ -272,19 +278,19 @@ export class Interakcija {
   }
   /** Najbližje veljavno mesto za predmet v dosegu. */
   private najMesto(p: Predmet, poz: Vector3, s: Roka): Cilj | null {
-    if (p.v === 'orodje') return null; const g = this.g(), c = this.mestoRoke[s]; let naj = p.v === 'pekac' ? 0.3 : p.v === 'skleda' || p.v === 'paket' ? 0.24 : jeVelik(p) ? 0.3 : 0.15, id: string | null = null;
+    if (p.v === 'orodje') return null; const g = this.g(), c = this.mestoRoke[s]; let naj = p.v === 'dostava' ? 0.42 : p.v === 'pekac' ? 0.3 : p.v === 'skleda' || p.v === 'paket' ? 0.24 : jeVelik(p) ? 0.3 : 0.15, id: string | null = null;
     // _v je kandidat v svetu; mesto pod predmetom velja dlje kot mesto nad njim
     const d = (): number => Math.hypot(_v.x - poz.x, _v.z - poz.z, (_v.y - poz.y) * (poz.y > _v.y ? 0.45 : 1));
-    for (const m of MESTA_ZA[p.v === 'pekac' || p.v === 'skleda' || p.v === 'paket' ? p.v : 'kos']) { this.z.okvirji.svet(m.postaja, m.na, _v); const e = d(); if (e < naj && !g.na(m.id) && g.lahkoNa(p, m.id).ok) { naj = e; id = m.id; c.p.copy(_v); } }
+    for (const m of MESTA_ZA[p.v === 'pekac' || p.v === 'skleda' || p.v === 'paket' || p.v === 'dostava' ? p.v : 'kos']) { this.z.okvirji.svet(m.postaja, m.na, _v); const e = d(); if (e < naj && !g.na(m.id) && g.lahkoNa(p, m.id).ok) { naj = e; id = m.id; c.p.copy(_v); } }
     if (p.v === 'kos') for (const x of g.tek!.predmeti) {
       if ((x.v !== 'pekac' && !(x.v === 'paket' && x.odprt)) || x.mesto.startsWith('roka') || x.mesto === 'robot' || this.zaprto(x.mesto)) continue; const v = this.pr.vidi.get(x.id); if (!v) continue; const k = this.kljuc(x.id).mesta;
       for (let i = 0; i < 6; i++) { if (x.v === 'paket') _v.set(0, 0.16, 0); else _v.set(((i % 3) - 1) * 0.11, 0.02, i < 3 ? -0.06 : 0.06); _v.applyMatrix4(v.koren.matrixWorld); const e = d() - (x.v === 'paket' ? 0.03 : 0); if (e >= naj) continue; const m = x.v + k[i]!; if (!g.na(m) && g.lahkoNa(p, m).ok) { naj = e; id = m; c.p.copy(_v); } }
     }
-    if (!id) return null; c.id = id; c.r = p.v === 'pekac' ? 0.15 : p.v === 'skleda' || p.v === 'paket' ? 0.1 : jeVelik(p) ? 0.13 : 0.055; return c;
+    if (!id) return null; c.id = id; c.r = p.v === 'dostava' ? 0.2 : p.v === 'pekac' ? 0.15 : p.v === 'skleda' || p.v === 'paket' ? 0.1 : jeVelik(p) ? 0.13 : 0.055; return c;
   }
   /** Mesto je naslednji korak recepta ali naročila (zelen obroč), ne samo prosto (rumen). */
   private jePrav(p: Predmet, id: string): boolean {
-    const g = this.g(); if (p.v === 'sestavina' || p.v === 'okras' || p.v === 'paket') return true; if (p.v === 'skleda') return id === (p.zmes ? 'skleda.testo' : 'skleda.mesalnik');
+    const g = this.g(); if (p.v === 'sestavina' || p.v === 'okras' || p.v === 'paket') return true; if (p.v === 'dostava') return id === 'razklad.0'; if (p.v === 'skleda') return id === (p.zmes ? 'skleda.testo' : 'skleda.mesalnik');
     if (p.v === 'pekac') { const v = g.vsebina(p); return v.some((x) => korakKosa(x)?.op === 'peci') ? id.startsWith('pekac.pecica') : v.some(jeKoncan) && id === 'pekac.vitrina'; }
     if (p.v !== 'kos') return false; if (jeKoncan(p)) return id.startsWith('prodaja.') || id.startsWith('paket:') ? !!g.gostPriPultu()?.narocilo?.vrstice.some((x) => x.izdelek === p.ref) : id.startsWith('vitrina.');
     const k = korakKosa(p); if (!k) return false; if (k.op === 'peci' && k.postaja === 'pecica') return id.startsWith('pekac:'); return (MESTO.get(id)?.postaja ?? 'testo') === k.postaja;

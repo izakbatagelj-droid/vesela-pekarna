@@ -43,6 +43,7 @@ export class Kazalci {
       if ((mod && !x.modalna) || !x.p.koren.visible) continue; _l.copy(r.konica); x.p.koren.worldToLocal(_l); const u = _l.x / x.p.sirina + 0.5, v = 0.5 - _l.y / x.p.visina;
       if (u < -0.02 || u > 1.02 || v < -0.02 || v > 1.02 || _l.z > 0.09 || _l.z < -0.06) continue;
       const g = x.p.gumbPri(u, v), noter = _l.z < 0.012; this.naPlosci[s] = true; if (g) nove.set(x.p, g.id);
+      if (r.sprozilecPritisk && g && !g.onemogocen) { r.sprozilecPritisk = r.sprozilec = false; r.sprozilecPorabljen = true; this.klikni(x, g.id, s); return; } // tik ob plošči velja tudi sprožilec
       if (noter && !this.dotik[s]) { this.dotik[s] = true; if (g && !g.onemogocen) this.klikni(x, g.id, s); } else if (!noter && _l.z > 0.025) this.dotik[s] = false; return;
     }
     this.dotik[s] = false; if (!naj) { if (mod) { z.visible = true; this.usmeri(z, r, 1.2); } return; }
