@@ -4,7 +4,7 @@ import { createServer } from 'node:http';
 import { existsSync, readFileSync, mkdirSync } from 'node:fs';
 import { extname, join, normalize } from 'node:path';
 const { chromium } = createRequire(import.meta.url)('playwright');
-const KOREN = new URL('../../', import.meta.url).pathname, DIST = join(KOREN, 'dist'), VRSTE = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.json': 'application/json', '.txt': 'text/plain', '.wasm': 'application/wasm' };
+const KOREN = new URL('../../', import.meta.url).pathname, DIST = process.env.E2E_DIST ?? join(KOREN, 'dist'), VRSTE = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.json': 'application/json', '.txt': 'text/plain', '.wasm': 'application/wasm' };
 
 export function streznik() {
   return new Promise((r) => { const s = createServer((q, o) => { const p = decodeURIComponent(new URL(q.url, 'http://x').pathname); if (!p.startsWith('/vesela-pekarna/')) { o.writeHead(404).end(); return; } let f = normalize(join(DIST, p.slice(16) || 'index.html')); if (f.endsWith('/')) f += 'index.html'; if (!f.startsWith(DIST) || !existsSync(f)) { o.writeHead(404).end(); return; } o.writeHead(200, { 'content-type': VRSTE[extname(f)] ?? 'application/octet-stream' }).end(readFileSync(f)); }).listen(0, '127.0.0.1', () => r({ url: `http://127.0.0.1:${s.address().port}/vesela-pekarna/`, zapri: () => s.close() })); });
@@ -70,5 +70,5 @@ export class Emulator {
     await this.cakaj(0.25); await this.pritisni(r, 'trigger'); await this.cakaj(0.1);
   }
   stanje() { return this.igra('(a)=>({...a.stanje})'); }
-  async slika(ime) { mkdirSync(join(KOREN, 'artifacts'), { recursive: true }); await this.lahko(false); await this.p.setViewportSize({ width: 1280, height: 860 }); await this.slicic(3); await this.p.screenshot({ path: ime.startsWith('/') ? ime : join(KOREN, 'artifacts', ime) }); await this.p.setViewportSize({ width: 400, height: 300 }); await this.lahko(true); await this.slicic(1); }
+  async slika(ime) { mkdirSync(join(process.env.E2E_SLIKE ?? join(KOREN, 'artifacts')), { recursive: true }); await this.lahko(false); await this.p.setViewportSize({ width: 1280, height: 860 }); await this.slicic(3); await this.p.screenshot({ path: ime.startsWith('/') ? ime : join(process.env.E2E_SLIKE ?? join(KOREN, 'artifacts'), ime) }); await this.p.setViewportSize({ width: 400, height: 300 }); await this.lahko(true); await this.slicic(1); }
 }
