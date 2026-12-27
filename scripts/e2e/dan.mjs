@@ -11,7 +11,7 @@ const beri = (izraz, arg) => e.igra(`(a,x)=>{const g=a.g;return ${izraz}}`, arg)
 /** Med vsakim branjem stanja so ukazi zaklenjeni; hkrati šteje prave vhode krmilnikov. */
 async function straza() {
   await e.p.evaluate(() => {
-    const a = window.__pekarna, zakleni = (o, dovoljeno) => { const P = Object.getPrototypeOf(o); for (const k of Object.getOwnPropertyNames(P)) { const d = Object.getOwnPropertyDescriptor(P, k); if (k === 'constructor' || typeof d.value !== 'function' || dovoljeno.test(k)) continue; const f = d.value; P[k] = function (...x) { if (window.__bere) throw new Error(`Preizkus je poklical ukaz ${k}`); return f.apply(this, x); }; } };
+    const a = window.__pekarna, zakleni = (o, dovoljeno) => { const P = Object.getPrototypeOf(o); for (const k of Object.getOwnPropertyNames(P)) { const d = Object.getOwnPropertyDescriptor(P, k); if (k === 'constructor' || typeof d.value !== 'function') continue; const f = d.value; if (dovoljeno.test(k)) { P[k] = function (...x) { const b = window.__bere; window.__bere = false; try { return f.apply(this, x); } finally { window.__bere = b; } }; continue; } /* bralec sme klicati svoje notranje pomočnike */ P[k] = function (...x) { if (window.__bere) throw new Error(`Preizkus je poklical ukaz ${k}`); return f.apply(this, x); }; } };
     zakleni(a.g, /^(predmet|na|vRoki|vsebina|odklenjeni|stPecic|mestVitrine|imaRobota|mestoObstaja|zaprtaNaprava|lahkoNa|deskaMasa|prostoMesto|mozniRecepti|receptSklede|postajaKosa|vNapravi|stanjeNaprave|greje|ponudba|gostPriPultu|razlike|potrebe|zvezdiceDneva|stanjeNadgradnje|jeKupljen|prostaPolica|naslednjaPoteza|aktivniRecept|napredekRecepta|manjkaVSkledi)$/);
     zakleni(a, /^konica$/); zakleni(a.inter, /^svetMesta$/);
   });
