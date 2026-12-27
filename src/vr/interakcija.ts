@@ -82,6 +82,8 @@ export class Interakcija {
   private natakam: Record<Roka, number | null> = { leva: null, desna: null };
   /** Naprava, ki jo je igralec pravkar prvič uporabil; prikaže se enkraten namig. */
   obNapravi?: (naprava: string) => void;
+  /** Glava gosta pri pultu; prazna roka ga s sprožilcem ogovori. */
+  gost: (v: Vector3) => Vector3 | null = () => null;
 
   constructor(private g: () => Igra, private v: Vnos, private z: Prizor, private pr: Predmeti, private od: Odziv) {
     this.koren.name = 'interakcija';
@@ -224,8 +226,14 @@ export class Interakcija {
       if (x) { const i = this.primi(x, s); if (i.ok) { this.od.tresljaj(s, 0.35, 30); if (this.g().vRoki(s)) this.od.zvok('prijem', r.p); } else this.zavrni(r, i); this.zberi(); }
     } else if (r.sprozilecPritisk) {
       const x = this.najblizja(r, 'sprozi', 0.1) ?? this.zZarkom(r); if (x) { const bl = x.kljuc === 'blagajna', i = this.sprozi(x, s); if (i.ok) this.od.tresljaj(s, 0.3, 25); else if (!bl) this.zavrni(r, i); this.zberi(); }
+      else if (this.kazeNaGosta(r) && this.g().ogovori().ok) this.od.tresljaj(s, 0.25, 25);
     }
     this.gola(r, dt);
+  }
+
+  private kazeNaGosta(r: StanjeRoke): boolean {
+    const p = this.gost(_w); if (!p) return false; _k.copy(p).sub(r.p); const d = _k.length();
+    return d < 3 && _k.normalize().dot(_l.set(0, 0, -1).applyQuaternion(r.q)) > 0.93;
   }
 
   private polna(r: StanjeRoke, p: Predmet, dt: number): void {

@@ -32,6 +32,7 @@ import { Prizor } from './prizor';
 import { Teleport } from './teleport';
 import { KORAKI_VADNICE, NAMIGI, Vadnica } from './vadnica';
 import { Vnos } from './vnos';
+import { kosGovora, kosiGovora } from '../core/govor';
 import { besedila } from '../data/besedila';
 
 type Zaslon = 'mesta' | 'novaIgra' | 'meni' | 'dnevi' | 'uvod' | 'povzetek' | 'slavje' | 'premor' | 'nastavitve' | 'trgovina' | 'okraski' | 'dosezki' | 'mini' | 'miniNavodila' | 'miniRezultat' | 'pomoc' | 'knjiga' | 'kako' | 'sumniki' | 'vprasanje';
@@ -82,6 +83,8 @@ export class Aplikacija {
     this.inter = new Interakcija(() => this.g, this.vnos, this.prizor, this.predmeti, {
       zvok: zv, sporocilo: (b) => this.obvesti({ vrsta: 'namig', naslov: b }, true), tresljaj: (r, m, ms) => { if (this.g.profil.nastavitve.vibracije) this.vnos.tresljaj(r, m, ms); }, delci: (v, p, m) => this.prizor.delci.sprozi(v, p, m),
     });
+    this.gostje.usta = (l) => this.zvok.usta(l); this.gostje.obVstopu = (l) => { void this.zvok.pripraviGlas(l); };
+    this.inter.gost = (v) => this.gostje.glavaPriPultu(this.g, v);
     this.inter.obNapravi = (n) => this.namigNaprave(n);
     for (const r of ['leva', 'desna'] as const) roka[r].add(this.rokavice[r].koren);
     this.tRazveljavi = { mesanje: new U.Plosca(0.2, 0.075, 1500, { polmer: 0.03, debelina: 0.012 }), okras: new U.Plosca(0.2, 0.075, 1500, { polmer: 0.03, debelina: 0.012 }) };
@@ -400,7 +403,14 @@ export class Aplikacija {
       case 'opozorilo': z.ucinek('opozoriloPeke', na(napr(d.naprava))); break; case 'zazgano': { const p = napr(d.naprava); z.ucinek('zazgano', na(p)); P.delci.sprozi('para', p, 1.4); break; }
       case 'izdelano': { const p = this.kje(d.id); z.ucinek('zvezdica', { ...na(p), moc: 0.5 }); if (p) P.delci.sprozi('iskre', p, 0.7); break; }
       case 'prihod': z.ucinek('zvonecVrat', { na: [2.7, 2, -3.5] }); break;
-      case 'priPultu': case 'govor': { const v = this.gostje.vidi.get(d.gost); this.gostje.reci(d.gost, d.besedilo, this.t); if (v) { const p = v.lik.koren.position; z.govor(v.lik.id, Math.min(14, Math.ceil(d.besedilo.length / 5)), [p.x, v.lik.visina, p.z], d.t === 'govor' ? d.razpolozenje : 'vesel'); } break; }
+      case 'priPultu': case 'govor': {
+        const v = this.gostje.vidi.get(d.gost); if (!v) break;
+        const kdo = v.lik.id, raz = d.t === 'govor' ? d.razpolozenje : 'vesel', kosi = kosiGovora(kdo, d.besedilo, d.t === 'govor' && d.napaka), p = v.lik.koren.position, kje: [number, number, number] = [p.x, v.lik.visina * 0.88, p.z];
+        this.gostje.reci(d.gost, d.besedilo, this.t, kosi.reduce((n, k) => n + kosGovora(kdo, k)![2], 0));
+        const mrmraj = (): void => { v.lik.govori(Math.min(3.2, d.besedilo.length * 0.06)); z.govor(kdo, Math.min(14, Math.ceil(d.besedilo.length / 5)), kje, raz); };
+        if (!kosi.length) mrmraj(); else void z.izreci(kdo, kosi, kje).then((ok) => { if (!ok) mrmraj(); });
+        break;
+      }
       case 'prodano': { P.blagajna.praznuj(); P.blagajna.zneseki(`+${d.zasluzek}`); P.blagajna.predal = 1; setTimeout(() => { P.blagajna.predal = 0; }, 1200); const p = new Vector3(); P.blagajna.koren.getWorldPosition(p); p.y += 0.3; z.ucinek('blagajna', na(p)); setTimeout(() => z.ucinek('kovanci', na(p)), 220); P.delci.sprozi('kovanci', p, 1); const g = this.gostje.vidi.get(d.gost); if (g) P.delci.sprozi('srcki', g.lik.koren.position.clone().setY(g.lik.visina), 0.8); break; }
       case 'paket': z.ucinek('pakiranje', na(this.kje(d.id))); break;
       case 'cilj': z.ucinek('zvezdica'); if (this.g.dan) this.obvesti({ vrsta: 'dosezek', naslov: d.i === 0 ? besedila.aplikacija.glavniCiljDosezen : besedila.aplikacija.izzivOpravljen, besedilo: d.i === 0 ? this.g.dan.glavni.besedilo : this.g.dan.izziva[d.i - 1]!.besedilo }); break;

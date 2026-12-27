@@ -81,6 +81,8 @@ export interface Gost {
   zadovoljen?: boolean;
   /** Povprečna kakovost, ki jo kritik po pokušini oceni. */
   ocena?: number;
+  /** Sekunde od zadnjega stavka pri pultu in število povedanih zgodbic. */
+  tisina?: number; zgodbic?: number;
   /** Prejeti izdelki, da jih gost odnese v roki. */
   nosi?: { izdelek: IzdelekId; embalaza: Embalaza };
 }
@@ -149,7 +151,7 @@ export type Dogodek =
   | { t: 'peceno'; id: number; naprava: string } | { t: 'opozorilo'; id: number; naprava: string } | { t: 'zazgano'; id: number; naprava: string }
   | { t: 'izdelano'; id: number; izdelek: IzdelekId }
   | { t: 'prihod'; gost: number } | { t: 'priPultu'; gost: number; besedilo: string } | { t: 'odhod'; gost: number; zadovoljen: boolean }
-  | { t: 'govor'; gost: number; besedilo: string; razpolozenje: 'vesel' | 'zaskrbljen' }
+  | { t: 'govor'; gost: number; besedilo: string; razpolozenje: 'vesel' | 'zaskrbljen'; napaka?: true }
   | { t: 'prodano'; gost: number; narocilo: number; zasluzek: number; napitnina: number }
   | { t: 'zavrnjeno'; gost: number; besedilo: string } | { t: 'paket'; id: number; odprt: boolean }
   | { t: 'cilj'; i: 0 | 1 | 2 } | { t: 'dosezek'; id: string } | { t: 'posebno'; id: DogodekId; uspeh: boolean; besedilo: string }

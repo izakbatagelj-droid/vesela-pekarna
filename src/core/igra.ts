@@ -13,6 +13,8 @@ import {
 } from './stanje';
 import { HLAJENJE, NAJVEC_OSEB, PRAVILA, VRNITEV_S_TAL, type Pravila } from './tezavnost';
 import type { IzdelekId, Korak, NapravaId, Okras, Opravilo, OrodjeId, Recept, Roka, SestavinaId } from './tipi';
+import { izgovorljive, sGlasom } from './govor';
+import { ZGODBICE } from '../data/pogovori';
 import { besedila } from '../data/besedila';
 
 export const NAJVEC_OKRASOV = 60;
@@ -95,7 +97,7 @@ export class Igra {
   get dan(): Dan | null { return this.tek?.nacin === 'zgodba' || this.tek?.nacin === 'brezCasa' ? DNEVI[this.tek.dan - 1]! : null; }
   /** Naprave se same ustavijo pri idealnem rezultatu. */
   get mirno(): boolean { return this.tek?.nacin === 'brezCasa' || this.tek?.nacin === 'prosto'; }
-  private odda(d: Dogodek): void { this.sprememb++; this.dogodki.push(d); if (this.dogodki.length > 500) this.dogodki.splice(0, 250); }
+  private odda(d: Dogodek): void { this.sprememb++; if (d.t === 'govor' || d.t === 'priPultu') { const g = this.tek?.gostje.find((x) => x.id === d.gost); if (g) g.tisina = 0; } this.dogodki.push(d); if (this.dogodki.length > 500) this.dogodki.splice(0, 250); }
   preberiDogodke(): Dogodek[] { const d = this.dogodki; this.dogodki = []; return d; }
 
   private nakljucno(): number {
@@ -211,10 +213,12 @@ export class Igra {
     const prosti = STRANKA_IDS.filter((s) => !izogni.includes(s)), k = prosti.length ? prosti : STRANKA_IDS;
     const kdo = k[Math.floor(this.nakljucno() * k.length)]!, s = STRANKE[kdo];
     if (s.nagib === 'eno') vrst = 1; if (s.nagib === 'vecKosov') { vrst = Math.min(vrst, 2); kosov += 1; }
+    // gost naroča, kar zna povedati na glas
+    const znani = izbor.filter((x) => izgovorljive(kdo, x).length); if (znani.length) { izbor = znani; vrst = Math.min(vrst, znani.length); }
     const kaj: GostSpec['kaj'] = [], ostalo = [...izbor];
     if (ostalo.includes(s.najljubsi) && this.nakljucno() < 0.6) { kaj.push({ izdelek: s.najljubsi, n: 1 + Math.floor(this.nakljucno() * kosov) }); ostalo.splice(ostalo.indexOf(s.najljubsi), 1); }
     while (kaj.length < vrst && ostalo.length) { const [i] = ostalo.splice(Math.floor(this.nakljucno() * ostalo.length), 1); kaj.push({ izdelek: i!, n: 1 + Math.floor(this.nakljucno() * kosov) }); }
-    for (const x of kaj) if (IZDELKI[x.izdelek].cena >= 9) x.n = 1;
+    for (const x of kaj) { if (IZDELKI[x.izdelek].cena >= 9) x.n = 1; const n = izgovorljive(kdo, x.izdelek); if (n.length && !n.includes(x.n)) x.n = n.filter((y) => y < x.n).at(-1) ?? n[0]!; }
     // pladenj ima osem mest: naročila, ki ne bi šla nanj, zmanjšaj pri največji vrstici
     while (kaj.reduce((a, x) => a + x.n, 0) > 8) kaj.reduce((a, x) => (x.n > a.n ? x : a)).n--;
     const jed = kaj.some((x) => !jePijaca(x.izdelek)), torta = kaj.some((x) => x.izdelek === 'torta');
@@ -810,7 +814,7 @@ export class Igra {
     if (napake.length) {
       if (napake[0]!.v !== 'prazno') { n.napak++; t.stat.napak++; t.stat.zapored = 0; }
       const b = stavekNapake(napake[0]!, n, STRANKE[g.kdo].spol);
-      this.odda({ t: 'zavrnjeno', gost: g.id, besedilo: b }); this.odda({ t: 'govor', gost: g.id, besedilo: b, razpolozenje: 'zaskrbljen' });
+      this.odda({ t: 'zavrnjeno', gost: g.id, besedilo: b }); this.odda({ t: 'govor', gost: g.id, besedilo: b, razpolozenje: 'zaskrbljen', napaka: true });
       return NE(b);
     }
     n.placano = true; t.placana.push(n.id);
@@ -910,7 +914,7 @@ export class Igra {
       const z = IZDELKI[sp.zadnji], f = z.spol === 'ž';
       return besedila.igra.zadnjic(f ? besedila.igra.jeBila : besedila.igra.jeBil, z.imenovalnik[0], sp.zadovoljen ? (f ? 'odlična' : 'odličen') : (f ? 'dobra' : 'dober'), p);
     }
-    return `${sp ? razlicica(st.znova, sp.obiskov) : razlicica(st.prvic, this.t.dan)} ${p}`;
+    return `${sp ? razlicica(st.znova, sp.obiskov) : razlicica(sGlasom(g.kdo, st.prvic), this.t.dan)} ${p}`;
   }
 
   private posodobiGoste(dt: number): void {
@@ -937,21 +941,36 @@ export class Igra {
         } else t.gostje.splice(t.gostje.indexOf(g), 1);
         continue;
       }
+      if (g.mesto === 0 && g.narocilo && !g.narocilo.placano) {
+        g.tisina = (g.tisina ?? 0) + dt; const z = g.zgodbic ?? 0;
+        if (z < 2 && g.tisina > (z ? 28 : 11) && (this.mirno || g.potrpljenje > g.najvec * 0.4)) this.poveZgodbico(g);
+      }
       if (this.mirno || !g.narocilo) continue;
       // topel napitek na pladnju pogreje in umiri zmrznjene goste (zimsko poglavje)
       const prej = g.potrpljenje / g.najvec;
       g.potrpljenje -= dt * (g.mesto === 0 ? 1 : pr.vVrsti);
       const zdaj = g.potrpljenje / g.najvec;
-      if (prej > 0.35 && zdaj <= 0.35) this.odda({ t: 'govor', gost: g.id, besedilo: razlicica(STRANKE[g.kdo].nestrpno, g.id), razpolozenje: 'zaskrbljen' });
+      if (prej > 0.35 && zdaj <= 0.35) this.odda({ t: 'govor', gost: g.id, besedilo: razlicica(sGlasom(g.kdo, STRANKE[g.kdo].nestrpno), g.id), razpolozenje: 'zaskrbljen' });
       if (g.potrpljenje <= 0) {
         g.zadovoljen = false; g.narocilo = null; t.stat.odslo++;
         if (g.mesto === 0) for (const { paket } of this.ponudba().paketi) if (!paket.odprt) { paket.odprt = true; this.odda({ t: 'paket', id: paket.id, odprt: true }); } // izdelki so spet prosti
         t.stat.zapored = 0; t.dobroIme = 0;
-        this.odda({ t: 'govor', gost: g.id, besedilo: razlicica(STRANKE[g.kdo].odhod, g.id + t.dan), razpolozenje: 'zaskrbljen' }); this.odpravi(g); this.osveziCilje();
+        this.odda({ t: 'govor', gost: g.id, besedilo: razlicica(sGlasom(g.kdo, STRANKE[g.kdo].odhod), g.id + t.dan), razpolozenje: 'zaskrbljen' }); this.odpravi(g); this.osveziCilje();
         if (t.nacin === 'neskoncni' && t.stat.odslo >= 3) this.koncajDan();
       }
     }
     this.namigGosta();
+  }
+
+  private poveZgodbico(g: Gost): void {
+    const z = g.zgodbic ?? 0, ob = this.profil.spomin[g.kdo]?.obiskov ?? 0; g.zgodbic = z + 1;
+    this.odda({ t: 'govor', gost: g.id, besedilo: ZGODBICE[g.kdo][(z + ob) % 2]!, razpolozenje: 'vesel' });
+  }
+  /** Igralec pokaže na gosta pri pultu in pritisne sprožilec: gost pove zgodbico. */
+  ogovori(): Izid {
+    const g = this.gostPriPultu(); if (!g || this.premor) return NE(besedila.igra.priPultuNiGosta);
+    if ((g.tisina ?? 9) < 4) return DA; // naj najprej konča stavek
+    this.poveZgodbico(g); return DA;
   }
 
   private oceni(g: Gost): void {
@@ -976,7 +995,7 @@ export class Igra {
     if (this.t.cas - this.zadnjaPonudba.ob < 2.2 || this.zadnjaPonudba.povedano === podpis) return;
     this.zadnjaPonudba.povedano = podpis;
     const n = primerjaj(g.narocilo!, this.ponudba())[0];
-    if (n) this.odda({ t: 'govor', gost: g.id, besedilo: stavekNapake(n, g.narocilo!, STRANKE[g.kdo].spol), razpolozenje: 'vesel' });
+    if (n) this.odda({ t: 'govor', gost: g.id, besedilo: stavekNapake(n, g.narocilo!, STRANKE[g.kdo].spol), razpolozenje: 'vesel', napaka: true });
   }
 
   /* ===================== ura ===================== */

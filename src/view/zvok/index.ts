@@ -4,6 +4,7 @@ import { ZANKE, zgradiZanko, type Zanka } from './zanke';
 import { Glasba } from './glasba';
 import { govori, type Razpolozenje } from './govor';
 import type { SkladbaId } from './skladbe';
+import { kosGovora } from '../../core/govor';
 
 export type { Ucinek, Zanka };
 type V3 = [number, number, number];
@@ -11,7 +12,7 @@ type V3 = [number, number, number];
 const NAJVEC_GLASOV = 14, NAJVEC_ISTIH = 3, NAJVEC_GOVOROV = 3, NAJVEC_ZANK = 10;
 /** Naprej razporejeno; dovolj za zatikanje slike, dovolj malo za odziven premor. */
 const POGLED = .3, KORAK_MS = 60;
-const GLASBA_MOC = .44, GOVOR_MOC = .3, VRH = .68;
+const GLASBA_MOC = .44, GOVOR_MOC = .3, POSNETEK_MOC = 1.5, VRH = .68;
 
 interface Glas { vrsta: string; prednost: number; konec: number; platno: Platno; vozlisca: AudioNode[]; g: GainNode; vmesnik: boolean }
 interface Vrsta { z: Zanka; na?: V3; viri?: AudioScheduledSourceNode[]; g?: GainNode; p?: PannerNode }
@@ -191,6 +192,42 @@ export class Zvok {
     const g = this.glas(vrsta, 3, GOVOR_MOC, 1, na, true, .08, 1, false); if (!g) return;
     govori(g.platno, lik, zlogov, razpolozenje); g.konec = g.platno.konec;
   }
+
+  /* ---------- posneti govor ---------- */
+  private datoteke = new Map<string, Promise<ArrayBuffer | null>>();
+  private izreka = new Map<string, { kosi: { od: number; do: number; o: string; u: string }[]; glas: Glas | null; st: number }>();
+  private stIzreka = 0;
+  /** Datoteko z glasom prenese vnaprej, ko gost vstopi. */
+  pripraviGlas(lik: string): Promise<ArrayBuffer | null> {
+    let d = this.datoteke.get(lik);
+    if (!d) { d = fetch(`${import.meta.env.BASE_URL}glas/${lik}.bin`).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null); this.datoteke.set(lik, d); void d.then((x) => { if (!x) this.datoteke.delete(lik); }); }
+    return d;
+  }
+  /** Zaporedoma izgovori posnete kose. Vrne false, če posnetka ni mogoče predvajati in naj lik mrmra. */
+  async izreci(lik: string, kljuci: string[], na: V3): Promise<boolean> {
+    if (!kljuci.length) return false; if (!this.sme(false)) return true;
+    const st = ++this.stIzreka, prej = this.izreka.get(lik); if (prej?.glas && this.glasovi.includes(prej.glas)) this.prekini(prej.glas, this.ctx!.currentTime); this.izreka.set(lik, { kosi: [], glas: null, st });
+    const d = await this.pripraviGlas(lik), kosi = kljuci.map((k) => kosGovora(lik, k)); if (!d || !this.ctx || kosi.some((k) => !k)) return false;
+    let zvoki: AudioBuffer[]; try { zvoki = await Promise.all(kosi.map((k) => this.ctx!.decodeAudioData(d.slice(k![0], k![0] + k![1])))); } catch { return false; }
+    // medtem je lik začel drug stavek ali se je igra ustavila
+    if (!this.ctx || this.izreka.get(lik)?.st !== st || !this.sme(false)) return true;
+    const g = this.glas(`govor:${lik}`, 4, POSNETEK_MOC, 1, na, true, .05, 1, false); if (!g) return true;
+    let t = this.ctx.currentTime + .05; const izrek = this.izreka.get(lik)!; izrek.glas = g;
+    zvoki.forEach((z, i) => {
+      const v = this.ctx!.createBufferSource(); v.buffer = z; v.connect(g.g); g.platno.vir(v, t, t + z.duration); izrek.kosi.push({ od: t, do: t + z.duration, o: kosi[i]![3], u: kosi[i]![4] });
+      t += z.duration + (kljuci[i] === 'in' || kljuci[i] === 'še' || kljuci[i] === 'prosim za' ? -.05 : .03);
+    });
+    g.konec = t; const p = this.dusilec.gain, c = this.ctx.currentTime; p.cancelScheduledValues(c); p.setTargetAtTime(.45, c, .1); p.setTargetAtTime(1, t, .4); // glasba se umakne govoru
+    return true;
+  }
+  /** Odprtost in zaokroženost ust natanko ob slišanem zvoku; null, ko lik ne govori posnetka. */
+  usta(lik: string): { odprto: number; okroglo: number } | null {
+    const i = this.izreka.get(lik); if (!i?.glas || !this.ctx) return null; if (!this.glasovi.includes(i.glas)) { i.glas = null; return null; }
+    const t = this.ctx.currentTime - (this.ctx.outputLatency || 0), k = i.kosi.find((x) => t >= x.od && t < x.do), U = this.ustnice; U.odprto = U.okroglo = 0;
+    if (k) { const j = Math.min(k.o.length - 1, Math.floor((t - k.od) * 30)); U.odprto = parseInt(k.o[j]!, 36) / 35; U.okroglo = parseInt(k.u[j]!, 36) / 35; }
+    return U;
+  }
+  private ustnice = { odprto: 0, okroglo: 0 };
 
   premor(b: boolean): void {
     if (b === this.vPremoru || this.unicen) return;

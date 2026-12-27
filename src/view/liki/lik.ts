@@ -68,6 +68,8 @@ export class Lik {
       case 'jé': c[I.obrviGor] = 0.35; c[I.smejOci] = 0; break;
     }
   }
+  /** Odprtost in zaokroženost ust iz posnetka; ima prednost pred izmišljenim mrmranjem. */
+  usta: { odprto: number; okroglo: number } | null = null;
   govori(sek: number): void { this.govor = Math.max(this.govor, sek); }
   poglej(c: Vector3 | null): void { this.gleda = !!c; if (c) this.ciljP.copy(c); }
   pozdravi(): void { this.mah = 2.1; }
@@ -103,18 +105,20 @@ export class Lik {
     const gy = Math.max(-0.85, Math.min(0.85, zy * 0.72)), gp = Math.max(-0.32, Math.min(0.38, zp * 0.65));
     this.yaw += (gy - this.yaw) * k(6); this.pitch += (gp - this.pitch) * k(6);
     this.ox += (Math.max(-1, Math.min(1, (zy - this.yaw) * 2.6)) - this.ox) * k(16); this.oy += (Math.max(-1, Math.min(1, -(zp - this.pitch) * 3)) - this.oy) * k(16);
-    const kima = this.govor > 0 ? 0.035 * Math.sin(T * 5.2) : 0;
+    const kima = this.govor > 0 || this.usta ? 0.035 * Math.sin(T * 5.2) : 0;
     this.glava.rotation.set(this.pitch + kima + 0.012 * Math.sin(T * 1.7 + 0.6) - h * 0.03, this.yaw - h * 0.05 * Math.sin(F), (o.nagib ?? 0) * -1 * (1 - 0.4 * h) + 0.02 * Math.sin(T * 0.9) + (this.stanje === 'razmislja' ? 0.1 : 0) - h * 0.03 * Math.sin(F));
     this.glava.position.y = M.vrat + 0.003 * dih;
 
     /* obraz */
     const c = this.cilj, z = this.zdaj, f = this.obraz.morphTargetInfluences!; let uOd = c[I.ustaOdprta]!, uO = c[I.ustaO]!, uS = c[I.ustaSkrb]!, uM = c[I.ustaMisel]!, smej = c[I.smejOci]!, gor = c[I.obrviGor]!;
     if (this.vesel > 0) { uOd = 1; uO = uS = uM = 0; smej = 1; gor = 0.6; }
-    if (this.govor > 0) {
+    if (this.usta) {
+      const { odprto: a, okroglo: b } = this.usta; uOd = a * (1 - 0.6 * b); uO = b; uS *= 0.4 * (1 - Math.max(a, b)); uM = 0; if (this.vesel <= 0) smej *= 0.6;
+    } else if (this.govor > 0) {
       this.tempo += dt * 15; const a = 0.5 + 0.5 * Math.sin(this.tempo) * (0.6 + 0.4 * Math.sin(this.tempo * 0.37)), b = 0.5 + 0.5 * Math.sin(this.tempo * 0.43 + 1);
       uOd = a * (0.35 + 0.45 * b) * (this.stanje === 'zaskrbljen' ? 0.4 : 1); uO = (1 - b) * a * 0.55; uS *= 0.5 * (1 - a); uM *= 1 - a;
     } else if (this.stanje === 'jé') { const a = 0.5 + 0.5 * Math.sin(T * 9); uO = 0.32 * a; uM = 0.6 * (0.5 + 0.5 * Math.sin(T * 4.5)); uOd = 0; }
-    const hu = this.govor > 0 || this.stanje === 'jé' ? 26 : 11;
+    const hu = this.usta ? 38 : this.govor > 0 || this.stanje === 'jé' ? 26 : 11;
     const g = (i: number, v: number, q: number): void => { z[i] = z[i]! + (v - z[i]!) * k(q); };
     g(I.ustaOdprta, uOd, hu); g(I.ustaO, uO, hu); g(I.ustaSkrb, uS, hu); g(I.ustaMisel, uM, hu); g(I.smejOci, smej, 14); g(I.obrviGor, gor + (this.govor > 0 ? 0.2 * Math.max(0, Math.sin(T * 2.3)) : 0), 10); g(I.obrviSkrb, c[I.obrviSkrb]!, 10); g(I.obrviMisel, c[I.obrviMisel]!, 10); g(I.mezik, c[I.mezik]!, 12);
     this.doMezika -= dt; if (this.doMezika <= 0) { this.mezik = 0.17; this.doMezika = this.r() < 0.18 ? 0.3 : 1.8 + this.r() * 3.6; }

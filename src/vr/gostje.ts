@@ -38,9 +38,15 @@ export class Gostje {
   ponastavi(): void { for (const [id, v] of this.vidi) this.odstrani(id, v); this.sence.visible = false; this.kljuc = ''; this.govorDo = 0; this.narocilo.koren.visible = this.govor.koren.visible = false; }
   private odstrani(id: number, v: Vid): void { v.lik.koren.removeFromParent(); v.nosi?.removeFromParent(); this.bazen.set(v.lik.id, v.lik); this.vidi.delete(id); }
 
-  reci(gost: number, besedilo: string, t = this.cas): void {
+  /** Vir gibanja ust; nastavi ga aplikacija, ker pozna zvok. */
+  usta: (lik: string) => { odprto: number; okroglo: number } | null = () => null;
+  obVstopu: (lik: string) => void = () => undefined;
+  /** Glava gosta pri pultu, če je že prišel. */
+  glavaPriPultu(g: Igra, v: Vector3): Vector3 | null { const x = g.gostPriPultu(), k = x && this.vidi.get(x.id); return k?.dosegel ? v.copy(k.lik.koren.position).setY(k.lik.visina * 0.85) : null; }
+
+  reci(gost: number, besedilo: string, t = this.cas, trajanje = 0): void {
     const v = this.vidi.get(gost); if (!v) return; const s = STRANKE[v.lik.id]; this.zadnjiStavek = besedilo;
-    this.govor.nastaviGovor({ ime: s.ime, stavek: besedilo }); this.govorec = gost; this.govorDo = t + 2.4 + besedilo.length * 0.055; v.lik.govori(Math.min(3.2, besedilo.length * 0.06));
+    this.govor.nastaviGovor({ ime: s.ime, stavek: besedilo }); this.govorec = gost; this.govorDo = t + Math.max(2.4 + besedilo.length * 0.055, trajanje + 1.2); if (!trajanje) v.lik.govori(Math.min(3.2, besedilo.length * 0.06));
   }
 
   private pot(v: Vid, k: number): void {
@@ -62,7 +68,7 @@ export class Gostje {
       if (!v) {
         const lik = this.bazen.get(x.kdo) ?? new Lik(x.kdo); this.bazen.delete(x.kdo);
         const k = tek.gostje.indexOf(x); lik.koren.position.copy(ZUNAJ).add(_v.set((k % 2) * 0.5 - 0.25, 0, -k * 0.35)); lik.koren.rotation.y = 0; lik.spusti(); lik.senca.visible = false; this.koren.add(lik.koren);
-        v = { lik, pot: [], yaw: 0, mesto: -2, odhaja: false, nosi: null, govoriDo: 0, dosegel: false, dalec: false }; lik.dalec = false; this.vidi.set(x.id, v);
+        v = { lik, pot: [], yaw: 0, mesto: -2, odhaja: false, nosi: null, govoriDo: 0, dosegel: false, dalec: false }; lik.dalec = false; this.vidi.set(x.id, v); this.obVstopu(x.kdo);
         if (x.stanje === 'caka') { const c = VRSTA[Math.max(0, x.mesto)]!; lik.koren.position.set(c.x, 0, c.z); v.mesto = x.mesto; v.yaw = c.yaw; v.dosegel = true; } // obnova sredi dneva
       }
       if (x.stanje === 'odhaja') { if (!v.odhaja) { this.odhod(v); this.primiPaket(v, x); } } else if (x.mesto >= 0 && x.mesto !== v.mesto) this.pot(v, x.mesto);
@@ -71,7 +77,7 @@ export class Gostje {
     this.vrataOdprta = 0; let n = 0; const gl = this.glava();
     for (const [id, v] of this.vidi) {
       const x = tek.gostje.find((y) => y.id === id); if (!x && !v.odhaja) this.odhod(v);
-      this.hodi(v, dt); v.lik.posodobi(dt, t);
+      this.hodi(v, dt); v.lik.usta = this.usta(v.lik.id); v.lik.posodobi(dt, t);
       const p = v.lik.koren.position; if (Math.abs(p.z - VRATA.z) < 0.95 && Math.abs(p.x - VRATA.x) < 0.8) this.vrataOdprta = 1;
       const r = Math.hypot(p.x - gl.x, p.z - gl.z), d = v.dalec ? r > BLIZU : r > DALEC; if (d !== v.dalec) { v.dalec = d; v.lik.dalec = d; }
       if (n < 16) this.sence.setMatrixAt(n++, _m.compose(_v.set(p.x, p.y + 0.004, p.z), _q.setFromAxisAngle(Y, v.lik.koren.rotation.y), v.lik.senca.scale));

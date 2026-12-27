@@ -9,10 +9,11 @@ export function oblika(n: number, o: Oblike): string {
 
 const M = ['nič', 'en', 'dva', 'tri', 'štiri', 'pet', 'šest', 'sedem', 'osem', 'devet', 'deset', 'enajst', 'dvanajst'];
 const Z = ['nič', 'ena', 'dve', ...M.slice(3)];
-/** Števnik v imenovalniku. */
-export const stevnik = (n: number, s: Spol): string => (s === 'm' ? M : Z)[n] ?? String(n);
+const M_IM = M.map((x, i) => (i === 3 ? 'trije' : i === 4 ? 'štirje' : x));
+/** Števnik v imenovalniku: trije krofi, tri žemlje. */
+export const stevnik = (n: number, s: Spol): string => (s === 'm' ? M_IM : Z)[n] ?? String(n);
 /** Števnik v tožilniku: eno žemljo, dve žemlji; en krof, dva krofa. */
-export const stevnikT = (n: number, s: Spol): string => (n === 1 && s === 'ž' ? 'eno' : stevnik(n, s));
+export const stevnikT = (n: number, s: Spol): string => (n === 1 && s === 'ž' ? 'eno' : (s === 'm' ? M : Z)[n] ?? String(n));
 
 export const SVECKE: Oblike = ['svečka', 'svečki', 'svečke', 'svečk'];
 export const SVECKE_T: Oblike = ['svečko', 'svečki', 'svečke', 'svečk'];
