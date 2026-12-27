@@ -2,6 +2,7 @@ import { BufferGeometry, Color, Group, MathUtils, Object3D, PlaneGeometry, Shape
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Gradnik, skatla, valj } from '../kit/geo';
 import { P } from '../kit/paleta';
+import { Para } from './delci';
 import { Nalepke, type StanjeNapisa } from './nalepke';
 import { EMAJL, blizje, enkratno, izrez, nogice, podlagaZnaka, pravokotnik, prijem, rocajX, sestavi, Zar, type Naprava } from './skupno';
 
@@ -85,7 +86,7 @@ export class Pecica implements Naprava {
   greje = false;
   /** Središče rumenega ročaja. */
   readonly rocaj: Object3D;
-  private tecaj = new Group(); private nal: Nalepke; private zar: Zar; private k = 0; private s = 0;
+  private tecaj = new Group(); private nal: Nalepke; private zar: Zar; private para = new Para(0.16, 0.5, -0.06, 0.05); private k = 0; private s = 0;
   constructor() {
     this.koren.name = 'pecica';
     this.koren.add(enkratno('pecica', ohisje));
@@ -94,7 +95,7 @@ export class Pecica implements Naprava {
       const d = Math.hypot(x - 0.2, y - 0.3, (z + 0.17) * 1.2), lucka = z > -0.173 && z < -0.171;
       if (lucka) c.setRGB(0.5, 0.26, 0.05); else c.setRGB(0.72, 0.25, 0.035).multiplyScalar(0.22 + 0.85 * Math.exp(-d * 4.2));
     });
-    this.koren.add(this.nal.mreza, this.zar.mreza);
+    this.koren.add(this.nal.mreza, this.zar.mreza, this.para.mreza);
     this.tecaj.position.set(0, DY0, SPREDAJ + 0.001); this.koren.add(this.tecaj);
     this.rocaj = prijem(this.tecaj, enkratno('pecica.vrata', vrata), [0, 0.262, 0.066], 'rocaj');
   }
@@ -103,6 +104,7 @@ export class Pecica implements Naprava {
     this.k = blizje(this.k, MathUtils.clamp(this.odprta, 0, 1), dt, 9);
     this.tecaj.rotation.x = this.k * 1.52;
     this.s = blizje(this.s, this.greje ? 1 : 0, dt, 3);
+    this.para.posodobi(dt, this.s > 0.3 ? 0.55 : 0);
     this.zar.moc(this.s * (0.94 + 0.06 * Math.sin(t * 3.1)));
   }
 }

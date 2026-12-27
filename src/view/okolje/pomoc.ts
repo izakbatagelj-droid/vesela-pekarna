@@ -159,6 +159,41 @@ export function usmeri(g: BufferGeometry): BufferGeometry {
   return g;
 }
 
+type Pravokotnik = readonly [x0: number, x1: number, y0: number, y1: number, z0: number, z1: number];
+/**
+ * Izloči trikotnike, ki jih z nobenega oglišča kvadra `box` ni mogoče videti od spredaj. Za enostranske mreže, ki ne mečejo sence.
+ */
+export function brezHrbtov(g: BufferGeometry, box: Pravokotnik): BufferGeometry {
+  const p = g.getAttribute('position').array, a = g.index!.array, ven: number[] = [];
+  for (let i = 0; i < a.length; i += 3) {
+    const q = a[i]! * 3, r = a[i + 1]! * 3, s = a[i + 2]! * 3, x = p[q]!, y = p[q + 1]!, z = p[q + 2]!;
+    const ux = p[r]! - x, uy = p[r + 1]! - y, uz = p[r + 2]! - z, vx = p[s]! - x, vy = p[s + 1]! - y, vz = p[s + 2]! - z;
+    const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+    // najbolj ugodno oglišče kvadra v smeri normale
+    if (nx * ((nx > 0 ? box[1] : box[0]) - x) + ny * ((ny > 0 ? box[3] : box[2]) - y) + nz * ((nz > 0 ? box[5] : box[4]) - z) > 0) ven.push(a[i]!, a[i + 1]!, a[i + 2]!);
+  }
+  g.setIndex(new BufferAttribute(new Uint32Array(ven), 1)); return g;
+}
+/** Ohrani le trikotnike zunaj sobe, ki se vidijo skozi katero od odprtin (ravnina z ali x, z varnostnim robom). */
+export function skoziOdprtine(g: BufferGeometry, odprtine: readonly { os: 'x' | 'z'; d: number; a0: number; a1: number; y0: number; y1: number }[], oci: readonly V3[], rob = 0.3): BufferGeometry {
+  const p = g.getAttribute('position').array, a = g.index!.array, ven: number[] = [];
+  const vidno = (x: number, y: number, z: number): boolean => {
+    for (const o of odprtine) {
+      const q = o.os === 'z' ? z : x; if (Math.sign(q - o.d) !== Math.sign(o.d)) continue;
+      for (const e of oci) {
+        const f = (o.d - (o.os === 'z' ? e[2] : e[0])) / (q - (o.os === 'z' ? e[2] : e[0])), v = e[1] + (y - e[1]) * f; if (v < o.y0 - rob || v > o.y1 + rob) continue;
+        const h = o.os === 'z' ? e[0] + (x - e[0]) * f : e[2] + (z - e[2]) * f; if (h > o.a0 - rob && h < o.a1 + rob) return true;
+      }
+    }
+    return false;
+  };
+  for (let i = 0; i < a.length; i += 3) {
+    const [q, r, s] = [a[i]! * 3, a[i + 1]! * 3, a[i + 2]! * 3], c = (k: number): number => (p[q + k]! + p[r + k]! + p[s + k]!) / 3;
+    if (vidno(c(0), c(1), c(2)) || [q, r, s].some((k) => vidno(p[k]!, p[k + 1]!, p[k + 2]!))) ven.push(a[i]!, a[i + 1]!, a[i + 2]!);
+  }
+  g.setIndex(new BufferAttribute(new Uint32Array(ven), 1)); return g;
+}
+
 /** Zastrtost ob skupni okolici. Faktorje shranimo, da menjava barv ne zahteva novega računanja. */
 export class Zastrtost {
   private bvh: MeshBVH; private smeri: Vector3[] = [];

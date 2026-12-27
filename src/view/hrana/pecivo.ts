@@ -1,5 +1,5 @@
 import { Vector3 } from 'three';
-import { borovnica, deljenje, kapljica, kepa, MASLENA, naj, osmodi, P, peka, plosca, razvaljano, RJAVA, sum, TESTO, ZLATA, type Graditelj, type Rampa, type S } from './skupno';
+import { borovnica, deljenje, kapljica, kepa, MASLENA, naj, osmodi, peka, plosca, razvaljano, RJAVA, sum, TESTO, ZLATA, type Graditelj, type Rampa, type S } from './skupno';
 import { gl, kl, mat, me, nakljucje, type Model, type V3, type Zmes } from './zmes';
 
 /** Napredek reza i pri skupnem napredku n. */
@@ -104,11 +104,13 @@ const krof: Graditelj = ({ h }, s) => {
     const q = y / H - yp + (sum(x, 0, z, 32) - 0.5) * 0.03, pas = gl(0.135, 0.075, Math.abs(q)), n = sum(x, y, z, 60);
     peka(c, s.p, 0.5 + gl(0.1, 0.45, Math.abs(q)) * 0.36 + (n - 0.5) * 0.22, [0xf3b458, 0xd98432, 0xa8551c]);
     if (pas > 0 && s.p > 0) { const a = c.r, b = c.g, d = c.b; peka(c, s.p, 0, [0xfde9b4, 0xfadb98, 0xe8b45e], 0xf8e3b6); c.r = me(a, c.r, pas); c.g = me(b, c.g, pas); c.b = me(d, c.b, pas); }
-    c.senca(gl(0.12, 0, y / H) * 0.25); c.lesk = 0.22 * r * (1 - pas); c.prah = sladko * (0.84 * gl(0.1, 0.95, ny) * gl(0.56, 0.8, y / H)) * (s.p > 1 ? 0.3 : 1);
+    c.senca(gl(0.12, 0, y / H) * 0.25); c.lesk = 0.22 * r * (1 - pas); c.prah = sladko * (0.9 * gl(0.05, 0.85, ny) * gl(0.55, 0.74, y / H)) * (s.p > 1 ? 0.3 : 1);
     if (s.p === 0) c.prah = 0.12;
   });
   if (polno > 0) { // mesto polnjenja na obroču, desno spredaj
-    const a = 1.12; kapljica(h, [Math.sin(a) * R * 0.93, H * yp - 0.007 * polno, Math.cos(a) * R * 0.93], 0.0075 * polno, 0.013 * polno, 0.0075 * polno, P.marmelada, { nu: 10, nv: 6, nemir: 0.3, p: s.p });
+    const a = 0.95, sx = Math.sin(a), cz = Math.cos(a);
+    kapljica(h, [sx * R * 0.93, H * yp - 0.0065 * polno, cz * R * 0.93], 0.0098 * polno, 0.0145 * polno, 0.0085 * polno, 0xc4142c, { kot: [0, a, 0], nu: 12, nv: 6, nemir: 0.3, lesk: 1, p: s.p });
+    kapljica(h, [sx * R * 0.965, H * yp - 0.0135 * polno, cz * R * 0.965], 0.0046 * polno, 0.012 * polno, 0.0044 * polno, 0xc4142c, { nu: 8, nv: 5, nemir: 0.2, lesk: 1, p: s.p });
   }
 };
 
@@ -134,13 +136,13 @@ const piskot: Graditelj = ({ h }, s) => {
     },
   }, (c, x, y, z, _nx, ny) => {
     const rob = Math.hypot(x, z) / R, n = me(sum(x, y, z, 130), sum(x, y, z, 75), 0.5);
-    peka(c, s.p, 0.36 + gl(0.6, 1, rob) * 0.32 + (n - 0.5) * 1.15 - gl(0.35, 0.9, y / H) * 0.05, [0xf8ca7c, 0xe5a04a, 0xb56c28]); c.senca(gl(0.25, 0, y / H) * 0.25 + (ny < 0 ? 0.1 : 0)); if (r === 0) c.prah = 0.12;
+    peka(c, s.p, 0.36 + gl(0.6, 1, rob) * 0.32 + (n - 0.5) * 1.15 - gl(0.35, 0.9, y / H) * 0.05, [0xfacb76, 0xe59a42, 0xb1631f]); c.senca(gl(0.25, 0, y / H) * 0.25 + (ny < 0 ? 0.1 : 0)); if (r === 0) c.prah = 0.12;
   });
   const rn = nakljucje(3);
   PISK.forEach((q, i) => {
-    const g = kl(ck * PISK.length - i), a = 0.0068 * (0.86 + rn() * 0.3), rho = Math.hypot(q[0], q[2]) / R, vrh = H * (0.5 + 0.5 * Math.pow(naj(0, 1 - Math.pow(rho, me(5, 2.7, r))), 1 / me(5, 2.7, r)));
+    const g = kl(ck * PISK.length - i), a = 0.0079 * (0.84 + rn() * 0.36), rho = Math.hypot(q[0], q[2]) / R, vrh = H * (0.5 + 0.5 * Math.pow(naj(0, 1 - Math.pow(rho, me(5, 2.7, r))), 1 / me(5, 2.7, r)));
     if (g <= 0) return;
-    h.krogla(a, a * 0.78, a * 0.92, 9, 6, (c, _x, _y, _z, _a, ny) => { c.je(0x4a2a1c, 0.55).v(0x7d5240, gl(0.3, 1, ny) * 0.4); osmodi(c, s.p, 0.6); }, { m: mat([q[0], vrh + 0.001 + (1 - g) * 0.03, q[2]], [q[2] * 9, rn() * 6, -q[0] * 9]) });
+    h.krogla(a, a * 0.78, a * 0.92, 9, 6, (c, _x, _y, _z, _a, ny) => { c.je(0x54281a, 0.6).v(0x8a5038, gl(0.3, 1, ny) * 0.4); osmodi(c, s.p, 0.6); }, { m: mat([q[0], vrh + 0.001 + (1 - g) * 0.03, q[2]], [q[2] * 9, rn() * 6, -q[0] * 9]) });
   });
 };
 
@@ -198,7 +200,7 @@ const rogljicek: Graditelj = ({ h }, s) => {
   const t = s.k === 2 ? s.t : 1, r = gl(0, 1, s.p), krivo = gl(0.45, 1, t), L = 0.15;
   if (t < 1) trikotnik(h, t);
   if (t <= 0) return;
-  const dol = me(0.128, 0.128, t), deb = me(0.006, 0.0205, Math.pow(t, 0.6)) * (1 + 0.17 * r), kot = krivo * 1.25, zam = me(L / 2, -L / 2, t) * (1 - krivo);
+  const dol = me(0.128, 0.128, t), deb = me(0.006, 0.0225, Math.pow(t, 0.6)) * (1 + 0.17 * r), kot = krivo * 1.25, zam = me(L / 2, -L / 2, t) * (1 - krivo);
   const N = 7, zav = gl(0.05, 0.9, t), vs: number[] = [0, 0.004, 0.012, 0.035];
   for (let i = 0; i < N; i++) for (const q of [0.02, 0.18, 0.42, 0.68, 0.92]) vs.push(me(0.06, 0.94, (i + q) / N)); vs.push(0.965, 0.988, 0.996, 1);
   const seg = (v: number, th: number): [number, number] => { // [krajevni položaj 0..1 od sredine navzven, indeks pasu]
@@ -207,12 +209,12 @@ const rogljicek: Graditelj = ({ h }, s) => {
   const Rk = dol / (2 * naj(0.02, kot));
   h.cev((v, p) => { const a = (v * 2 - 1) * kot; p.set(Math.sin(a) * Rk * (1 - 0.06 * krivo), 0, zam + (1 - Math.cos(a)) * Rk - krivo * 0.022); }, 0, (v, th) => {
     const a = Math.abs(v * 2 - 1), osn = deb * me(1, Math.pow(naj(0, 1 - Math.pow(a, 2.1)) * 0.8 + 0.2, 0.9), zav) * (v === 0 || v === 1 ? 0 : v < 0.013 || v > 0.987 ? 0.8 : 1), [q] = seg(v, th);
-    return osn * (1 + zav * (0.36 * Math.pow(naj(0, Math.sin(Math.pow(q, 0.62) * Math.PI)), 0.55) - 0.22));
+    return osn * (1 + zav * (0.34 * Math.pow(naj(0, Math.sin(Math.pow(q, 0.7) * Math.PI)), 0.72) - 0.2));
   }, 17, (c, x, y, z, _nx, ny, _nz, u, v) => {
     const th = u * Math.PI * 2, [q] = seg(v, th), hr = Math.pow(naj(0, Math.sin(Math.pow(q, 0.62) * Math.PI)), 0.6), g = 1 - (v > 0.05 && v < 0.95 ? hr : 0.4);
     const zil = (sum(th * 0.35, v * 60, 0, 1.6) - 0.5) * 0.3;
-    peka(c, s.p, 0.0 + hr * 0.42 + gl(0, 0.9, ny) * 0.5 * hr + zil + gl(0.1, 0, naj(v < 0.5 ? v : 1 - v, 0)) * 0.3, MASLENA);
-    c.senca((g * 0.32 * (1 - 0.35 * r) + gl(0.2, -0.6, ny) * 0.18) * zav); c.lesk = 0.38 * r; if (r === 0) c.prah = 0.14;
+    peka(c, s.p, 0.02 + hr * 0.42 + gl(0, 0.9, ny) * 0.46 * hr + zil * 0.7 + gl(0.1, 0, naj(v < 0.5 ? v : 1 - v, 0)) * 0.3, MASLENA);
+    c.senca((g * 0.32 * (1 - 0.35 * r) + gl(0.2, -0.6, ny) * 0.18) * zav); c.lesk = 0.62 * r * (0.4 + 0.6 * hr); if (r === 0) c.prah = 0.14;
   }, { vs, sirina: 1.02, nagib: (v, th) => (v < 0.5 ? -1 : 1) * gl(0, 0.16, Math.abs(v - 0.5)) * gl(0.5, 0.4, Math.abs(v - 0.5)) * Math.sin(th) * 0.42 * zav, m: mat([0, deb * 0.98, 0]) });
 };
 

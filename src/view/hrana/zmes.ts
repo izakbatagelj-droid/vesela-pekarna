@@ -248,7 +248,7 @@ function teksturaSuma(): DataTexture {
 
 /** Skupna snov vse hrane, posod in orodij v tej mapi. */
 export const snovHrane = (): MeshStandardMaterial => snovDodatna('hrana', () => {
-  const m = new MeshStandardMaterial({ vertexColors: true, roughness: 0.8, metalness: 0, envMapIntensity: 1 });
+  const m = new MeshStandardMaterial({ vertexColors: true, roughness: 0.8, metalness: 0 });
   m.onBeforeCompile = (s) => {
     s.uniforms.hSum = { value: teksturaSuma() };
     s.vertexShader = s.vertexShader
@@ -265,13 +265,13 @@ float hLesk = clamp(vHm.y, 0.0, 1.0), hKov = step(1.5, vHm.y), hSij = clamp(-vHm
 float hZr = vHm.y < -0.02 ? 0.0 : 1.0 - smoothstep(0.0, 0.5, vHm.y);
 diffuseColor.rgb *= 1.0 + (hT.g - 0.5) * 0.17 * hZr + (hT.r - 0.5) * 0.05 * hZr;
 if (vHm.x > 0.01) { hPrah = smoothstep(1.0 - vHm.x - 0.2, 1.0 - vHm.x + 0.2, hT.r) * smoothstep(0.0, 0.12, vHm.x); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.97, 0.93, 0.88), hPrah * 0.9); }
-diffuseColor.rgb *= 1.0 - hSij * 0.85;`)
+diffuseColor.rgb *= (1.0 - hSij * 0.85) * (1.0 + hKov * 0.2);`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(mix(mix(0.84, 0.2, hLesk), 0.95, hPrah), 0.27, hKov);')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = 0.6 * hKov;')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 vec3 hg = vec3(0.0, hX.a, hX.b) * hw.x + vec3(hY.b, 0.0, hY.a) * hw.y + vec3(hZ.b, hZ.a, 0.0) * hw.z - 0.502 * vec3(hw.y + hw.z, hw.x + hw.z, hw.x + hw.y);
 normal = normalize(normal - normalMatrix * hg * (0.62 * hZr + hPrah * 0.25));`)
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vColor.rgb * hSij;');
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vColor.rgb * hSij + vec3(0.1, 0.11, 0.115) * hKov * (0.5 + 0.8 * abs(normalize(vHn).y));');
   };
   return m;
 }) as MeshStandardMaterial;

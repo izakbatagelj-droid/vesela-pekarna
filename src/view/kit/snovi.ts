@@ -26,14 +26,25 @@ function enkrat<T extends Material>(k: string, f: () => T): T {
 
 export function snov(id: SnovId): Material {
   switch (id) {
-    case 'glina': return enkrat(id, () => new MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0, envMapIntensity: 0.9 }));
-    case 'lesk': return enkrat(id, () => new MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0, envMapIntensity: 1 }));
-    case 'kovina': return enkrat(id, () => new MeshStandardMaterial({ vertexColors: true, roughness: 0.28, metalness: 0.85, envMapIntensity: 1.25 }));
+    case 'glina': return enkrat(id, () => new MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0 }));
+    case 'lesk': return enkrat(id, () => new MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0 }));
+    case 'kovina': return enkrat(id, () => new MeshStandardMaterial({ vertexColors: true, roughness: 0.26, metalness: 0.72 }));
     case 'les': return enkrat(id, () => new MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0, map: teksturaLesa() }));
-    case 'steklo': return enkrat(id, () => new MeshStandardMaterial({ vertexColors: true, roughness: 0.06, metalness: 0, transparent: true, opacity: 0.2, depthWrite: false, side: DoubleSide, envMapIntensity: 1.6 }));
+    case 'steklo': return enkrat(id, () => {
+      const m = new MeshStandardMaterial({ vertexColors: true, roughness: 0.06, metalness: 0, transparent: true, depthWrite: false, side: DoubleSide });
+      // čisto na sredini, gostejše pod plitvim kotom in ob odsevih; modri kanal nad 1 doda motnost (glej `motno`)
+      m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader
+        .replace('#include <color_fragment>', '#include <color_fragment>\nfloat motno = max(vColor.b - 1., 0.); diffuseColor.rgb = min(diffuseColor.rgb, vec3(1.));')
+        .replace('#include <opaque_fragment>', `float rob = pow(1. - abs(dot(normalize(vViewPosition), normal)), 3.);
+          diffuseColor.a = clamp(.055 + motno + rob * .3 + min(max(totalSpecular.r, totalSpecular.b), 1.) * (motno > .001 ? .2 : .55), 0., .92);\n#include <opaque_fragment>`); };
+      return m;
+    });
     case 'sij': return enkrat(id, () => new MeshBasicMaterial({ vertexColors: true, toneMapped: false }));
   }
 }
+
+/** Barva za `steklo` z dodatno motnostjo 0..1 (polica, odsev). */
+export const motno = (hex: number, m: number) => (_x: number, _y: number, _z: number, _a: number, _b: number, _c: number, ven: Color): void => { ven.set(hex); ven.b = 1 + m; };
 
 /** Rumena obroba najbližjega predmeta: razširjena lupina, izrisana od znotraj. Uporablja jo prikaz prijema. */
 export function snovDodatna(k: string, f: () => Material): Material { return enkrat(k, f); }
@@ -113,7 +124,7 @@ export function teksturaMehka(): Texture {
 
 /** Stična senca pod predmetom (temna, prosojna ploskev). */
 export const snovSence = (): MeshBasicMaterial => enkrat('senca', () => new MeshBasicMaterial({
-  map: teksturaMehka(), color: new Color(0x3a1c0a), transparent: true, opacity: 0.42, depthWrite: false, toneMapped: false,
+  map: teksturaMehka(), color: new Color(0x4a2a14), transparent: true, opacity: 0.4, depthWrite: false, toneMapped: false,
 }));
 
 /** Dodajajoč sij (sončne lise, iskre). */

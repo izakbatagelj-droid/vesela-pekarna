@@ -11,7 +11,7 @@ export interface OpisIkone { model: Object3D; /** zasuk modela okoli y */ yaw?: 
  * Kliči pred začetkom seje XR. Stanje izrisovalnika se povrne.
  */
 export async function izrisiIkone(r: WebGLRenderer, opisi: Map<string, OpisIkone>, vel: number): Promise<Map<string, HTMLCanvasElement>> {
-  const n = opisi.size, st = Math.ceil(Math.sqrt(n)), vr = Math.ceil(n / st), RAZ = 0.5, s = new Scene(), L = new Osvetlitev(r, s, 0.55 * Math.max(st, vr) * RAZ + 0.3);
+  const n = opisi.size, st = Math.ceil(Math.sqrt(n)), vr = Math.ceil(n / st), RAZ = 0.5, s = new Scene(), L = new Osvetlitev(r, s, 0.55 * Math.max(st, vr) * RAZ + 0.3, false);
   const izp = r.toneMappingExposure, tm = r.toneMapping, cilj0 = r.getRenderTarget(), vp = r.getViewport(new Vector4()), sc = r.getScissor(new Vector4()), scT = r.getScissorTest(), cb = r.getClearAlpha(), xr = r.xr.enabled, ac = r.autoClear;
   L.uporabi(JUTRO); L.sonce.shadow.normalBias = 0.002;
   const W = st * vel, H = vr * vel, A = new WebGLRenderTarget(W, H, { type: HalfFloatType, samples: 4 }), B = new WebGLRenderTarget(W, H, { type: UnsignedByteType, depthBuffer: false });

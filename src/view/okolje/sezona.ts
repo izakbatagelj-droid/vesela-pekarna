@@ -11,15 +11,15 @@ import { OKNO } from './soba';
 import type { Poglavje } from './ulica';
 
 export const PODOBE: Record<Poglavje, PodobaSvetlobe> = {
-  1: { ...JUTRO, nebo: 0xfffdf8, tla: 0xf0d8bc, odsevSpodaj: 0xdcc0a2, mocNeba: 1.55 },
-  2: { ...JUTRO, sonce: 0xfff4e0, mocSonca: 2.15, smer: [-1.8, 5.4, 1.8], nebo: 0xfefef8, tla: 0xecdab6, odsevSpodaj: 0xd8c4a0, mocNeba: 1.55 },
+  1: { ...JUTRO, nebo: 0xfffefb, tla: 0xf6e8d4, odsevSpodaj: 0xe6d3ba, mocNeba: 1.6 },
+  2: { ...JUTRO, sonce: 0xfff4e0, mocSonca: 2.15, smer: [-1.8, 5.4, 1.8], nebo: 0xfefef8, tla: 0xf2e8cc, odsevSpodaj: 0xe0d2b4, mocNeba: 1.6 },
   3: { sonce: 0xffe2bc, mocSonca: 1.75, smer: [-1.4, 5.6, 1.2], nebo: 0xfff1e0, tla: 0xe4b896, mocNeba: 1.4, odsevZgoraj: 0xfff0dc, odsevSredina: 0xf3dcc0, odsevSpodaj: 0xc79a78, mocOdseva: 0.48, osvetlitev: 0.98 },
-  4: { ...JUTRO, sonce: 0xfffaf0, mocSonca: 2.2, smer: [-2.2, 5.4, 1.8], nebo: 0xf6fcff, tla: 0xf0dfc6, odsevSpodaj: 0xdcc8ae, mocNeba: 1.55, odsevSredina: 0xf0f0ea, osvetlitev: 1.02 },
-  5: { sonce: 0xffe4c0, mocSonca: 1.9, smer: [-2.6, 4.8, 1.5], nebo: 0xfff2ea, tla: 0xecc6ac, mocNeba: 1.48, odsevZgoraj: 0xffece4, odsevSredina: 0xf7dece, odsevSpodaj: 0xd0a288, mocOdseva: 0.5, osvetlitev: 1.0 },
+  4: { ...JUTRO, sonce: 0xfffaf0, mocSonca: 2.2, smer: [-2.2, 5.4, 1.8], nebo: 0xf6fcff, tla: 0xf6ead8, odsevSpodaj: 0xe6d6c0, mocNeba: 1.55, odsevSredina: 0xf0f0ea, osvetlitev: 1.02 },
+  5: { sonce: 0xffe4c0, mocSonca: 1.9, smer: [-2.6, 4.8, 1.5], nebo: 0xfff2ea, tla: 0xf0d4bc, mocNeba: 1.5, odsevZgoraj: 0xffece4, odsevSredina: 0xf7dece, odsevSpodaj: 0xd0a288, mocOdseva: 0.5, osvetlitev: 1.0 },
 };
 /** Barva in moč lis: okna (sonce) ter krogi luči (večer). */
 export const LISE: Record<Poglavje, { okna: number; luci: number; barva: number }> = {
-  1: { okna: 0.055, luci: 0.015, barva: 0xffd8a4 }, 2: { okna: 0.055, luci: 0.015, barva: 0xffe2b4 }, 3: { okna: 0.0, luci: 0.12, barva: 0xffb765 }, 4: { okna: 0.055, luci: 0.012, barva: 0xffebc8 }, 5: { okna: 0.07, luci: 0.06, barva: 0xffb070 },
+  1: { okna: 0.034, luci: 0.01, barva: 0xffe0b4 }, 2: { okna: 0.034, luci: 0.01, barva: 0xffe6c0 }, 3: { okna: 0.0, luci: 0.12, barva: 0xffb765 }, 4: { okna: 0.036, luci: 0.01, barva: 0xffefd4 }, 5: { okna: 0.045, luci: 0.06, barva: 0xffb070 },
 };
 
 const POLICA_Y = 0.887, PZ = SOBA.z0 + 0.09;

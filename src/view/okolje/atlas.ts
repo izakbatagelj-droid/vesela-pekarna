@@ -75,14 +75,14 @@ export function teksturaAtlasa(): Texture {
     g.fillStyle = l; g.beginPath(); g.roundRect(o, o, C - 2 * o, C - 2 * o, rad); g.fill();
     g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 3; g.beginPath(); g.moveTo(o + 8, C - o - 14); g.lineTo(o + 5, o + 14); g.quadraticCurveTo(o + 5, o + 5, o + 14, o + 5); g.lineTo(C - o - 14, o + 5); g.stroke();
   };
-  cel('ploscica', () => fuga('#dcc9b2', '#f8f2ec'));
+  cel('ploscica', () => fuga('#e2d3be', '#fbf7f0'));
   const list4 = (barva: string, R = 26, sr = '#fff3dc'): void => {
     g.save(); g.translate(128, 128); g.fillStyle = barva;
     for (let i = 0; i < 4; i++) { g.save(); g.rotate((i * Math.PI) / 2); g.beginPath(); g.moveTo(0, -8); g.bezierCurveTo(-R, -30, -R * 0.9, -76, 0, -70); g.bezierCurveTo(R * 0.9, -76, R, -30, 0, -8); g.fill(); g.restore(); }
     for (let i = 0; i < 4; i++) { g.save(); g.rotate(Math.PI / 4 + (i * Math.PI) / 2); g.beginPath(); g.ellipse(0, -34, 5, 11, 0, 0, 7); g.fill(); g.restore(); }
     g.fillStyle = sr; g.beginPath(); g.arc(0, 0, 9, 0, 7); g.fill(); g.restore();
   };
-  cel('cvet', () => { fuga('#dcc9b2', '#f8f2ec'); list4('#e2674c'); });
+  cel('cvet', () => { fuga('#e2d3be', '#fbf7f0'); list4('#e2674c'); });
   cel('modricvet', () => { fuga('#dfe3e4', '#f9f8f4'); list4('#3f74bd'); });
   cel('breskev', () => { fuga('#e9cdb4', '#fbf2e6'); list4('#f0a03c', 22); });
   cel('omet', () => { g.fillStyle = '#faf6f0'; g.fillRect(0, 0, C, C); for (let i = 0; i < 260; i++) { g.fillStyle = r() > 0.5 ? 'rgba(255,255,255,.2)' : 'rgba(150,105,70,.014)'; g.beginPath(); g.ellipse(30 + r() * 196, 30 + r() * 196, 6 + r() * 20, 3 + r() * 9, r() * 3, 0, 7); g.fill(); } });

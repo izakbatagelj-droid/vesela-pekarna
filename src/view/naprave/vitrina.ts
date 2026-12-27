@@ -2,6 +2,7 @@ import { BufferAttribute, BufferGeometry, Group, Mesh, Shape, ShapeGeometry } fr
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { cev, Gradnik, kapsula, type V3 } from '../kit/geo';
 import { P } from '../kit/paleta';
+import { motno } from '../kit/snovi';
 import { VITRINA } from '../../data/postavitev';
 import { EMAJL, izrez, pravokotnik, sestavi, type Naprava } from './skupno';
 
@@ -20,27 +21,31 @@ function lupina(w: number): BufferGeometry {
 }
 
 function modul(g: Gradnik, x0: number, w: number): void {
-  const t = EMAJL, r = 0.0155, d = new Gradnik();
+  const t = EMAJL, r = 0.021, d = new Gradnik();
   // podstavek: širok zaobljen emajl, spodnja polica je na VITRINA.police[2]
-  d.dodaj(izrez(pravokotnik(w, ZAD - ZSP + 0.036, 0.022, 0, -(ZAD + ZSP) / 2), 0.03, 0.0095, { os: 'y', seg: 4 }), { barva: t, snov: L, na: [0, 0.015, 0] });
+  d.dodaj(izrez(pravokotnik(w, ZAD - ZSP + 0.036, 0.03, 0, -(ZAD + ZSP) / 2), 0.034, 0.013, { os: 'y', seg: 4 }), { barva: t, snov: L, na: [0, 0.016, 0] });
   d.dodaj(izrez(pravokotnik(w - 0.042, ZAD - ZSP - 0.012, 0.012, 0, -(ZAD + ZSP) / 2), 0.012, 0.003, { os: 'y', seg: 2 }), { barva: 0xfaecd2, snov: L, na: [0, VITRINA.police[2] - 0.006, 0] });
   for (const s of [-1, 1]) {
     const x = s * (w / 2 - r);
-    d.dodaj(cev(PREREZ.map(([z, y]) => [x, y, z] as V3), r, 28, 8), { barva: t, snov: L });
-    d.dodaj(kapsula(r, 0.52, 10), { barva: t, snov: L, na: [x, 0.288, ZAD] });
+    d.dodaj(cev(PREREZ.map(([z, y]) => [x, y, z] as V3), r, 22, 9), { barva: t, snov: L });
   }
-  d.dodaj(kapsula(r, w - 2 * r, 10), { barva: t, snov: L, na: [0, 0.548, ZAD], kot: [0, 0, Math.PI / 2] });
-  d.dodaj(kapsula(r * 0.8, w - 2 * r, 10), { barva: t, snov: L, na: [0, 0.034, ZSP], kot: [0, 0, Math.PI / 2] });
+  // zadnji okvir v enem kosu, z zaobljenima vogaloma (ref. 01)
+  const X = w / 2 - r, Y = 0.548, R = 0.034, lok: V3[] = [];
+  for (const s of [-1, 1]) for (let i = 0; i <= 5; i++) { const a = ((s < 0 ? i : 5 - i) / 5) * (Math.PI / 2); lok.push([s * (X - R + R * Math.cos(a)), Y - R + R * Math.sin(a), ZAD]); }
+  d.dodaj(cev([[-X, 0.03, ZAD], [-X, 0.27, ZAD], ...lok, [X, 0.27, ZAD], [X, 0.03, ZAD]], r, 44, 9), { barva: t, snov: L });
+  d.dodaj(kapsula(r * 0.85, w - 2 * r, 8), { barva: t, snov: L, na: [0, 0.036, ZSP], kot: [0, 0, Math.PI / 2] });
   for (const y of [VITRINA.police[0], VITRINA.police[1]]) {
     const z0 = zPri(y) + 0.012, z1 = y > 0.3 ? 0.045 : 0.085, gl = z1 - z0;
-    d.dodaj(izrez(pravokotnik(w - 0.03, gl, 0.01, 0, -(z0 + z1) / 2), 0.015, 0.005, { os: 'y', seg: 3 }), { snov: L, na: [0, y - 0.0075, 0], barva: (_x, _y, z, _a, ny, _b, c) => { c.set(ny > 0.7 ? 0xf6e2bd : 0xe3bd86); if (z > z1 - 0.004) c.set(0xe0b67c); } });
+    d.dodaj(izrez(pravokotnik(w - 0.03, gl, 0.01, 0, -(z0 + z1) / 2), 0.015, 0.005, { os: 'y', seg: 3 }), { snov: 'steklo', na: [0, y - 0.0055, 0], barva: motno(0xeef7ee, 0.2) });
+    // steklena polica z medeno letvico spredaj in zadaj
+    for (const [z, h] of [[z1 - 0.004, 0.02], [z0 + 0.005, 0.014]] as const) d.dodaj(izrez(pravokotnik(w - 0.034, h, h * 0.4, 0, 0), 0.012, 0.004, { seg: 2, krivulja: 2 }), { barva: 0xdca767, snov: L, na: [0, y - 0.008, z] });
     for (const s of [-1, 1]) d.dodaj(kapsula(0.005, 0.03, 6), { barva: P.medenina, snov: L, na: [s * (w / 2 - 0.02), y - 0.016, z1 - 0.04], kot: [Math.PI / 2, 0, 0] });
   }
-  d.dodaj(lupina(w - 0.02), { barva: 0xf2fbf8, snov: 'steklo' });
+  d.dodaj(lupina(w - 2 * r), { barva: 0xf2fbf8, snov: 'steklo' });
   // poševen odsev na loku stekla in rahlo svetel zgornji rob
   for (const [f, sir] of [[-0.3, 0.05], [-0.18, 0.018], [0.27, 0.03]] as const) {
     const o = lupina(1), p = o.getAttribute('position'); for (let i = 0; i < p.count; i++) { const y = p.getY(i), z = p.getZ(i); p.setXYZ(i, (f + (y - 0.3) * 0.16) * w * 0.9 + (i % 2 ? sir / 2 : -sir / 2), y + 0.002, z - 0.0015); }
-    o.computeVertexNormals(); d.dodaj(o, { barva: 0xffffff, snov: 'steklo' });
+    o.computeVertexNormals(); d.dodaj(o, { barva: motno(0xffffff, 0.2), snov: 'steklo' });
   }
   const bok = new Shape(); bok.moveTo(ZAD, 0.034); PREREZ.forEach(([z, y]) => bok.lineTo(z, y)); bok.closePath();
   for (const s of [-1, 1]) d.dodaj(new ShapeGeometry(bok).rotateY(-Math.PI / 2), { barva: 0xf2fbf8, snov: 'steklo', na: [s * (w / 2 - r), 0, 0] });

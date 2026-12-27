@@ -1,11 +1,12 @@
 /** Pet pogledov skozi okna: vaški trg, tržnica, zimski večer, morska promenada in mestno nabrežje. */
 import { BufferAttribute, BufferGeometry, Color, Group, Mesh, PlaneGeometry, Points, ShaderMaterial, type Material } from 'three';
-import { VRATA } from '../../data/postavitev';
+import { OKNA, SOBA, VRATA } from '../../data/postavitev';
 import { Gradnik, cev, krogla, skatla, sum3, valj, vrtenina, type V3 } from '../kit/geo';
 import { mulberry } from '../kit/snovi';
 import { CAS, cerkev, drevo, hisa, klop, korito, mimoidoci, mrezaZunaj, smreka, svetilka, teren, UV_DESKE, vrba, zapeciZunaj, snovZunaj, type LucZunaj } from './kulisa';
 import { cssBarva, drevesca, hribi, mestece, oblak, ozadje, stolp, type Risba } from './ozadje';
-import { Kup, mesaj, odtenek } from './pomoc';
+import { brezHrbtov, Kup, mesaj, odtenek, skoziOdprtine } from './pomoc';
+import { OKNO, OKNO_KUHINJA, OKNO_OKRAS } from './soba';
 
 export type Poglavje = 1 | 2 | 3 | 4 | 5;
 export interface Ulica { koren: Group; posodobi(dt: number, t: number): void; sprosti(): void }
@@ -233,13 +234,45 @@ const RISBE: Record<Poglavje, Risba> = {
 };
 const W2 = 2048;
 
+/** Kje so lahko oči: vsa soba, sede do zelo visoko. */
+const OCI: V3[] = []; for (const x of [-3.8, -2.6, -1.3, 0, 1.3, 2.6, 3.8]) for (const y of [0.7, 1.35, 2.1]) for (const z of [-3.2, -2, -0.9, 0.2, 1.2, 2.2]) OCI.push([x, y, z]);
+const ODPRTINE = [
+  { os: 'z', d: SOBA.z0, a0: OKNA[0].x - OKNO.sirina / 2, a1: OKNA[2].x + OKNO.sirina / 2, y0: OKNO.y0, y1: OKNO.vrh },
+  { os: 'z', d: SOBA.z0, a0: VRATA.x - VRATA.sirina / 2, a1: VRATA.x + VRATA.sirina / 2, y0: 0, y1: VRATA.visina },
+  { os: 'z', d: SOBA.z1, a0: OKNO_KUHINJA.x - OKNO_KUHINJA.sirina / 2, a1: OKNO_KUHINJA.x + OKNO_KUHINJA.sirina / 2, y0: OKNO_KUHINJA.y0, y1: OKNO_KUHINJA.vrh },
+  { os: 'x', d: SOBA.x0, a0: OKNO_OKRAS.z - OKNO_OKRAS.sirina / 2, a1: OKNO_OKRAS.z + OKNO_OKRAS.sirina / 2, y0: OKNO_OKRAS.y0, y1: OKNO_OKRAS.vrh },
+] as const;
+
+/** Metulj pred izložbo (pozimi taščica na okenski polici): ena drobna mreža. */
+function obiskovalec(p: Poglavje): Gibljiv {
+  if (p === 3) {
+    const g = new Gradnik(), R = 0x8a6a4c;
+    g.dodaj(krogla(0.05, 10, 8), { barva: (_x, y, z, _a, _b, _c, c) => { c.set(z > 0.012 && y > -0.03 ? 0xf0703a : y < -0.025 ? 0xfff2e0 : R); }, na: [0, 0.055, 0], merilo: [0.9, 0.95, 1.15] });
+    g.dodaj(krogla(0.034, 10, 8), { barva: (_x, _y, z, _a, _b, _c, c) => { c.set(z > 0.012 ? 0xf0703a : R); }, na: [0, 0.112, 0.022] });
+    g.dodaj(skatla(0.03, 0.008, 0.07), { barva: 0x6d5038, na: [0, 0.06, -0.075], kot: [0.35, 0, 0] }).dodaj(krogla(0.008, 6, 4), { barva: 0xf2b23c, na: [0, 0.11, 0.056], merilo: [0.7, 0.6, 1.4] });
+    for (const s of [-1, 1]) g.dodaj(krogla(0.0055, 6, 4), { barva: 0x1c1512, na: [s * 0.02, 0.12, 0.046] }).dodaj(skatla(0.004, 0.02, 0.004), { barva: 0xb8792c, na: [s * 0.015, 0.006, 0.005] });
+    const m = mrezaZunaj(g, { ...LUCI[3], zgoraj: 0xf2ecff, mocNeba: 0.95 }, 'tascica');
+    return { m, f: (t) => { const k = Math.floor(t / 3.1), h = (t / 3.1 - k) * 3.1, a = Math.sin(k * 12.9) * 0.5, q = Math.min(1, h / 0.35); m.position.set(-0.45 + Math.sin(k * 2.3) * 0.2 * q + Math.sin((k - 1) * 2.3) * 0.2 * (1 - q), 0.976 + (q < 1 ? Math.sin(q * Math.PI) * 0.05 : 0), SOBA.z0 - 0.085); m.rotation.set(h > 1.6 && h < 2.1 ? 0.35 * Math.sin((h - 1.6) * 6.28) : 0, a, 0); } };
+  }
+  const k = new Kup(), c = new Color(p === 5 ? 0xffb3c8 : p === 4 ? 0xfff0a0 : p === 2 ? 0x8fc6f5 : 0xffa63c), t = c.clone().multiplyScalar(0.62), T = new Color(0x3a2a22);
+  for (const s of [-1, 1]) for (const [[ax, az], [bx, bz], [cx, cz], [dx, dz]] of [[[0, 0.012], [0.03, 0.05], [0.062, 0.038], [0.04, 0]], [[0, 0], [0.04, 0], [0.044, -0.03], [0.018, -0.04]]] as const) for (const l of [1, -1]) {
+    const z0 = k.p.length / 3; [[ax, az, t], [bx, bz, c], [cx, cz, T], [dx, dz, c]].forEach(([x, z, b]) => k.oglisce(s * (x as number), 0, z as number, 0, l, 0, 0, 0, b as Color)); if (s * l > 0) k.i.push(z0, z0 + 2, z0 + 1, z0, z0 + 3, z0 + 2); else k.i.push(z0, z0 + 1, z0 + 2, z0, z0 + 2, z0 + 3);
+  }
+  const g = new Gradnik(); g.surovo('glina', k.geometrija()); g.dodaj(skatla(0.007, 0.008, 0.06), { barva: 0x3a2a22 });
+  const m = mrezaZunaj(g, { ...DAN, mocNeba: 0.95 }, 'metulj'), q = m.geometry.getAttribute('position') as BufferAttribute, x0 = Float32Array.from({ length: q.count }, (_, i) => q.getX(i));
+  return { m, f: (t) => { // krila: oglišča se vrtijo okoli telesa
+    const kr = 0.25 + Math.abs(Math.sin(t * 9)) * 1.05, co = Math.cos(kr), si = Math.sin(kr); for (let i = 0; i < q.count; i++) { const x = x0[i]!, a = Math.abs(x); if (a > 0.004) q.setXYZ(i, x * co, a * si, q.getZ(i)); } q.needsUpdate = true;
+    const a = t * 0.35; m.position.set(-0.8 + Math.sin(a) * 1.9 + Math.sin(a * 3.1) * 0.25, 1.42 + Math.sin(a * 2.3) * 0.28 + Math.sin(t * 4) * 0.03, SOBA.z0 - 0.55 + Math.sin(a * 1.7) * 0.18); m.scale.setScalar(1.5); m.rotation.y = Math.cos(a) > 0 ? 1.3 : -1.3;
+  } };
+}
+
 interface Gibljiv { m: Mesh; f: (t: number) => void }
 
 export function ulica(p: Poglavje): Ulica {
   const koren = new Group(), L = LUCI[p]; koren.name = `ulica-${p}`;
   const g = new Gradnik(); gradnja(p, g);
-  const st = new Mesh(zapeciZunaj(g, L), snovZunaj()); st.name = 'ulica'; koren.add(st, ozadje(RISBE[p]));
-  const giblji: Gibljiv[] = [];
+  const st = new Mesh(skoziOdprtine(brezHrbtov(zapeciZunaj(g, L), [-4, 4, 0.3, 2.3, -3.6, 2.4]), ODPRTINE, OCI), snovZunaj()); st.name = 'ulica'; koren.add(st, ozadje(RISBE[p]));
+  const giblji: Gibljiv[] = [obiskovalec(p)]; koren.add(giblji[0]!.m); giblji[0]!.m.frustumCulled = false;
   if (p === 4) koren.add(voda(-60, 60, -60, -11.1, -0.75, { blizu: 0x3fc0d8, dalec: 0x2f8fdc, pena: 0xe6fbff, lesk: 0xffffff, moc: 0.05 }));
   if (p === 5) koren.add(voda(-24, 22, -34, -7.5, -0.35, { blizu: 0x3f8f9c, dalec: 0x8fa6c4, pena: 0xf9d2bc, lesk: 0xffc86a, moc: 0.05, odsevi: 0.6 }));
   if (p === 3) koren.add(sneg());

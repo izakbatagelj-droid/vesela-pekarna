@@ -46,7 +46,7 @@ export function pladenjProdaja(): Group {
 /** Pekač po PEKAC; notranje dno je na y = 0,012. Privzeto temna kovina, z barvo emajl. */
 export function pekac(barva?: number): Group {
   return enkratno(`pekac.${barva ?? 'k'}`, () => {
-    const g = new Gradnik(), b = barva ?? 0x8f8984, sn = barva === undefined ? 'kovina' as const : L;
+    const g = new Gradnik(), b = barva ?? 0xa3a4a6, sn = barva === undefined ? 'kovina' as const : L;
     skodela(g, PEKAC.sirina, PEKAC.globina, 0.03, 0.03, 0.01, 0.0115, b, sn);
     for (const s of [-1, 1]) g.dodaj(cev([[s * 0.174, 0.025, -0.056], [s * 0.2, 0.027, -0.05], [s * 0.211, 0.028, -0.025], [s * 0.211, 0.028, 0.025], [s * 0.2, 0.027, 0.05], [s * 0.174, 0.025, 0.056]], 0.0062, 20, 8), { barva: b, snov: sn });
     return sestavi(g, 'pekac', 0.45);

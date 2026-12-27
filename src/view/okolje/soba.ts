@@ -56,8 +56,8 @@ function vzorecSten(v: number): (del: 'gost' | 'kuhinja' | 'okras' | 'pijace', i
   return (del, iu, iv) => {
     const spodaj = iv < 6, pas = iv < 10, h = hes(iu, iv + 9);
     if (del === 'gost') {
-      if (spodaj) return blok('opaz', [0xe2a870, 0xfffaf0, 0xffcfa6, 0x6b9bd0][v]!, iu, iv);
-      return [(): Vzorec => blok('omet', 0xfff3e2, iu, iv, 4), (): Vzorec => blok('vejice', 0xffffff, iu, iv, 2), (): Vzorec => blok('crte', 0xffffff, iu, iv, 2), (): Vzorec => blok('omet', 0xeef3f7, iu, iv, 4)][v]!();
+      if (spodaj) return blok('opaz', [0xdcab7a, 0xfffaf0, 0xffcfa6, 0x6b9bd0][v]!, iu, iv);
+      return [(): Vzorec => blok('omet', 0xfffaec, iu, iv, 4), (): Vzorec => blok('vejice', 0xffffff, iu, iv, 2), (): Vzorec => blok('crte', 0xffffff, iu, iv, 2), (): Vzorec => blok('omet', 0xeef3f7, iu, iv, 4)][v]!();
     }
     const bar = del !== 'kuhinja' && pas;
     switch (v) {
@@ -66,7 +66,7 @@ function vzorecSten(v: number): (del: 'gost' | 'kuhinja' | 'okras' | 'pijace', i
       case 3: return pas ? (((iu + iv) & 1) === 0 || !bar ? { uv: uvCelice('porcelan'), barva: 0xffffff } : pl('ploscica', 0xf3f6fa, iu, iv)) : redek(iu, iv, 9) ? pl('modricvet', 0xf7f8f8, iu, iv) : pl('ploscica', 0xf5f6f4, iu, iv);
       default: {
         if (bar) return pl('ploscica', (iu + iv) & 1 ? (h > 0.6 ? 0x8cc7b0 : h > 0.25 ? 0x9ad0b9 : 0x74b7a0) : 0xfff4e4, iu, iv, 0.05);
-        return redek(iu, iv, 13) ? pl('cvet', 0xfff2e2, iu, iv, 0) : pl('ploscica', 0xfff0df, iu, iv, 0.055);
+        return redek(iu, iv, 13) ? pl('cvet', 0xfff8e8, iu, iv, 0) : pl('ploscica', 0xfff7e6, iu, iv, 0.045);
       }
     }
   };
@@ -82,7 +82,7 @@ export function stene(v: number): BufferGeometry {
 }
 
 const TLA: { deska: [number, number]; a: number; b: number; celica: Celica; celicaB: Celica }[] = [
-  { deska: [0xe2a568, 0xd29255], a: 0xfff3e0, b: 0xb7d6bf, celica: 'talna', celicaB: 'talna' },
+  { deska: [0xdaa974, 0xcd9862], a: 0xfff6e8, b: 0xb7d6bf, celica: 'talna', celicaB: 'talna' },
   { deska: [0x9c6238, 0x83502c], a: 0xffefdc, b: 0xf2937c, celica: 'talna', celicaB: 'talna' },
   { deska: [0xd58a5c, 0xc2734a], a: 0xffffff, b: 0xe9a27e, celica: 'rozeta', celicaB: 'talna' },
   { deska: [0xf0d8b4, 0xe4c69c], a: 0xfbfaf4, b: 0x92b8dc, celica: 'teraco', celicaB: 'talna' },
@@ -110,7 +110,7 @@ export function strop(): Gradnik {
   const g = new Gradnik(), k = new Kup(), { x0, x1, z0, z1, visina: H } = SOBA, n = 20, m = 15, dx = (x1 - x0) / n, dz = (z1 - z0) / m;
   for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) {
     const x = x0 + i * dx, z = z0 + j * dz;
-    k.stiri([x, H, z], [x + dx, H, z], [x + dx, H, z + dz], [x, H, z + dz], [0, -1, 0], [[0, 0], [0, 0], [0, 0], [0, 0]], odtenek(0xfbe8cc, 0.98 + hes(i, j) * 0.02));
+    k.stiri([x, H, z], [x + dx, H, z], [x + dx, H, z + dz], [x, H, z + dz], [0, -1, 0], [[0, 0], [0, 0], [0, 0], [0, 0]], odtenek(0xfdf0da, 0.98 + hes(i, j) * 0.02));
   }
   g.surovo('glina', k.geometrija());
   for (const z of [-2.8, -1.72, -0.15, 1.15]) g.dodaj(deska(x1 - x0, 0.15, 0.13, 'x', 0.02), { barva: 0xcb8f58, snov: 'les', na: [0, H - 0.075, z] });
@@ -186,17 +186,4 @@ export function zvoncek(): Gradnik {
   g.dodaj(krogla(0.013, 8, 6), { barva: P.rumenaTemna, snov: 'lesk', na: [0, -0.088, 0] });
   g.dodaj(kvader(0.022, 0.014, 0.022, 0.004), { barva: P.koralna, snov: 'lesk' });
   return g;
-}
-/** Spredaj in zadaj zunanje lice sledi odprtinam, zato uporabi isti razrez. */
-export function lupinaZOkni(): BufferGeometry {
-  const k = new Kup(), { x0, x1, z0, z1, visina: H } = SOBA, uv = uvCelice('omet'), f = (): Vzorec => ({ uv, barva: 0xffe6ca });
-  const zrc = (l: Luknja[], W: number): Luknja[] => l.map((q) => ({ ...q, x: W - q.x }));
-  stena(k, [x1, 0, z0 - 0.2], [-1, 0, 0], [0, 0, -1], 8, H, 20, 6, zrc(LUKNJE.spredaj, 8), f);
-  stena(k, [x0, 0, z1 + 0.2], [1, 0, 0], [0, 0, 1], 8, H, 20, 6, zrc(LUKNJE.zadaj, 8), f);
-  stena(k, [x0 - 0.2, 0, z0], [0, 0, 1], [-1, 0, 0], 6, H, 15, 6, zrc(LUKNJE.levo, 6), f);
-  stena(k, [x1 + 0.2, 0, z1], [0, 0, -1], [1, 0, 0], 6, H, 15, 6, [], f);
-  // vrh zidu
-  const lista: [number, number, number, number][] = [[x0 - 0.2, x1 + 0.2, z0 - 0.2, z0], [x0 - 0.2, x1 + 0.2, z1, z1 + 0.2], [x0 - 0.2, x0, z0, z1], [x1, x1 + 0.2, z0, z1]];
-  for (const [a, b, c, d] of lista) k.stiri([a, H, d], [b, H, d], [b, H, c], [a, H, c], [0, 1, 0], [[uv[0], uv[1]], [uv[2], uv[1]], [uv[2], uv[3]], [uv[0], uv[3]]], 0xdba26a);
-  return k.geometrija();
 }

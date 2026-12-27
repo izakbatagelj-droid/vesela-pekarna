@@ -1,6 +1,7 @@
+import { snov } from './snovi';
 import {
   ACESFilmicToneMapping, AgXToneMapping, BackSide, Color, DirectionalLight, HemisphereLight, Mesh, MeshBasicMaterial, NeutralToneMapping,
-  PCFShadowMap, PMREMGenerator, Scene, SphereGeometry, BoxGeometry, WebGLRenderer, type WebGLRenderTarget,
+  PCFShadowMap, PMREMGenerator, Scene, SphereGeometry, BoxGeometry, WebGLRenderer, type MeshStandardMaterial, type WebGLRenderTarget,
 } from 'three';
 
 export interface PodobaSvetlobe {
@@ -13,8 +14,8 @@ export interface PodobaSvetlobe {
 
 export const JUTRO: PodobaSvetlobe = {
   sonce: 0xfff0dc, mocSonca: 2.0, smer: [-2.6, 5, 1.6],
-  nebo: 0xfffaf2, tla: 0xe8c9a8, mocNeba: 1.5,
-  odsevZgoraj: 0xffffff, odsevSredina: 0xf6e8d6, odsevSpodaj: 0xcfa884, mocOdseva: 0.5,
+  nebo: 0xfffdf8, tla: 0xf2e4d0, mocNeba: 1.5,
+  odsevZgoraj: 0xffffff, odsevSredina: 0xf6eee2, odsevSpodaj: 0xe0ccb2, mocOdseva: 0.5,
   osvetlitev: 0.92,
 };
 
@@ -53,9 +54,10 @@ export class Osvetlitev {
   readonly sonce = new DirectionalLight();
   readonly nebo = new HemisphereLight();
   private zadnja?: WebGLRenderTarget;
-  constructor(private r: WebGLRenderer, private s: Scene, obseg = 4.6) {
+  /** `skupne`: kovina in steklo dobita močnejše odseve tega prizora (skrita ikonska osvetlitev jih ne sme prepisati). */
+  constructor(private r: WebGLRenderer, private s: Scene, obseg = 4.6, private skupne = true) {
     const c = this.sonce.shadow;
-    c.mapSize.set(2048, 2048); c.bias = -0.0004; c.normalBias = 0.006; c.radius = 5;
+    c.mapSize.set(2048, 2048); c.bias = -0.0004; c.normalBias = 0.006; c.radius = 7; c.intensity = 0.68;
     c.camera.left = -obseg; c.camera.right = obseg; c.camera.top = obseg; c.camera.bottom = -obseg; c.camera.near = 0.5; c.camera.far = 16;
     this.sonce.castShadow = true;
     s.add(this.sonce, this.sonce.target, this.nebo);
@@ -66,6 +68,7 @@ export class Osvetlitev {
     this.sonce.target.position.set(...sredisce); this.sonce.target.updateMatrixWorld();
     this.nebo.color.set(p.nebo); this.nebo.groundColor.set(p.tla); this.nebo.intensity = p.mocNeba;
     const t = okolje(this.r, p); this.s.environment = t.texture; this.s.environmentIntensity = p.mocOdseva;
+    if (this.skupne) for (const [id, k] of [['kovina', 2.1], ['steklo', 2.4]] as const) { const m = snov(id) as MeshStandardMaterial; m.envMap = t.texture; m.envMapIntensity = p.mocOdseva * k; }
     this.zadnja?.dispose(); this.zadnja = t;
     this.r.toneMappingExposure = p.osvetlitev;
     this.osveziSence();
