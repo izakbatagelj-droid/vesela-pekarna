@@ -7,7 +7,8 @@ try {
  for (const [post, mesta] of [['stedilnik', [0,1,2,3].map(k=>'cvrtnik.'+k)], ['testo', ['deska.0','deska.1','deska.2','deska.3','deska.4','deska.5']]])
   for (let a = 0; a < mesta.length; a++) for (let b = 0; b < mesta.length; b++) if (a !== b) pari.push([post, mesta, a, b]);
  for (const [post, mesta, a, b] of pari) for (const [r1, r2] of [['desna','leva']]) {
-  const ids = await e.igra(`(a,m)=>{const t=a.g.tek;for(const p of t.predmeti.filter(p=>p.v==='kos'))a.g.poId.delete(p.id);t.predmeti=t.predmeti.filter(p=>p.v!=='kos');return m.map(x=>{const id=t.naslednjiId++,p={id,v:'kos',ref:'krof',mesto:x,varno:x,korak:3,napredek:0};t.predmeti.push(p);a.g.poId.set(id,p);return id})}`, mesta);
+  await e.spusti('leva'); await e.spusti('desna'); await e.cakaj(0.2);
+  const ids = await e.igra(`(a,m)=>{const t=a.g.tek;t.predmeti=t.predmeti.filter(p=>p.v!=='kos');const ids=m.map(x=>{const id=t.naslednjiId++,p={id,v:'kos',ref:'krof',mesto:x,varno:x,korak:3,napredek:0};t.predmeti.push(p);return id});a.g.obnoviKazalo();return ids}`, mesta);
   await i.na(post); await e.cakaj(0.3);
   await i.primiTarco(r1, 'p'+ids[a]); await i.primiTarco(r2, 'p'+ids[b]);
   const d1 = await i.drzi(r1), d2 = await i.drzi(r2), ok = d1?.id===ids[a] && d2?.id===ids[b]; if (!ok) slabih++;
