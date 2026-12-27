@@ -403,7 +403,7 @@ export class Interakcija {
 
   private natocaj(r: StanjeRoke, dt: number): void {
     const id = this.natakam[r.stran]; if (id === null) return; const g = this.g();
-    if (r.sprozilec) { if (g.natoci(id, dt * 0.55).ok) this.zvokDela('nalij', this.z.ozemalnik.koren.getWorldPosition(_w), r.stran); else this.natakam[r.stran] = null; }
+    if (r.sprozilec) { if (g.natoci(id, dt * 0.4).ok) this.zvokDela('nalij', this.z.ozemalnik.koren.getWorldPosition(_w), r.stran); else this.natakam[r.stran] = null; }
     else { this.natakam[r.stran] = null; const i = g.koncajNatakanje(id); if (!i.ok) this.zavrni(r, i); }
   }
 
