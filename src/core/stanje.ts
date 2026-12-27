@@ -36,6 +36,8 @@ export interface Predmet {
   kakovost?: number;
   limona?: boolean;
   okrasi?: Okras[];
+  /** Kos je že štet med izdelane. */
+  stet?: boolean;
   /** Čas, ko je bil topel napitek pripravljen. */
   gotovOb?: number;
   // orodje

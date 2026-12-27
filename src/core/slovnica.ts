@@ -15,6 +15,7 @@ export const stevnik = (n: number, s: Spol): string => (s === 'm' ? M : Z)[n] ??
 export const stevnikT = (n: number, s: Spol): string => (n === 1 && s === 'ž' ? 'eno' : stevnik(n, s));
 
 export const SVECKE: Oblike = ['svečka', 'svečki', 'svečke', 'svečk'];
+export const SVECKE_T: Oblike = ['svečko', 'svečki', 'svečke', 'svečk'];
 export const JAGODE: Oblike = ['jagoda', 'jagodi', 'jagode', 'jagod'];
 export const BOROVNICE: Oblike = ['borovnica', 'borovnici', 'borovnice', 'borovnic'];
 export const KOVANCI: Oblike = ['kovanec', 'kovanca', 'kovanci', 'kovancev'];

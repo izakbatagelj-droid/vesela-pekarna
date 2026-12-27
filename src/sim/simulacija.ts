@@ -1,7 +1,7 @@
 import { Igra, novProfil } from '../core/igra';
 import { Shramba, type Hramba } from '../core/shramba';
 import type { Tezavnost } from '../core/stanje';
-import { Igralec, OBICAJEN, type Tempo } from './igralec';
+import { Igralec, OBICAJEN, type Slog, type Tempo } from './igralec';
 
 export interface DanRezultat { dan: number; zvezdic: number; poskusov: number; cas: number; gostov: number; odslo: number; zasluzek: number; zazganih: number; zavrnitve: string[]; cilji: boolean[] }
 export interface SimRezultat { dni: number; zvezdic: number; ponovitev: number; kovanci: number; dosezkov: number; dnevi: DanRezultat[]; napaka: string | null; igra: Igra }
@@ -50,4 +50,19 @@ export function simuliraj(o: { tezavnost: Tezavnost; vmesnoShranjevanje?: boolea
     ponovitev++; const r = odigraj(dan, p); if (r.zvezdic > dnevi[dan - 1]!.zvezdic) dnevi[dan - 1] = r;
   }
   return { dni, zvezdic: g.profil.zvezdice.reduce((a, b) => a + b, 0), ponovitev, kovanci: g.profil.kovanci, dosezkov: g.profil.dosezki.length, dnevi, napaka, igra: g };
+}
+
+export interface Meritev { dan: number; prvic: number; vDveh: number; cas: number; zvezdic: number; odslo: number; zazganih: number }
+/** Vsak dan `poskusov`-krat od začetka, brez nadgradenj in z različnimi semeni. `vDveh` je delež uspešnih parov poskusov. */
+export function izmeri(tezavnost: Tezavnost, slog: Slog, poskusov: number, dnevi: number[] = Array.from({ length: 30 }, (_, i) => i + 1)): Meritev[] {
+  return dnevi.map((dan) => {
+    const v = Array.from({ length: poskusov }, (_, i) => {
+      const g = new Igra({ ...novProfil(), dan, tezavnost }), seme = dan * 7919 + 17 + i * 104729; g.zacniDan({ nacin: 'zgodba', dan, seme });
+      const ig = new Igralec(g, slog.tempo, 1, slog.napake, seme); for (let k = 0; !g.tek!.koncan; k++) { ig.poteza(); g.preberiDogodke(); if (k > 200000) throw new Error(`Dan ${dan} se ne konča (seme ${seme}).`); }
+      const t = g.tek!; return { z: g.zvezdiceDneva(), cas: t.cas, odslo: t.stat.odslo, zazganih: t.stat.zazganih };
+    });
+    const povp = (f: (x: (typeof v)[number]) => number): number => v.reduce((a, x) => a + f(x), 0) / v.length;
+    const parov = Math.floor(v.length / 2); let ok = 0; for (let i = 0; i < parov; i++) if (v[2 * i]!.z || v[2 * i + 1]!.z) ok++;
+    return { dan, prvic: povp((x) => (x.z ? 1 : 0)), vDveh: parov ? ok / parov : 0, cas: povp((x) => x.cas), zvezdic: povp((x) => x.z), odslo: povp((x) => x.odslo), zazganih: povp((x) => x.zazganih) };
+  });
 }
