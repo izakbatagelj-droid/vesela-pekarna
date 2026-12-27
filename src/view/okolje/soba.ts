@@ -82,7 +82,7 @@ export function stene(v: number): BufferGeometry {
 }
 
 const TLA: { deska: [number, number]; a: number; b: number; celica: Celica; celicaB: Celica }[] = [
-  { deska: [0xdaa974, 0xcd9862], a: 0xfff6e8, b: 0xb7d6bf, celica: 'talna', celicaB: 'talna' },
+  { deska: [0xdaa974, 0xcd9862], a: 0xfff6e8, b: 0xaac9b0, celica: 'talna', celicaB: 'talna' },
   { deska: [0x9c6238, 0x83502c], a: 0xffefdc, b: 0xf2937c, celica: 'talna', celicaB: 'talna' },
   { deska: [0xd58a5c, 0xc2734a], a: 0xffffff, b: 0xe9a27e, celica: 'rozeta', celicaB: 'talna' },
   { deska: [0xf0d8b4, 0xe4c69c], a: 0xfbfaf4, b: 0x92b8dc, celica: 'teraco', celicaB: 'talna' },
@@ -133,6 +133,8 @@ export function okvirji(g: Gradnik): void {
   // vrata
   g.dodaj(letev(potLoka(VRATA.x, VRATA.sirina + 0.13, -0.05, VRATA.visina + 0.065), 0.135, 0.3, false, 0.022), { barva: T, snov: 'lesk', na: [0, 0, zs] });
   g.dodaj(deska(VRATA.sirina + 0.1, 0.03, 0.34, 'x', 0.01), { barva: 0xa86b3c, snov: 'les', na: [VRATA.x, 0.004, zs] });
+  // medeninast nosilec zvončka
+  const zx = VRATA.x - 0.62; g.dodaj(kvader(0.05, 0.11, 0.016, 0.007), { barva: P.medenina, snov: 'lesk', na: [zx, 2.2, z0 + 0.008] }).dodaj(kvader(0.015, 0.015, 0.128, 0.005), { barva: P.medenina, snov: 'lesk', na: [zx, 2.214, z0 + 0.066] }).dodaj(valj(0.006, 0.006, 0.12, 6), { barva: P.rumenaTemna, snov: 'lesk', na: [zx, 2.188, z0 + 0.045], kot: [-1.05, 0, 0] });
   // kuhinjsko okno
   const K = OKNO_KUHINJA, kr = 0.1;
   const mreza = (x: number, w: number, y0: number, vrh: number): Gradnik => {

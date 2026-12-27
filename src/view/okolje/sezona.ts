@@ -1,6 +1,6 @@
 /** Okraski poglavij v prostoru (okna, okenska polica, vrata) in podobe svetlobe. */
 import { OKNA, SOBA, VRATA } from '../../data/postavitev';
-import { krogla, obroc, valj, vrtenina, type V3 } from '../kit/geo';
+import { cev, krogla, obroc, valj, vrtenina, type V3 } from '../kit/geo';
 import { P } from '../kit/paleta';
 import { mulberry } from '../kit/snovi';
 import { JUTRO, type PodobaSvetlobe } from '../kit/svetloba';
@@ -58,7 +58,8 @@ export function sezona(p: Poglavje): Zbir {
     vrc(z, -1.7, 0.072, 0.18, 0xfff6e6, true); rastlina(z, 'marjetica', [-1.7, POLICA_Y + 0.14, PZ], 0.15, 3);
     vrc(z, 0.02, 0.05, 0.12, P.rumena, false); rastlina(z, 'marjetica', [0.02, POLICA_Y + 0.09, PZ], 0.1, 5);
     const B = [P.koralna, P.rumena, P.turkizna, 0xf7913d, 0x6f9fd8, 0xa978cf]; // zastavice pod prvim tramom
-    for (let r = 0; r < 3; r++) { const xa = -3.3 + r * 1.65; for (let i = 0; i < 8; i++) { const f = (i + 0.5) / 8, x = xa + f * 1.65, y = 2.78 - 0.16 * 4 * f * (1 - f) + 0.03, k = (z.l.p.length / 3), c = B[(i + r) % 6]!; list(z.l, 'srce', [x, y, zs + 0.1], [0, -1, 0], [0, 0, 1], 0.0001, c); void k; const v: V3[] = [[x - 0.075, y + (0.5 - f) * -0.1, zs + 0.1], [x + 0.075, y - (0.5 - f) * -0.1, zs + 0.1], [x, y - 0.17, zs + 0.11]]; z.l.stiri(v[2]!, v[1]!, [x, y, zs + 0.1], v[0]!, [0, 0, 1], [[0, 0], [0, 0], [0, 0], [0, 0]], c); } }
+    for (let r = 0; r < 3; r++) { const xa = -3.3 + r * 1.65; g.dodaj(cev(Array.from({ length: 9 }, (_, i): V3 => { const f = i / 8; return [xa + f * 1.65, 2.812 - 0.64 * f * (1 - f), zs + 0.102]; }), 0.006, 14, 4), { barva: 0xfff3dc }); // vrvica
+      for (let i = 0; i < 8; i++) { const f = (i + 0.5) / 8, x = xa + f * 1.65, y = 2.78 - 0.16 * 4 * f * (1 - f) + 0.03, k = (z.l.p.length / 3), c = B[(i + r) % 6]!; list(z.l, 'srce', [x, y, zs + 0.1], [0, -1, 0], [0, 0, 1], 0.0001, c); void k; const v: V3[] = [[x - 0.075, y + (0.5 - f) * -0.1, zs + 0.1], [x + 0.075, y - (0.5 - f) * -0.1, zs + 0.1], [x, y - 0.17, zs + 0.11]]; z.l.stiri(v[2]!, v[1]!, [x, y, zs + 0.1], v[0]!, [0, 0, 1], [[0, 0], [0, 0], [0, 0], [0, 0]], c); } }
   } else if (p === 3) {
     const b = OKNA.map((o) => o.x), y0 = 2.56;
     const vrv = (xa: number, xb: number, ya: number, yb: number, s: number, seme: number): void => smrecje(z, (f) => [xa + (xb - xa) * f, ya + (yb - ya) * f - s * 4 * f * (1 - f), zs + 0.02], Math.abs(xb - xa) * 1.08, seme);
@@ -83,11 +84,12 @@ export function sezona(p: Poglavje): Zbir {
   } else {
     const M = 0xe8bd62, zz = SOBA.z0 + 0.052;
     for (const o of OKNA) { for (const [d, w] of [[0.055, 0.014], [0.16, 0.02]] as const) g.dodaj(letev(potLoka(o.x, OKNO.sirina + d * 2, OKNO.y0 + 0.06, OKNO.vrh + d, 0, 22), w, 0.02, false, 0.005), { barva: M, snov: 'lesk', na: [0, 0, zz] }); }
-    const pah = (x: number, y: number, v: number, ob: number): void => { for (let i = -2; i <= 2; i++) g.dodaj(kvader(v * 0.2, v * (1 - Math.abs(i) * 0.12), 0.018, 0.006), { barva: i % 2 ? odtenek(M, 0.88) : odtenek(M, 1.12), snov: 'lesk', na: [x + Math.sin(i * 0.42) * v * 0.55, y + ob * Math.cos(i * 0.42) * v * 0.55, zz + 0.006 + (i % 2 ? 0 : 0.004)], kot: [0, 0, -ob * i * 0.42] }); g.dodaj(krogla(v * 0.17, 10, 8), { barva: M, snov: 'lesk', na: [x, y, zz + 0.015], merilo: [1, 1, 0.6] }); };
-    for (const x of [-3.4, -1.7, 0, 1.7]) { pah(x, 2.4, 0.3, 1); for (const s of [-1, 1]) g.dodaj(kvader(0.012, 1.42, 0.014, 0.004), { barva: M, snov: 'lesk', na: [x + s * 0.028, 1.6, zz] }); }
+    const pah = (x: number, y: number, v: number, ob: number, dz = 0): void => { for (let i = -2; i <= 2; i++) g.dodaj(kvader(v * 0.2, v * (1 - Math.abs(i) * 0.12), 0.018, 0.006), { barva: i % 2 ? odtenek(M, 0.88) : odtenek(M, 1.12), snov: 'lesk', na: [x + Math.sin(i * 0.42) * v * 0.55, y + ob * Math.cos(i * 0.42) * v * 0.55, zz + dz + 0.006 + (i % 2 ? 0 : 0.004)], kot: [0, 0, -ob * i * 0.42] }); g.dodaj(krogla(v * 0.17, 10, 8), { barva: M, snov: 'lesk', na: [x, y, zz + dz + 0.015], merilo: [1, 1, 0.6] }); };
+    for (const x of [-3.4, -1.7, 0, 1.7]) { pah(x, 2.4, 0.3, 1, x === -3.4 || x === 1.7 ? 0.046 : 0); // zunanja dva sta pred lesenima stebroma
+      for (const s of [-1, 1]) g.dodaj(kvader(0.012, 1.42, 0.014, 0.004), { barva: M, snov: 'lesk', na: [x + s * 0.028, 1.6, zz] }); }
     g.dodaj(kvader(5.3, 0.022, 0.03, 0.006), { barva: M, snov: 'lesk', na: [-0.85, 2.79, zz - 0.02] }); g.dodaj(kvader(5.3, 0.012, 0.03, 0.004), { barva: M, snov: 'lesk', na: [-0.85, 2.745, zz - 0.02] }); pah(VRATA.x, 2.24, 0.2, 1);
     for (const x of [-3.4, 1.7]) { // stenski svetilki
-      const y = 1.9, d = zz + 0.12; g.dodaj(kvader(0.07, 0.34, 0.03, 0.01), { barva: M, snov: 'lesk', na: [x, y, zz + 0.02] }).dodaj(kvader(0.03, 0.03, 0.1, 0.006), { barva: M, snov: 'lesk', na: [x, y + 0.1, zz + 0.07] });
+      const y = 2.1, d = zz + 0.12; g.dodaj(kvader(0.07, 0.34, 0.03, 0.01), { barva: M, snov: 'lesk', na: [x, y, zz + 0.02] }).dodaj(kvader(0.03, 0.03, 0.1, 0.006), { barva: M, snov: 'lesk', na: [x, y + 0.1, zz + 0.07] });
       ([[0.072, 0.1, 0.09], [0.056, 0.12, -0.02], [0.036, 0.1, -0.125]] as const).forEach(([r, h, dy]) => { g.dodaj(valj(r, r, h, 8), { barva: 0xffe7b0, snov: 'sij', na: [x, y + dy, d] }); g.dodaj(valj(r + 0.008, r + 0.008, 0.012, 8), { barva: M, snov: 'lesk', na: [x, y + dy + h / 2, d] }); for (let i = 0; i < 8; i++) { const a = i * 0.785; g.dodaj(valj(0.0035, 0.0035, h, 4), { barva: M, snov: 'lesk', na: [x + Math.cos(a) * r, y + dy, d + Math.sin(a) * r] }); } });
       g.dodaj(vrtenina([[0, -0.21], [0.02, -0.19], [0.012, -0.175]], 8), { barva: M, snov: 'lesk', na: [x, y, d] });
     }

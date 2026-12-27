@@ -1,5 +1,6 @@
 /** Pet pogledov skozi okna: vaški trg, tržnica, zimski večer, morska promenada in mestno nabrežje. */
 import { BufferAttribute, BufferGeometry, Color, Group, Mesh, PlaneGeometry, Points, ShaderMaterial, type Material } from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { OKNA, SOBA, VRATA } from '../../data/postavitev';
 import { Gradnik, cev, krogla, skatla, sum3, valj, vrtenina, type V3 } from '../kit/geo';
 import { mulberry } from '../kit/snovi';
@@ -116,6 +117,21 @@ function trg(g: Gradnik, zima = false): void {
   const s: [number, number, number, number, number][] = [[-22.5, -19, 6.4, 3.4, 0.35], [-15.8, -21.5, 5.6, 3.1, 0.12], [-9.8, -22.5, 5.6, 3.5, 0], [-3.9, -23, 5.4, 3.0, 0], [2.2, -23, 5.8, 3.4, 0], [8.6, -22, 5.6, 3.1, -0.15], [15, -20, 6, 3.4, -0.35]];
   s.forEach(([x, z, w, h, k], i) => hisa(g, { x, z, w, h, kot: k, d: 3.4, barva: HISE[i % 5]!, streha: [0xe76a40, 0xdb5c38, 0xf07a4a][i % 3]!, oken: i % 3 === 1 ? 5 : 4, polkna: [0x4a8f7a, 0x7f9f6a, null, 0x3c7f8c][i % 4]!, sneg: zima }));
 }
+const odtenki = (b: number, j = 0.08) => (x: number, z: number): number => odtenek(b, 1 - j + j * sum3(x * 0.8 + 40, 0, z * 0.8 + 40));
+/** Pogled skozi kuhinjsko in levo okno: vrt, ki ga vidimo z druge strani, zato ima svojo smer sonca. */
+function vrt(p: Poglavje, g: Gradnik): void {
+  const tl = odtenki;
+  const trava = p === 3 ? 0xe6eeff : p === 5 ? 0xb4c05e : 0x9ac65a;
+  teren(g, -20, 14, 2.8, 20.8, 2, tl(trava, 0.16), false, (x, z) => -0.5 + Math.sin(x * 0.4) * 0.15 + Math.max(0, z - 8) * 0.05);
+  teren(g, 4.4, 14, -3.8, 2.8, 1, tl(trava, 0.16), false, (x) => -0.4 + (x - 4) * 0.02);
+  teren(g, -20, -4.4, -3.8, 2.8, 1, tl(trava, 0.16), false, (x) => -0.4 - (x + 4) * 0.02);
+  if (p === 3) { smreka(g, 3.9, 7.2, 4.2, 1.5, 1, 5, 8); smreka(g, -10, 0.2, 4.6, 1.6, 1, 5, 9); smreka(g, 0.2, 10.5, 4, 1.4, 1, 0, 10); }
+  else {
+    const d = p === 5 ? { temna: 0x5f8f38, srednja: 0xa8bf48, svetla: 0xf3dc78 } : {};
+    drevo(g, { x: 4.25, z: 7, y: -0.5, deblo: 1.5, r: 1.35, seme: 31, listov: 680, list: 0.095, ...d }); drevo(g, { x: -9.5, z: -2.5, y: -0.4, deblo: 1.6, r: 1.6, seme: 33, listov: 680, list: 0.105, ...d }); drevo(g, { x: -11, z: 3.4, y: -0.4, deblo: 1.2, r: 1.2, seme: 34, listov: 150, ...d });
+  }
+  hisa(g, { x: -1.1, z: 13.5, y: -0.4, w: 4.2, h: 2.1, d: 3, kot: Math.PI, barva: 0xfff0da, streha: 0xe76a40, oken: 3, nad: 1, polkna: 0x4a8f7a, sneg: p === 3, noc: p === 3 ? 0.9 : p === 5 ? 0.4 : 0, vrata: null });
+}
 function gradnja(p: Poglavje, g: Gradnik): void {
   const q = mulberry(p * 77);
   // pločnik pred pekarno, korita in klop (skupno vsem poglavjem)
@@ -124,19 +140,7 @@ function gradnja(p: Poglavje, g: Gradnik): void {
   if (p !== 3) { for (const x of [-2.55, 0.85]) korito(g, x, -4.55, 1, cvet, 3 + x, true); korito(g, 3.62, -4.35, 1.1, cvet, 9, true); klop(g, -0.85, -4.42, 0); }
   else { for (const x of [-3.0, 1.75, 3.6]) smreka(g, x, -4.75, 1.15, 0.42, 1, 6, 3 + x); klop(g, -0.6, -4.42, 0, 0x5a3a26, true); }
   if (p !== 3 && p !== 5) { tenda(g, -3.4, 1.7, [0, 0xf05a45, 0x5fae38, 0, 0x2f6fd0][p]!); tenda(g, VRATA.x - 0.72, VRATA.x + 0.72, [0, 0xf05a45, 0x5fae38, 0, 0x2f6fd0][p]!); }
-  const tl = (b: number, j = 0.08) => (x: number, z: number): number => odtenek(b, 1 - j + j * sum3(x * 0.8 + 40, 0, z * 0.8 + 40));
-  // pogled skozi kuhinjsko in levo okno: vrt z drevesom
-  const trava = p === 3 ? 0xe6eeff : p === 5 ? 0x9aa04c : 0x9ac65a;
-  teren(g, -20, 14, 2.8, 20.8, 2, tl(trava, 0.16), false, (x, z) => -0.5 + Math.sin(x * 0.4) * 0.15 + Math.max(0, z - 8) * 0.05);
-  teren(g, 4.4, 14, -3.8, 2.8, 1, tl(trava, 0.16), false, (x) => -0.4 + (x - 4) * 0.02);
-  teren(g, -20, -4.4, -3.8, 2.8, 1, tl(trava, 0.16), false, (x) => -0.4 - (x + 4) * 0.02);
-  if (p === 3) { smreka(g, 3.9, 7.2, 4.2, 1.5, 1, 5, 8); smreka(g, -10, 0.2, 4.6, 1.6, 1, 5, 9); smreka(g, 0.2, 10.5, 4, 1.4, 1, 0, 10); }
-  else {
-    const d = p === 5 ? { temna: 0x5f7a2c, srednja: 0xa7a83a, svetla: 0xf0cf6a } : {};
-    drevo(g, { x: 3.6, z: 7, y: -0.5, deblo: 1.5, r: 1.35, seme: 31, listov: 380, list: 0.15, ...d }); drevo(g, { x: -9.5, z: -0.6, y: -0.4, deblo: 1.6, r: 1.6, seme: 33, listov: 380, list: 0.15, ...d }); drevo(g, { x: -11, z: 3.4, y: -0.4, deblo: 1.2, r: 1.2, seme: 34, listov: 150, ...d });
-  }
-  hisa(g, { x: 0.6, z: 13.5, y: -0.4, w: 4.2, h: 2.1, d: 3, kot: Math.PI, barva: 0xfff0da, streha: 0xe76a40, oken: 3, nad: 1, polkna: 0x4a8f7a, sneg: p === 3, noc: p === 3 ? 0.9 : p === 5 ? 0.4 : 0, vrata: null });
-
+  const tl = odtenki;
   if (p === 1 || p === 2) {
     const kamni = tl(p === 1 ? 0xf3e2cc : 0xf6e6d0); teren(g, -14, 10, -13.9, -3.9, 0.5, kamni); teren(g, -24, 18, -25.9, -13.9, 1, kamni); teren(g, -24, -14, -13.9, -7.9, 1, kamni); teren(g, 10, 18, -13.9, -7.9, 1, kamni); trg(g);
     cerkev(g, 7.2, -31, 0.62, { kot: -0.1 });
@@ -213,23 +217,23 @@ const RISBE: Record<Poglavje, Risba> = {
   1: { nebo: [0x4fa9ec, 0x8fd0f7, 0xe4f5fb], risi: (g, x, y, m) => {
     oblak(g, x(-38), y(9), 34, 0xffffff, 0xe3f1fa, 1, 0.95); oblak(g, x(12), y(13), 30, 0xffffff, 0xe3f1fa, 2, 0.95); oblak(g, x(40), y(8), 26, 0xffffff, 0xe3f1fa, 3, 0.9); oblak(g, x(168), y(12), 26, 0xffffff, 0xe3f1fa, 4); oblak(g, x(196), y(17), 22, 0xffffff, 0xe3f1fa, 5); oblak(g, x(262), y(11), 26, 0xffffff, 0xe3f1fa, 6);
     hribi(g, x, y, { seme: 3, valov: 5, vis: 7.2, am: 3, zg: 0x86b4d8, sp: 0xb5d8e6, ostro: true, sneg: 0xeef6fb }); hribi(g, x, y, { seme: 8, valov: 3, vis: 5.4, am: 2, ...zeleno(0x5f9f86, 0x9fcfa4), krosnje: 0x4b8d72 }); hribi(g, x, y, { seme: 15, valov: 4, vis: 3.1, am: 1.4, ...zeleno(0x6fae52, 0xb4d67a), krosnje: 0x4f9440 });
-    mestece(g, x, y, m, 138, 236, -0.6, 2.6, { stene: [0xfff2dc, 0xffe4bc, 0xf9dcc4], strehe: [0xe5683f, 0xd9583a, 0xf07c4c], okna: 0x6f8f96, seme: 4 }); stolp(g, x(177), y(0.5), 118, 0xfffaf0, 0x3f7f74); drevesca(g, x, y, 100, 285, -2.6, 2.6, [0x5fa83a, 0x8fc84a, 0x4a8f34], 6);
+    mestece(g, x, y, m, 138, 236, -0.6, 2.6, { stene: [0xfff2dc, 0xffe4bc, 0xf9dcc4], strehe: [0xe5683f, 0xd9583a, 0xf07c4c], okna: 0x6f8f96, seme: 4 }); stolp(g, x(173), y(0.5), 118, 0xfffaf0, 0x3f7f74); drevesca(g, x, y, 100, 285, -2.6, 2.6, [0x5fa83a, 0x8fc84a, 0x4a8f34], 6);
   } },
   2: { nebo: [0x3fa4ee, 0x86cdf8, 0xe9f7fb], risi: (g, x, y, m) => { oblak(g, x(-26), y(12), 40, 0xffffff, 0xddeefa, 7); oblak(g, x(4), y(8), 26, 0xffffff, 0xddeefa, 8); oblak(g, x(34), y(14), 36, 0xffffff, 0xddeefa, 9); RISBE[1].risi(g, x, y, m, 0); } },
   3: { nebo: [0x14245c, 0x263f8a, 0x5a76ba], risi: (g, x, y, m) => {
     const q = mulberry(9); for (let i = 0; i < 420; i++) { g.fillStyle = `rgba(255,250,230,${0.3 + q() * 0.7})`; g.beginPath(); g.arc(q() * W2, y(4 + q() * 27), 0.7 + q() * 1.6, 0, 7); g.fill(); }
     const X = x(-34), Y = y(17); const l = g.createRadialGradient(X, Y, 12, X, Y, 90); l.addColorStop(0, 'rgba(255,244,205,.5)'); l.addColorStop(1, 'rgba(255,244,205,0)'); g.fillStyle = l; g.fillRect(X - 90, Y - 90, 180, 180); g.fillStyle = '#fff4cf'; g.beginPath(); g.arc(X, Y, 19, 0, 7); g.fill();
     hribi(g, x, y, { seme: 5, valov: 4, vis: 9, am: 5, zg: 0x4d68b4, sp: 0x3b549a, ostro: true, sneg: 0xc9d8fb }); hribi(g, x, y, { seme: 8, valov: 3, vis: 4.8, am: 1.8, zg: 0x263f7c, sp: 0x3a5496, krosnje: 0x2f4a88 }); hribi(g, x, y, { seme: 15, valov: 4, vis: 2.4, am: 1.1, zg: 0x9db4ea, sp: 0x7f98d8 });
-    mestece(g, x, y, m, 138, 236, -0.6, 2.6, { stene: [0xb48a78, 0xa58290], strehe: [0xe3ebff, 0xd3dffb], okna: 0x31406f, seme: 4, sij: true }); mestece(g, x, y, m, -60, 60, 0.4, 1.7, { stene: [0x8a7292, 0x9a7c88], strehe: [0xe3ebff, 0xd3dffb], okna: 0x31406f, seme: 5, vrst: 1, sij: true }); stolp(g, x(177), y(0.5), 118, 0xc9b6bc, 0xdfe8ff, true);
+    mestece(g, x, y, m, 138, 236, -0.6, 2.6, { stene: [0xb48a78, 0xa58290], strehe: [0xe3ebff, 0xd3dffb], okna: 0x31406f, seme: 4, sij: true }); mestece(g, x, y, m, -60, 60, 0.4, 1.7, { stene: [0x8a7292, 0x9a7c88], strehe: [0xe3ebff, 0xd3dffb], okna: 0x31406f, seme: 5, vrst: 1, sij: true }); stolp(g, x(173), y(0.5), 118, 0xc9b6bc, 0xdfe8ff, true);
   } },
   4: { nebo: [0x3a9cf0, 0x7cc8f8, 0xe2f5fc], risi: (g, x, y, m, p) => {
     oblak(g, x(-22), y(9.5), 34, 0xffffff, 0xdff0fb, 11); oblak(g, x(14), y(14), 40, 0xffffff, 0xdff0fb, 12); oblak(g, x(-50), y(14), 34, 0xffffff, 0xdff0fb, 13); oblak(g, x(188), y(13), 24, 0xffffff, 0xdff0fb, 14); oblak(g, x(255), y(12), 26, 0xffffff, 0xdff0fb, 15);
     if (p === 0) { hribi(g, x, y, { seme: 21, valov: 6, vis: 0.6, am: 1.5, zg: 0x86b8dc, sp: 0xb5d9ea }); const l = g.createLinearGradient(0, y(0), 0, y(-6)); l.addColorStop(0, cssBarva(0x3f9fe0)); l.addColorStop(1, cssBarva(0x1f7fcc)); g.fillStyle = l; g.fillRect(0, y(0), W2, 200); }
-    else { hribi(g, x, y, { seme: 8, valov: 3, vis: 5.4, am: 2, ...zeleno(0x6fae7a, 0xa9d3a0), krosnje: 0x4f9460 }); hribi(g, x, y, { seme: 15, valov: 4, vis: 3.1, am: 1.4, ...zeleno(0x7fb84a, 0xc4dc82), krosnje: 0x4f8f3a }); mestece(g, x, y, m, 138, 236, -0.6, 2.6, { stene: [0xfff2dc, 0xffe4bc, 0xf9dcc4], strehe: [0xe5683f, 0xf07c4c], okna: 0x6f8f96, seme: 14 }); stolp(g, x(177), y(0.5), 118, 0xfffaf0, 0xd96a44); drevesca(g, x, y, 100, 285, -2.6, 2.6, [0x4f9a3a, 0x7fbf4a, 0x3f8a3a], 6); }
+    else { hribi(g, x, y, { seme: 8, valov: 3, vis: 5.4, am: 2, ...zeleno(0x6fae7a, 0xa9d3a0), krosnje: 0x4f9460 }); hribi(g, x, y, { seme: 15, valov: 4, vis: 3.1, am: 1.4, ...zeleno(0x7fb84a, 0xc4dc82), krosnje: 0x4f8f3a }); mestece(g, x, y, m, 138, 236, -0.6, 2.6, { stene: [0xfff2dc, 0xffe4bc, 0xf9dcc4], strehe: [0xe5683f, 0xf07c4c], okna: 0x6f8f96, seme: 14 }); stolp(g, x(173), y(0.5), 118, 0xfffaf0, 0xd96a44); drevesca(g, x, y, 100, 285, -2.6, 2.6, [0x4f9a3a, 0x7fbf4a, 0x3f8a3a], 6); }
   } },
   5: { nebo: [0x9d8fd8, 0xf0a9c8, 0xffd9a0], risi: (g, x, y, m) => {
     for (const [a, e, s, i] of [[-40, 14, 46, 1], [-12, 11, 40, 2], [18, 16, 54, 3], [42, 10, 38, 4], [160, 14, 28, 5], [205, 11, 32, 6], [255, 15, 32, 7]] as const) { oblak(g, x(a), y(e), s, 0xffc2b4, 0xd58fc4, 30 + i, 0.75); oblak(g, x(a + 5), y(e - 1.4), s * 0.7, 0xffe0b4, 0xf5a4b0, 40 + i, 0.6); }
-    hribi(g, x, y, { seme: 8, valov: 3, vis: 4.6, am: 2, zg: 0xb98fc0, sp: 0xf0b8b4 }); mestece(g, x, y, m, -72, 72, 0.4, 3.0, { stene: [0xf3bfa4, 0xe8a89c, 0xf9d0ac], strehe: [0xb0645c, 0x9a6a84, 0xc2705a], okna: 0x9a6a7c, seme: 22, sij: true, vrst: 2 }); mestece(g, x, y, m, 130, 240, -0.4, 2.8, { stene: [0xf3bfa4, 0xe8a89c, 0xf9d0ac], strehe: [0xb0645c, 0xc2705a], okna: 0x9a6a7c, seme: 24, sij: true }); stolp(g, x(177), y(0.5), 126, 0xffd9b0, 0x5f9f8c, true); stolp(g, x(-24), y(2), 96, 0xffd9b0, 0x6fae9a, true); drevesca(g, x, y, 100, 285, -2.6, 2.6, [0x8f9a3a, 0xb0a84a, 0x6f7f34], 6);
+    hribi(g, x, y, { seme: 8, valov: 3, vis: 4.6, am: 2, zg: 0xb98fc0, sp: 0xf0b8b4 }); mestece(g, x, y, m, -72, 72, 0.4, 3.0, { stene: [0xf3bfa4, 0xe8a89c, 0xf9d0ac], strehe: [0xb0645c, 0x9a6a84, 0xc2705a], okna: 0x9a6a7c, seme: 22, sij: true, vrst: 2 }); mestece(g, x, y, m, 130, 240, -0.4, 2.8, { stene: [0xf3bfa4, 0xe8a89c, 0xf9d0ac], strehe: [0xb0645c, 0xc2705a], okna: 0x9a6a7c, seme: 24, sij: true }); stolp(g, x(173), y(0.5), 126, 0xffd9b0, 0x5f9f8c, true); stolp(g, x(-24), y(2), 96, 0xffd9b0, 0x6fae9a, true); drevesca(g, x, y, 100, 285, -2.6, 2.6, [0x8f9a3a, 0xb0a84a, 0x6f7f34], 6);
   } },
 };
 const W2 = 2048;
@@ -270,8 +274,9 @@ interface Gibljiv { m: Mesh; f: (t: number) => void }
 
 export function ulica(p: Poglavje): Ulica {
   const koren = new Group(), L = LUCI[p]; koren.name = `ulica-${p}`;
-  const g = new Gradnik(); gradnja(p, g);
-  const st = new Mesh(skoziOdprtine(brezHrbtov(zapeciZunaj(g, L), [-4, 4, 0.3, 2.3, -3.6, 2.4]), ODPRTINE, OCI), snovZunaj()); st.name = 'ulica'; koren.add(st, ozadje(RISBE[p]));
+  const g = new Gradnik(), v = new Gradnik(); gradnja(p, g); vrt(p, v);
+  const zunaj = mergeGeometries([zapeciZunaj(g, L), zapeciZunaj(v, { ...L, smer: [-L.smer[0], L.smer[1], -L.smer[2]] })])!;
+  const st = new Mesh(skoziOdprtine(brezHrbtov(zunaj, [-4, 4, 0.3, 2.3, -3.6, 2.4]), ODPRTINE, OCI), snovZunaj()); st.name = 'ulica'; koren.add(st, ozadje(RISBE[p]));
   const giblji: Gibljiv[] = [obiskovalec(p)]; koren.add(giblji[0]!.m); giblji[0]!.m.frustumCulled = false;
   if (p === 4) koren.add(voda(-60, 60, -60, -11.1, -0.75, { blizu: 0x3fc0d8, dalec: 0x2f8fdc, pena: 0xe6fbff, lesk: 0xffffff, moc: 0.05 }));
   if (p === 5) koren.add(voda(-24, 22, -34, -7.5, -0.35, { blizu: 0x3f8f9c, dalec: 0x8fa6c4, pena: 0xf9d2bc, lesk: 0xffc86a, moc: 0.05, odsevi: 0.6 }));
