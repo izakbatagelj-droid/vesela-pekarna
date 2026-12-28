@@ -3,6 +3,7 @@
 ## Skupna pekarna
 
 - **Veja:** `codex/igra-v-dvoje`. Osnova je `5a36e93` z dostavo s kombijem.
+- **Končna gradnja igre:** `64f3898`. Po dopolnitvi trgovine so uspele še preverba tipov, gradnja, simulaciji, 293 testov kode ter ločena preizkusa trgovine in začetne strani.
 - **Gradnja celotnega emulatorskega nabora:** `f45fd4c`. Scenarij `dvoje` je preveril tudi dostavo s škatlo. Izveden je bil še samostojni preizkus razkladanja.
 - **Predaja:** GitHub je zavrnil potisk in ustvarjanje veje z integracijo (HTTP 403). Lokalna veja je ohranjena. Ob njej sta pripravljena paket Git in besedilo osnutka zahtevka.
 
@@ -16,6 +17,7 @@
 | Dve seji IWER | Koda, mahanje, dva predana krofa in ena prodaja. Gostov premor ne ustavi gostiteljeve ure. Ob prekinitvi se sprostita polni roki, gost se vrne z isto kodo in prejme isti zaslužek. Oba vidita povzetek. Pri jutranji dostavi gost odnese škatlo in gostitelj odpakira sestavino. |
 | `npm run e2e` | Uspelo je vseh 18 scenarijev, vključno s 1. in 6. dnem ter skupno igro. |
 | `node scripts/e2e/dvoje.mjs --trgovina` | Soigralec kupi mešalnik z gostiteljevim denarjem. Obe seji vidita nadgradnjo in gostov zapis ostane enak. |
+| `node scripts/e2e/stran.mjs` | Vstop v emulator, mobilna stran brez XR in ogled v običajnem brskalniku. Brez napak konzole. |
 | Quest 3 | Povezava med fizičnima očaloma, čas vstopa pod minuto, gladkost, občutek predaje in 72 FPS čakajo na ročni preizkus. |
 
 Prvi polni preizkus skupne igre od povezave do povzetka je tekel v Chromium IWER z lokalnim signalnim strežnikom in pripravljenim delom 4. dne. Do dveh aktivnih sej je na dveh zaporednih gradnjah minilo 76 oziroma 82 s s postopnim nalaganjem na oblačnem računalniku. Javno signaliziranje je bilo preverjeno ločeno. Posnetki iz aktivnih sej IWER pokažejo [predajo](docs/posnetki/dvoje-predaja.jpg), [povzetek](docs/posnetki/dvoje-povzetek.jpg) in [soigralca v obremenitvenem prizoru](docs/posnetki/dvoje-soigralec.jpg).
