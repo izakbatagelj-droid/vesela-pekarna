@@ -5,7 +5,7 @@
 - **Veja:** `codex/igra-v-dvoje`. Osnova je `5a36e93` z dostavo s kombijem.
 - **Končna gradnja igre:** `64f3898`. Po dopolnitvi trgovine so uspele še preverba tipov, gradnja, simulaciji, 293 testov kode ter ločena preizkusa trgovine in začetne strani.
 - **Gradnja celotnega emulatorskega nabora:** `f45fd4c`. Scenarij `dvoje` je preveril tudi dostavo s škatlo. Izveden je bil še samostojni preizkus razkladanja.
-- **Predaja:** GitHub je zavrnil potisk in ustvarjanje veje z integracijo (HTTP 403). Lokalna veja je ohranjena. Ob njej sta pripravljena paket Git in besedilo osnutka zahtevka.
+- **Predaja:** Veja `codex/igra-v-dvoje` je na GitHubu. [Osnutek PR-ja #4](https://github.com/izakbatagelj-droid/vesela-pekarna/pull/4) je odprt v `main` in čaka na pregled.
 
 | Preverjanje | Rezultat |
 |---|---|

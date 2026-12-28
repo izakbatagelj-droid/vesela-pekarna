@@ -86,5 +86,5 @@ Izhodišče je `5a36e93` z dostavo s kombijem. Prva izdaja pokriva zgodbo s 30 d
 - [x] Usklajene naprave, dostava in pravila za štiri roke. Sočasne ukaze preverja `tests/dvoje.test.ts`, razkladanje in eno plačilo pa `scripts/e2e/dvoje.mjs`.
 - [x] Skupen dan, premor, povzetek, odklop, varna odložitev in vrnitev. Preverjeno z dvema aktivnima sejama IWER.
 - [x] Meritev omrežja in risanja, simulacija skupnega dela in dokumentacija so v `STANJE.md` in `README.md`.
-- [ ] Odprt osnutek PR. Integracija je pri pisanju v repozitorij vrnila HTTP 403, zato sta za predajo shranjena paket Git in `PR.md`.
+- [x] Odprt [osnutek PR-ja #4](https://github.com/izakbatagelj-droid/vesela-pekarna/pull/4) v `main`.
 - [ ] Ročni preizkus na dveh Quest 3, vključno s prijemom in stabilnostjo povezave.
