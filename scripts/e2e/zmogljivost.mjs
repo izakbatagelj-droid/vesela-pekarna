@@ -1,5 +1,32 @@
 // Obremenitveni prizor in iskanje puščanja virov. Čas izrisa v oblaku (SwiftShader) NI podatek za Quest 3; klici in trikotniki so.
 import { zazeni } from './orodja.mjs'; import { shranjeno } from './igralec.mjs';
+if (process.argv.includes('--dvoje')) {
+  const { dveSeji } = await import('./dvoje.mjs');
+  const { h, g, zapri } = await dveSeji({ meritev: true });
+  try {
+    await h.lahko(false);
+    await h.poglej(...await g.igra('(a)=>a.glava.toArray()'));
+    await g.poglej(...await h.igra('(a)=>a.glava.toArray()'));
+    await h.slicic(4);
+    await h.p.waitForFunction('window.__pekarna.soba.promet.ms > 0', null, { timeout: 15000 });
+    const m = () => h.igra('(a)=>{const r=a.world.renderer,N=r.xr.getCamera().cameras.length||1;return{klici:r.info.render.calls/N,trikotniki:r.info.render.triangles/N,js:a.casRisanja}}');
+    const skupaj = await h.igra('async(a)=>({...await a.soba.statistika(),ob:performance.now()})');
+    const oba = await m();
+    await h.igra('(a)=>a.soigralec.koren.traverse(o=>o.layers.disableAll())');
+    await h.slicic(6);
+    const sam = await m();
+    await h.igra('(a)=>a.soigralec.koren.traverse(o=>o.layers.enable(0))');
+    await h.p.waitForTimeout(5000);
+    const po = await h.igra('async(a)=>({...await a.soba.statistika(),ob:performance.now()})');
+    const sekund = (po.ob - skupaj.ob) / 1000;
+    console.log(JSON.stringify({ sekund, brezLika: sam, sSoigralcem: oba, dodatnihKlicev: oba.klici - sam.klici,
+      omrezje: { poslanoBps: Math.round((po.poslano - skupaj.poslano) / sekund), prejetoBps: Math.round((po.prejeto - skupaj.prejeto) / sekund), polozajevNaSekundo: (po.poze - skupaj.poze) / sekund, RTTms: po.ms },
+      napake: [...h.napake, ...g.napake] }, null, 2));
+    await h.slika('dvoje-zmogljivost.png');
+    if (h.napake.length || g.napake.length) process.exitCode = 1;
+  } finally { await zapri(); }
+  process.exit();
+}
 const e = await zazeni({ poizvedba: 'razvoj&obremenitev' }); await e.pripravljeno(); await e.klikStran(); await e.p.waitForFunction('!!window.__pekarna.world.session'); await e.cakaj(3);
 const m = () => e.igra('(a)=>{const i=a.world.renderer.info;let vid=0;a.world.scene.traverseVisible(o=>{if(o.isMesh)vid++});const o=a.world.renderer.xr.isPresenting?a.world.renderer.xr.getCamera().cameras.length:1;return{klici:i.render.calls,trikotniki:i.render.triangles,naOko:[i.render.calls/o,Math.round(i.render.triangles/o)],geometrij:i.memory.geometries,tekstur:i.memory.textures,programov:i.programs.length,vidnihMrez:vid,gostov:a.g.tek?.gostje.length,js:+a.casRisanja.toFixed(2)}}');
 // E2E_RAZCLEMBA=1: kdo riše (izrisni klici in tisoči trikotnikov po skupinah imen)

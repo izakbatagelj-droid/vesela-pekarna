@@ -12,7 +12,7 @@ export type VrstaPredmeta = 'sestavina' | 'kos' | 'orodje' | 'skleda' | 'pekac' 
 
 /**
  * Predmet ima stabilen id in natanko eno mesto (niz):
- *   roka.leva | roka.desna | tla | robot | <mesto iz postavitve> | pekac:<id>/<i> | paket:<id>/<i>
+ *   roka.leva | roka.desna | roka2.leva | roka2.desna | tla | robot | <mesto iz postavitve> | pekac:<id>/<i> | paket:<id>/<i>
  */
 export interface Predmet {
   id: number;

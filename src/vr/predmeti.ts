@@ -1,6 +1,7 @@
 import { Box3, Group, InstancedMesh, Matrix4, type Mesh, Object3D, PlaneGeometry, Quaternion, Vector3 } from 'three';
 import { korakKosa, velikostNaPekacu, type Igra } from '../core/igra';
 import type { Predmet } from '../core/stanje';
+import { jeRoka, stranRoke, type MestoRoke } from '../core/roke';
 import type { IzdelekId, OrodjeId, Roka, SestavinaId } from '../core/tipi';
 import { MESTA, ORODJA, PEKAC } from '../data/postavitev';
 import { RECEPTI } from '../data/recepti';
@@ -25,11 +26,10 @@ const _q2 = new Quaternion(), _inv = new Matrix4(), _okrog = new Vector3();
 const BREZ_SENCE = /^(roka|vitrina|pekac:|paket:|orodje|robot|cvrtnik|ponev|vafelj|stojalo|prag|pekac\.pecica)/;
 /** Najprej samostojni predmeti, nato vsebina pekačev in paketov. */
 const PRVI_IN_VSEBINA = [true, false] as const;
-const rokaMesta = (m: string): Roka => (m === 'roka.leva' ? 'leva' : 'desna');
 const gladko = (t: number): number => t * t * (3 - 2 * t);
 
 export interface Sidra {
-  roka: Record<Roka, Object3D>; stojalo: Object3D; robot: Object3D; svet: Object3D;
+  roka: Record<MestoRoke, Object3D>; stojalo: Object3D; robot: Object3D; svet: Object3D;
 }
 
 /** Prikaz vseh predmetov iz stanja igre: en model na ID, pripet na eno mesto, z mehkim prehodom. */
@@ -40,6 +40,8 @@ export class Predmeti {
   constructor(private o: Okvirji, private s: Sidra, private g: () => Igra) {
     this.sence.frustumCulled = false; this.sence.renderOrder = 1; this.sence.count = 0; this.sence.name = 'sence predmetov'; s.svet.add(this.sence);
   }
+
+  nastaviRoke(roke: Sidra['roka']): void { this.s.roka = roke; this.ponastavi(); }
 
   /** Po menjavi dneva ali nalaganju: počisti in ustvari na novo. */
   ponastavi(): void { for (const v of this.vidi.values()) v.koren.removeFromParent(); this.vidi.clear(); for (const o of this.obmocja.values()) o.dispose(); this.obmocja.clear(); this.sencePodpis = -1; }
@@ -102,7 +104,7 @@ export class Predmeti {
       } else { const t = p.ref === 'torta'; pos.set(t ? 0 : ((i % 3) - 1) * 0.045, t ? 0.012 : 0.05 + Math.floor(i / 3) * 0.05, t ? 0 : ((i * 7) % 3 - 1) * 0.012); q.setFromAxisAngle(X, t ? 0 : -0.9); merilo = t ? 1 : 0.8; }
       return { stars: st?.koren ?? this.s.svet, merilo };
     }
-    if (m.startsWith('roka.')) { merilo = this.vDlani(p, pos, q, rokaMesta(m)); return { stars: this.s.roka[rokaMesta(m)], merilo }; }
+    if (jeRoka(m)) { merilo = this.vDlani(p, pos, q, stranRoke(m)); return { stars: this.s.roka[m], merilo }; }
     const pr = beriProsto(m); if (pr) { pos.set(pr.x, pr.y, pr.z); q.setFromAxisAngle(Y, pr.yaw); return { stars: pr.pult ? this.o.pulti : this.s.svet, merilo }; }
     if (m === 'robot') return { stars: this.s.robot, merilo };
     if (m === 'stojalo.0') return { stars: this.s.stojalo, merilo };
@@ -171,7 +173,7 @@ export class Predmeti {
       else {
         v.koren.updateWorldMatrix(true, false); _m.copy(v.koren.matrixWorld); stars.updateWorldMatrix(true, false); stars.add(v.koren);
         _m.premultiply(_inv.copy(stars.matrixWorld).invert()).decompose(v.od, v.odQ, _s);
-        const pot = v.od.distanceTo(v.v), izRoke = v.mesto.startsWith('roka.'), vRoko = p.mesto.startsWith('roka.');
+        const pot = v.od.distanceTo(v.v), izRoke = jeRoka(v.mesto), vRoko = jeRoka(p.mesto);
         v.t = 0; v.trajanje = vRoko ? 0.1 : p.mesto === 'tla' ? Math.max(0.12, Math.sqrt(Math.max(0, v.od.y) / 4.9)) : izRoke ? 0.13 : Math.min(0.55, 0.22 + pot * 0.3); v.lok = izRoke || vRoko || p.mesto === 'tla' ? 0 : 0.12;
         v.padec = p.mesto === 'tla' ? 1 : 0;
         if (p.mesto === 'tla') v.v.y = 0.02;
@@ -184,8 +186,8 @@ export class Predmeti {
       v.koren.quaternion.slerpQuaternions(v.odQ, v.vQ, e); const s = v.koren.scale.x + (v.vS - v.koren.scale.x) * Math.min(1, dt * 14); v.koren.scale.setScalar(v.t >= 1 ? v.vS : s);
     }
     // vse razen orodja ostane v roki vodoravno in sledi le zasuku okoli navpičnice
-    if (p.mesto.startsWith('roka.') && p.v !== 'orodje') {
-      const st = this.s.roka[rokaMesta(p.mesto)]; st.getWorldQuaternion(_q); _p.set(0, 0, -1).applyQuaternion(_q); const yaw = Math.atan2(-_p.x, -_p.z);
+    if (jeRoka(p.mesto) && p.v !== 'orodje') {
+      const st = this.s.roka[p.mesto]; st.getWorldQuaternion(_q); _p.set(0, 0, -1).applyQuaternion(_q); const yaw = Math.atan2(-_p.x, -_p.z);
       v.koren.quaternion.copy(_q.invert()).multiply(_q2.setFromAxisAngle(Y, yaw)).multiply(v.vQ);
     }
     v.koren.visible = !v.vPaketu || !!this.g().predmet(v.vsebnik)?.odprt;

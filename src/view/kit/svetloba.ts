@@ -73,5 +73,6 @@ export class Osvetlitev {
     this.r.toneMappingExposure = p.osvetlitev;
     this.osveziSence();
   }
+  dispose(): void { this.zadnja?.dispose(); }
   osveziSence(): void { this.r.shadowMap.needsUpdate = true; }
 }

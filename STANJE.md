@@ -1,5 +1,44 @@
 # Stanje projekta
 
+## Skupna pekarna
+
+- **Veja:** `codex/igra-v-dvoje`. Osnova je `5a36e93` z dostavo s kombijem.
+- **Končna gradnja igre:** `64f3898`. Po dopolnitvi trgovine so uspele še preverba tipov, gradnja, simulaciji, 293 testov kode ter ločena preizkusa trgovine in začetne strani.
+- **Gradnja celotnega emulatorskega nabora:** `f45fd4c`. Scenarij `dvoje` je preveril tudi dostavo s škatlo. Izveden je bil še samostojni preizkus razkladanja.
+- **Predaja:** Veja `codex/igra-v-dvoje` je na GitHubu. [Osnutek PR-ja #4](https://github.com/izakbatagelj-droid/vesela-pekarna/pull/4) je odprt v `main` in čaka na pregled.
+
+| Preverjanje | Rezultat |
+|---|---|
+| `npm ci`, `npm run typecheck`, `npm run build` | Uspešno. PeerJS je v ločenem paketu, emulator in signalni strežnik pa sta v testnem okolju. |
+| `npm test` | 293 od 293, med njimi sočasen prijem, predaja, dvojna blagajna, odložitev ob odklopu, stara shramba, skupni nakup in nedotaknjen zapis gosta. |
+| `npm run simulacija` | Na vsaki težavnosti 30/30 dni, 90/90 zvezdic in 0 ponovitev. |
+| `npm run simulacija -- --dvoje` | Na vsaki težavnosti 30/30 dni, 90/90 zvezdic in 0 ponovitev. Menjava igralcev in predaja pri strežbi potekata z ukazi pravil. |
+| PeerServer Cloud | Dva ločena konteksta Chromium sta se povezala z ročno vneseno kodo. V ločenem lokalnem preizkusu različnih gradb sta oba dobila »Osveži stran«. |
+| Dve seji IWER | Koda, mahanje, dva predana krofa in ena prodaja. Gostov premor ne ustavi gostiteljeve ure. Ob prekinitvi se sprostita polni roki, gost se vrne z isto kodo in prejme isti zaslužek. Oba vidita povzetek. Pri jutranji dostavi gost odnese škatlo in gostitelj odpakira sestavino. |
+| `npm run e2e` | Uspelo je vseh 18 scenarijev, vključno s 1. in 6. dnem ter skupno igro. |
+| `node scripts/e2e/dvoje.mjs --trgovina` | Soigralec kupi mešalnik z gostiteljevim denarjem. Obe seji vidita nadgradnjo in gostov zapis ostane enak. |
+| `node scripts/e2e/stran.mjs` | Vstop v emulator, mobilna stran brez XR in ogled v običajnem brskalniku. Brez napak konzole. |
+| Quest 3 | Povezava med fizičnima očaloma, čas vstopa pod minuto, gladkost, občutek predaje in 72 FPS čakajo na ročni preizkus. |
+
+Prvi polni preizkus skupne igre od povezave do povzetka je tekel v Chromium IWER z lokalnim signalnim strežnikom in pripravljenim delom 4. dne. Do dveh aktivnih sej je na dveh zaporednih gradnjah minilo 76 oziroma 82 s s postopnim nalaganjem na oblačnem računalniku. Javno signaliziranje je bilo preverjeno ločeno. Posnetki iz aktivnih sej IWER pokažejo [predajo](docs/posnetki/dvoje-predaja.jpg), [povzetek](docs/posnetki/dvoje-povzetek.jpg) in [soigralca v obremenitvenem prizoru](docs/posnetki/dvoje-soigralec.jpg).
+
+| Težavnost | Kovanci v enoigralski simulaciji | Kovanci v skupni simulaciji |
+|---|---:|---:|
+| Lahka | 3765 | 3761 |
+| Srednja | 3971 | 3969 |
+| Težka | 4416 | 4400 |
+
+Pri skupni simulaciji ostanejo cilji in urniki gostov enaki. Simulirani igralec pri pripravi in strežbi uporablja štiri roke. Igralni čas pri tem napreduje zaporedno; občutka pri dveh ljudeh in odziva pri resnični omrežni zakasnitvi ta simulacija ne meri.
+
+| Obremenitveni pogled v IWER | Klici na oko brez in s soigralcem | Podatki gostitelja, poslano in prejeto | Povratni zamik | Poslane poze na sekundo |
+|---|---:|---:|---:|---:|
+| `50fdfd5` | 108 → 116 | 2,89 / 1,23 kB/s | 190 ms | 5,3 |
+| `f45fd4c` | 109 → 117 | 0,91 / 0,40 kB/s | 603 ms | 1,6 |
+
+Soigralec v polnem pogledu doda 8 klicev na oko. Izmerjena zamuda in hitrost pošiljanja vključujeta programski izris dveh sej na istem oblačnem računalniku. Pošiljanje poz je v kodi omejeno na približno 20 na sekundo.
+
+### Prejšnje stanje enoigralske izdaje
+
 - **Veja:** `claude/jolly-edison-n4mzng`
 - **Zahtevek:** [izakbatagelj-droid/vesela-pekarna#3](https://github.com/izakbatagelj-droid/vesela-pekarna/pull/3), združitev po uspešnih preizkusih je naročnik odobril 27. 12. 2026
 - **Zadnji v celoti preverjeni commit igre:** `53744e1` (poznejši commiti spreminjajo samo preizkuse in dokumente)

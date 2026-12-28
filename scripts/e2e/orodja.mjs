@@ -10,9 +10,15 @@ export function streznik() {
   return new Promise((r) => { const s = createServer((q, o) => { const p = decodeURIComponent(new URL(q.url, 'http://x').pathname); if (!p.startsWith('/vesela-pekarna/')) { o.writeHead(404).end(); return; } let f = normalize(join(DIST, p.slice(16) || 'index.html')); if (f.endsWith('/')) f += 'index.html'; if (!f.startsWith(DIST) || !existsSync(f)) { o.writeHead(404).end(); return; } o.writeHead(200, { 'content-type': VRSTE[extname(f)] ?? 'application/octet-stream' }).end(readFileSync(f)); }).listen(0, '127.0.0.1', () => r({ url: `http://127.0.0.1:${s.address().port}/vesela-pekarna/`, zapri: () => s.close() })); });
 }
 
-export async function zazeni({ poizvedba = 'razvoj', w = 400, h = 300, xr = true, hramba = {}, merilo = 1 } = {}) {
-  const srv = await streznik();
-  const b = await chromium.launch({ ...(existsSync('/opt/pw-browsers/chromium') ? { executablePath: '/opt/pw-browsers/chromium' } : {}), args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
+export function zazeniBrskalnik() {
+  const executablePath = process.env.E2E_CHROMIUM ?? ['/opt/pw-browsers/chromium', chromium.executablePath(), '/usr/bin/chromium'].find(existsSync);
+  const angle = process.env.E2E_ANGLE ?? 'swiftshader';
+  return chromium.launch({ executablePath, args: [`--use-angle=${angle}`, '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
+}
+
+export async function zazeni({ poizvedba = 'razvoj', w = 400, h = 300, xr = true, hramba = {}, merilo = 1, brskalnik, splet } = {}) {
+  const srv = splet ?? await streznik();
+  const b = brskalnik ?? await zazeniBrskalnik();
   const c = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: merilo }), p = await c.newPage(), napake = [], opozorila = [], zahtevki = [];
   p.on('console', (m) => { const t = m.text(); if (/GPU stall|GL Driver Message|Automatic fallback to software/.test(t)) return; if (m.type() === 'error') napake.push(t); else if (m.type() === 'warning') opozorila.push(t); }); p.on('pageerror', (e) => napake.push(`izjema: ${e.message}\n${(e.stack ?? '').split('\n').slice(1, 4).join('\n')}`));
   p.on('response', (r) => { zahtevki.push(r.url()); if (r.status() >= 400) napake.push(`${r.status()} ${r.url()}`); });
@@ -20,13 +26,15 @@ export async function zazeni({ poizvedba = 'razvoj', w = 400, h = 300, xr = true
   await p.addInitScript({ content: `if(!sessionStorage.__zac){sessionStorage.__zac=1;for(const [k,v] of Object.entries(${JSON.stringify(hramba)}))localStorage.setItem(k,v);}` });
   await p.goto(srv.url + (poizvedba ? `?${poizvedba}` : ''));
   const e = new Emulator(p); e.napake = napake; e.opozorila = opozorila; e.zahtevki = zahtevki; e.url = srv.url;
-  e.zapri = async () => { await b.close(); srv.zapri(); }; return e;
+  e.zapri = async () => { await c.close(); if (!brskalnik) await b.close(); if (!splet) srv.zapri(); }; return e;
 }
 
 /** Vhodi gredo samo prek navideznih očal in krmilnikov; __pekarna se uporablja za branje položajev in stanja. */
 export class Emulator {
   constructor(p) { this.p = p; }
-  async pripravljeno() { await this.p.waitForFunction('window.__pekarna', null, { timeout: 120000 }); }
+  async pripravljeno(rok = 120000) { await this.p.waitForFunction('window.__pekarna', null, { timeout: rok }).catch((e) => {
+    throw new Error(`Pekarna se ni pripravila. ${this.napake?.join(' | ') ?? ''}`, { cause: e });
+  }); }
   async vstopi() { await this.pripravljeno(); await this.klikStran(); await this.p.waitForFunction('!!window.__pekarna.world.session', null, { timeout: 30000 }); await this.lahko(true); await this.cakaj(1.2); }
   /** Programski izris je počasen: med igranjem robota skrije prostor in ulico (ne vplivata na pravila ali tarče), za posnetek ju pokaže. */
   lahko(b) { return this.igra('(a,b)=>{a.prizor.okolje.koren.visible=!b;a.gostje.koren.visible=!b||a.__gostje!==false}', b); }

@@ -132,7 +132,7 @@ export function zaslonDni(p: Plosca, m: ModelIzbireDni, _ikone: Ikone): void {
 }
 
 /* ---------- 7 premor ---------- */
-export interface ModelPremora { podnaslov?: string; /** Npr. v prostem pečenju »Pospravi in končaj«. */ zakljuciNapis?: string; brezZakljucka?: string; potrditev?: Potrditev }
+export interface ModelPremora { skupna?: boolean; gost?: boolean; podnaslov?: string; /** Npr. v prostem pečenju »Pospravi in končaj«. */ zakljuciNapis?: string; brezZakljucka?: string; potrditev?: Potrditev }
 /** Gumbi: nadaljuj, nastavitve, kako, vadnica, zakljuci, meni; v oknu potrdi, preklici. */
 export function zaslonPremor(p: Plosca, m: ModelPremora, ikone: Ikone): void {
   p.narisi((c, w, h, d0) => {
@@ -142,9 +142,9 @@ export function zaslonPremor(p: Plosca, m: ModelPremora, ikone: Ikone): void {
     gumb(c, d, { id: 'nadaljuj', napis: besedila.zasloniMeni.nadaljuj, ikona: 'igraj', x: X, y: 168, w: W, h: 100, vrsta: 'glavni', vel: 40, r: 34 }, ikone);
     const G = (id: string, napis: string, ikona: string, k: number, r: number, vrsta: 'miren' | 'pomozni' = 'miren', raz?: string): void =>
       gumb(c, d, { id, napis, ikona, x: X + k * (W2 + 18), y: 288 + r * 98, w: W2, h: 82, vrsta, vel: 27, ...(raz ? { onemogocen: true, podnapis: raz } : {}) }, ikone);
-    G('nastavitve', besedila.zasloniMeni.nastavitve, 'zobnik', 0, 0); G('kako', besedila.zasloniMeni.kakoIgram, 'vprasaj', 1, 0);
-    G('vadnica', besedila.zasloniMeni.ponoviVadnico, 'stranski', 0, 1); G('zakljuci', m.zakljuciNapis ?? besedila.zasloniMeni.zakljuciDan, 'vrecka', 1, 1, 'miren', m.brezZakljucka);
-    gumb(c, d, { id: 'meni', napis: besedila.zasloniMeni.glavniMeni, ikona: 'hisa', x: X, y: 484, w: W, h: 78, vrsta: 'pomozni', vel: 28 }, ikone);
+    if (!m.gost) G('nastavitve', besedila.zasloniMeni.nastavitve, 'zobnik', 0, 0); G('kako', besedila.zasloniMeni.kakoIgram, 'vprasaj', 1, 0);
+    if (!m.skupna) G('vadnica', besedila.zasloniMeni.ponoviVadnico, 'stranski', 0, 1); if (!m.gost) G('zakljuci', m.zakljuciNapis ?? besedila.zasloniMeni.zakljuciDan, 'vrecka', 1, 1, 'miren', m.brezZakljucka);
+    gumb(c, d, { id: m.skupna ? 'nazajVSplet' : 'meni', napis: m.skupna ? besedila.dvoje.koncajPovezavo : besedila.zasloniMeni.glavniMeni, ikona: 'hisa', x: X, y: 484, w: W, h: 78, vrsta: 'pomozni', vel: 28 }, ikone);
     if (m.potrditev) potrditev(c, d0, w, h, m.potrditev);
   });
 }

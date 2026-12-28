@@ -46,6 +46,7 @@ export interface ModelPovzetka {
   /** 3 zvezdice: glavni cilj in dva izziva */ zvezdice: readonly { opis: string; dosezeno: boolean }[];
   nagrada?: string; /** naslednji odklep */ odklep?: { id: string; besedilo: string };
   /** Drugi način: vrednost namesto zvezdic, npr. rekord neskončnega dne. */ rekord?: { besedilo: string; nov: boolean };
+  gost?: boolean;
   /** Naslednji dan na voljo. */ naprej: boolean; naprejNapis?: string;
 }
 /** Gumbi: naprej, ponovi (ne pri rekordu), meni. */
@@ -77,6 +78,11 @@ export function zaslonPovzetek(p: Plosca, m: ModelPovzetka, ikone: Ikone): void 
     if (m.nagrada) { const H = m.odklep ? (496 - y - 12) / 2 : 496 - y; kartica(c, X, y, W, H, { barva: BARVE.bledoRumena, rob: BARVE.rumenaTemna }); vrsticaZIkono(c, ikone, 'darilo', m.nagrada, X + 16, y + 4, W - 30, H - 8, { vel: 22, ikonaVel: Math.min(50, H - 14) }); y += H + 12; }
     if (m.odklep) { const H = 496 - y; kartica(c, X, y, W, H, { barva: BARVE.bledoTurkizna, rob: BARVE.turkizna }); vrsticaZIkono(c, ikone, m.odklep.id, m.odklep.besedilo, X + 14, y + 4, W - 28, H - 8, { vel: 22, ikonaVel: Math.min(62, H - 10) }); }
     if (!m.nagrada && !m.odklep) { kartica(c, X, y, W, 496 - y); vrsticaZIkono(c, ikone, m.uspeh ? 'vesel' : 'zemljica', m.uspeh ? besedila.zasloniDan.danesJeSloOdlicno : besedila.zasloniDan.maricaTeSpodbujaPoskusiSeEnkrat, X + 18, y + 6, W - 34, 484 - y, { vel: 24, ikonaVel: 60 }); }
+    if (m.gost) {
+      vrstica(c, besedila.dvoje.samoGostitelj, w / 2, 565, w - 100, { vel: 28, poravnava: 'sredina' });
+      gumb(c, d, { id: 'nazajVSplet', napis: besedila.dvoje.koncajPovezavo, ikona: 'hisa', x: w / 4, y: 616, w: w / 2, h: 62, vrsta: 'pomozni', vel: 24 });
+      return;
+    }
     const glavniPonovi = !m.naprej;
     gumb(c, d, { id: glavniPonovi ? 'ponovi' : 'naprej', napis: glavniPonovi ? besedila.zasloniDan.poskusiZnova : m.naprejNapis ?? besedila.zasloniDan.naslednjiDan, ikona: glavniPonovi ? 'ponovi' : 'igraj', ikonaDesno: !glavniPonovi, x: 50, y: 520, w: w - 100, h: 84, vrsta: 'glavni', vel: 36, r: 32 });
     const b = (w - 118) / 2;
@@ -87,7 +93,7 @@ export function zaslonPovzetek(p: Plosca, m: ModelPovzetka, ikone: Ikone): void 
 }
 
 /* ---------- 6 slavje ---------- */
-export interface ModelSlavja { zvezdice: number; sporocilo: string; poglavja: readonly { ime: string; zvezdice: number; opis: string }[]; gostje: number; kovanci: number }
+export interface ModelSlavja { skupna?: boolean; zvezdice: number; sporocilo: string; poglavja: readonly { ime: string; zvezdice: number; opis: string }[]; gostje: number; kovanci: number }
 function konfeti(c: Platno, w: number): void {
   const b = [BARVE.koralna, BARVE.rumena, BARVE.turkizna, '#8FC9B4', '#6CBFE8'];
   const r = mulberry(30);
@@ -115,6 +121,7 @@ export function zaslonSlavje(p: Plosca, m: ModelSlavja, _ikone: Ikone): void {
     });
     gumb(c, d, { id: 'dnevi', napis: besedila.zasloniDan.ponoviIzbraniDan, ikona: 'ponovi', x: 46, y: 538, w: 440, h: 70, vrsta: 'glavni', vel: 28 });
     gumb(c, d, { id: 'meni', napis: besedila.zasloniDan.glavniMeni, ikona: 'hisa', x: 504, y: 538, w: 450, h: 70, vrsta: 'pomozni', vel: 28 });
+    if (m.skupna) return;
     const b = (w - 92 - 24) / 3;
     ([['neskoncni', besedila.zasloniDan.neskoncniDan, 'neskoncno'], ['brezcasa', besedila.zasloniDan.brezCasa, 'list'], ['prosto', besedila.zasloniDan.prostoPecenje, 'gneti']] as const).forEach(([id, napis, ikona], i) =>
       gumb(c, d, { id, napis, ikona, x: 46 + i * (b + 12), y: 618, w: b, h: 60, vrsta: 'miren', vel: 23 }));

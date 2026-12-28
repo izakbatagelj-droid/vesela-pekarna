@@ -1,3 +1,4 @@
+import { jeRoka, rokaIgralca, type Igralec } from '../core/roke';
 import { BackSide, BufferAttribute, CircleGeometry, Group, Mesh, MeshBasicMaterial, Quaternion, RingGeometry, Vector3, type BufferGeometry, type Object3D } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { IMENA_SESTAVIN, jeVelik, korakKosa, type Igra } from '../core/igra';
@@ -124,12 +125,12 @@ export class Interakcija {
         if (!g.vsebina(p).length) this.dodaj(k.sredina, 'pekac', _v, 0.09, v.koren, p.id); continue;
       }
       if (p.v === 'dostava') { // iz skladovnice se jemlje samo zgornja škatla
-        if (p.mesto.startsWith('prag.') && g.na(`prag.${Number(p.mesto[5]) + 1}`)) continue; _v.y += 0.12; this.dodaj(k.p, 'dostava', _v, 0.17, v.koren, p.id, true, true, p.mesto.startsWith('roka.') ? 0.1 : 0); continue;
+        if (p.mesto.startsWith('prag.') && g.na(`prag.${Number(p.mesto[5]) + 1}`)) continue; _v.y += 0.12; this.dodaj(k.p, 'dostava', _v, 0.17, v.koren, p.id, true, true, jeRoka(p.mesto) ? 0.1 : 0); continue;
       }
       if (p.v === 'skleda' && p.zmes) { this.dodaj('zmes', 'zmes', _v, 0.075, v.koren, p.id); this.dodaj(k.p, 'predmet', _w.set(0.1, 0.09, 0).applyMatrix4(v.koren.matrixWorld), 0.035, v.koren, p.id); continue; }
       const caj = p.ref === 'caj' && korakKosa(p)?.op === 'odstrani';
       // predaja iz druge roke ima prednost pred tem, kar leži spodaj
-      this.dodaj(k.p, caj ? 'caj' : p.v === 'paket' ? 'paket' : 'predmet', _v, p.v === 'kos' && jeVelik(p) ? 0.12 : p.v === 'paket' ? 0.09 : p.ref === 'valjar' ? 0.08 : 0.055, v.koren, p.id, true, caj || p.v === 'paket', p.mesto.startsWith('roka.') ? PREDNOST_PREDAJE : p.v === 'skleda' ? 0.02 : 0);
+      this.dodaj(k.p, caj ? 'caj' : p.v === 'paket' ? 'paket' : 'predmet', _v, p.v === 'kos' && jeVelik(p) ? 0.12 : p.v === 'paket' ? 0.09 : p.ref === 'valjar' ? 0.08 : 0.055, v.koren, p.id, true, caj || p.v === 'paket', jeRoka(p.mesto) ? PREDNOST_PREDAJE : p.v === 'skleda' ? 0.02 : 0);
     }
     for (const x of this.z.viri) this.dodajVir(x); for (const x of this.z.nadevi) this.dodajVir(x);
     const z = this.z; this.naprava('mesalnik', z.mesalnik.rocica); for (let i = 0; i < g.stPecic(); i++) this.naprava(PECICE[i]!, z.pecice[i]!.rocaj, 0.09);
@@ -142,14 +143,18 @@ export class Interakcija {
   private dodajVir(x: Vir): void { let k = VIR_K.get(x.id); if (!k) VIR_K.set(x.id, (k = `v:${x.id}`)); x.koren.getWorldPosition(_v); _v.y += 0.05; this.dodaj(k, 'vir', _v, 0.06, x.koren, 0, true, false, 0.005, x); }
   private naprava(kljuc: string, o: Object3D, r = 0.06): void { this.dodaj(kljuc, 'naprava', o.getWorldPosition(_v), r, o, 0, true, true, -0.02); }
 
+  igralec: Igralec = 1;
+  skupna = false;
+  get vrtiStojalo(): boolean { return this.vrtim !== null; }
+
   private primi(t: Tarca, r: Roka): Izid {
     const g = this.g();
     switch (t.vrsta) {
       case 'zmes': return this.povej(r, g.vzemiIzSklede(r)); case 'caj': return g.delaj(t.id, 'odstrani'); case 'naprava': return this.preklopi(t.kljuc, r);
       case 'vir': { const x = t.vir!; return x.vrsta === 'sestavina' ? g.vzemiSestavino(r, x.id as SestavinaId) : x.vrsta === 'okras' ? g.vzemiOkras(r, x.id as 'jagoda') : x.vrsta === 'posoda' ? g.vzemiPosodo(r, x.id as 'skodelica') : g.vzemiEmbalazo(r, x.id as 'vrecka'); }
       case 'stojalo': this.obNapravi?.('stojalo'); this.vrtim = r; this.vrtimKot = this.kotOkoliStojala(this.v[r].p); return { ok: true };
-      case 'dostava': return g.predmet(t.id)?.mesto === 'razklad.0' ? g.odpakiraj(t.id) : g.vzemi(r, t.id);
-      default: return g.vzemi(r, t.id);
+      case 'dostava': return g.predmet(t.id)?.mesto === 'razklad.0' ? g.odpakiraj(t.id) : g.vzemi(r, t.id, this.skupna ? this.pr.vidi.get(t.id)?.mesto : undefined);
+      default: return g.vzemi(r, t.id, this.skupna ? this.pr.vidi.get(t.id)?.mesto : undefined);
     }
   }
   private sprozi(t: Tarca, r: Roka): Izid {
@@ -286,7 +291,7 @@ export class Interakcija {
   private prostaLega(p: Predmet, s: Roka): Cilj | null {
     const v = this.pr.vidi.get(p.id), g = this.g(); if (!v) return null; v.koren.getWorldPosition(_l); if (p.v === 'orodje' && MESTA_ORODIJ(p.varno, this.z).distanceTo(_l) < 0.2) return null;
     const r = Math.min(0.2, Math.max(0.022, ((v.sx + v.sz) / 4) * 0.82)), x = _l.x, y = _l.y, z = _l.z;
-    const zasedeno = (px: number, pz: number, h: number): boolean => { if (this.naDelovnem(px, pz)) return true; for (const q of this.pr.vidi.values()) { if (q.id === p.id || q.vsebnik || q.mesto.startsWith('roka.') || q.mesto === 'robot') continue; q.koren.getWorldPosition(_k2); if (Math.abs(_k2.y - h) < 0.25 && Math.hypot(_k2.x - px, _k2.z - pz) < r + ((q.sx + q.sz) / 4) * 0.82) return true; } return false; };
+    const zasedeno = (px: number, pz: number, h: number): boolean => { if (this.naDelovnem(px, pz)) return true; for (const q of this.pr.vidi.values()) { if (q.id === p.id || q.vsebnik || jeRoka(q.mesto) || q.mesto === 'robot') continue; q.koren.getWorldPosition(_k2); if (Math.abs(_k2.y - h) < 0.25 && Math.hypot(_k2.x - px, _k2.z - pz) < r + ((q.sx + q.sz) / 4) * 0.82) return true; } return false; };
     if (!this.z.povrsine.najdi(x, y, z, r, zasedeno, _w)) return null;
     v.koren.getWorldQuaternion(_q); _k2.set(0, 0, 1).applyQuaternion(_q); const yaw = Math.atan2(_k2.x, _k2.z), H = this.z.okvirji.pulti.position.y, pult = Math.abs(_w.y - H) < 0.03, c = this.kandidat[s];
     c.id = zapisiProsto({ pult, x: _w.x, y: pult ? _w.y - H : _w.y, z: _w.z, yaw }); c.p.copy(_w); c.r = Math.max(0.04, r); return g.lahkoNa(p, c.id).ok ? c : null;
@@ -304,7 +309,7 @@ export class Interakcija {
     const d = (): number => Math.hypot(_v.x - poz.x, _v.z - poz.z, (_v.y - poz.y) * (poz.y > _v.y ? 0.45 : 1));
     for (const m of MESTA_ZA[p.v === 'pekac' || p.v === 'skleda' || p.v === 'paket' || p.v === 'dostava' ? p.v : 'kos']) { this.z.okvirji.svet(m.postaja, m.na, _v); const e = d(); if (e < naj && !g.na(m.id) && g.lahkoNa(p, m.id).ok) { naj = e; id = m.id; c.p.copy(_v); } }
     if (p.v === 'kos') for (const x of g.tek!.predmeti) {
-      if ((x.v !== 'pekac' && !(x.v === 'paket' && x.odprt)) || x.mesto.startsWith('roka') || x.mesto === 'robot' || this.zaprto(x.mesto)) continue; const v = this.pr.vidi.get(x.id); if (!v) continue; const k = this.kljuc(x.id).mesta;
+      if ((x.v !== 'pekac' && !(x.v === 'paket' && x.odprt)) || jeRoka(x.mesto) || x.mesto === 'robot' || this.zaprto(x.mesto)) continue; const v = this.pr.vidi.get(x.id); if (!v) continue; const k = this.kljuc(x.id).mesta;
       for (let i = 0; i < 6; i++) { if (x.v === 'paket') _v.set(0, 0.16, 0); else _v.set(((i % 3) - 1) * 0.11, 0.02, i < 3 ? -0.06 : 0.06); _v.applyMatrix4(v.koren.matrixWorld); const e = d() - (x.v === 'paket' ? 0.03 : 0); if (e >= naj) continue; const m = x.v + k[i]!; if (!g.na(m) && g.lahkoNa(p, m).ok) { naj = e; id = m; c.p.copy(_v); } }
     }
     if (!id) return null; c.id = id; c.r = p.v === 'dostava' ? 0.2 : p.v === 'pekac' ? 0.15 : p.v === 'skleda' || p.v === 'paket' ? 0.1 : jeVelik(p) ? 0.13 : 0.055; return c;
@@ -319,12 +324,12 @@ export class Interakcija {
   private ciljSestavine(p: Predmet, r: StanjeRoke, poz: Vector3): { id: string; p: Vector3; r: number } | null {
     const g = this.g(), blizu = (o: Object3D, d: number, dy = 0): boolean => { o.getWorldPosition(_v); _v.y += dy; return Math.hypot(_v.x - poz.x, _v.z - poz.z) < d && poz.y > _v.y - 0.08 && poz.y < _v.y + 0.4; };
     if (p.v === 'sestavina') {
-      const sv = this.pr.vidi.get(g.skleda.id); if (sv && !g.skleda.mesto.startsWith(`roka.${r.stran}`) && blizu(sv.koren, 0.17, 0.08)) return { id: 'skleda', p: _v.clone(), r: 0.1 };
+      const sv = this.pr.vidi.get(g.skleda.id); if (sv && g.skleda.mesto !== rokaIgralca(this.igralec, r.stran) && blizu(sv.koren, 0.17, 0.08)) return { id: 'skleda', p: _v.clone(), r: 0.1 };
       if (p.ref === 'pomaranca') { const s = g.tek!.predmeti.find((x) => x.ref === 'sok' && x.mesto.startsWith('pijace.') && korakKosa(x)?.op === 'stisni'); if (s && blizu(this.z.ozemalnik.koren, 0.16, 0.1)) return { id: `kos:${s.id}`, p: _v.clone(), r: 0.07 }; }
     }
     let naj = 0.17, n: { id: string; p: Vector3; r: number } | null = null;
     for (const x of g.tek!.predmeti) {
-      if (x.v !== 'kos' || x.mesto.startsWith('roka')) continue; const k = korakKosa(x);
+      if (x.v !== 'kos' || jeRoka(x.mesto)) continue; const k = korakKosa(x);
       const ok = p.v === 'okras' ? x.ref === 'torta' && x.mesto === 'stojalo.0' : (k?.sestavina === p.ref && g.postajaKosa(x) === k.postaja) || (p.ref === 'limona' && x.ref === 'caj' && jeKoncan(x));
       if (!ok) continue; const v = this.pr.vidi.get(x.id); if (!v) continue; v.koren.getWorldPosition(_v); _v.y += 0.03;
       const d = Math.hypot(_v.x - poz.x, _v.z - poz.z) - (jeVelik(x) || x.ref === 'torta' ? 0.09 : 0); if (d < naj && poz.y < _v.y + 0.4) { naj = d; n = { id: `kos:${x.id}`, p: _v.clone(), r: jeVelik(x) ? 0.14 : x.ref === 'torta' ? 0.1 : 0.06 }; }
