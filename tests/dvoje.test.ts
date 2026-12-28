@@ -103,6 +103,18 @@ describe('pravila skupne pekarne', () => {
     expect(g.profil.kovanci).toBe(po);
   });
 
+  it('skupni nakup spremeni gostiteljev denar in zavrne ponovitev iste stopnje', () => {
+    const g = nova({ dan: 4, profil: { kovanci: 100 } });
+    const dva = posljiKotUkaz(g, 1, 'kupi', ['mesalnik', 0])!;
+    mora(g.kupi('mesalnik', 0));
+    expect(izvediUkaz(g, dva)).toMatchObject({ ok: false });
+    expect(g.profil.kovanci).toBe(40);
+    expect(g.profil.nadgradnje.mesalnik).toBe(1);
+    mora(gostUkaz(g, 'izberiVidez', 'predpasnik', 1));
+    expect(g.profil.videz.predpasnik).toBe(1);
+    expect(g.profil.kovanci).toBe(25);
+  });
+
   it('odklop ali obnovitev odloži obe gostovi roki in ne izgubi predmetov', () => {
     const g = nova({ dan: 4 });
     const krofi = pripravi(g, 'krof');

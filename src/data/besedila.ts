@@ -828,6 +828,7 @@ export const besedila = {
     dejanjeNiUspelo: 'Tega dejanja ni bilo mogoče izvesti.',
     predmetSeJePremaknil: 'Soigralec je medtem premaknil predmet ali opravil dejanje.',
     naslovSobe: (koda: string) => `Pekarna · ${koda}`,
+    cakamNaPotrditev: 'Čakam na potrditev …',
     koncajPovezavo: 'Zapusti skupno igro',
     vlogaGosta: 'Skupna igra uporablja gostiteljev napredek.',
   },

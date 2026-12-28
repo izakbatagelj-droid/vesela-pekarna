@@ -4,6 +4,7 @@ import { ROKI, rokaIgralca } from '../core/roke';
 import type { Roka } from '../core/tipi';
 import { NAROCLJIVE } from '../data/dobava';
 import { IZDELEK_IDS } from '../data/izdelki';
+import { CENE_VIDEZA, NADGRADNJE } from '../data/nadgradnje';
 import { besedila } from '../data/besedila';
 
 type Velja = (x: unknown) => boolean;
@@ -62,6 +63,8 @@ const PRAVILA: Partial<Record<keyof Igra, Pravilo>> = {
   naroci: { obvezno: [kosarica] },
   odpriPekarno: { obvezno: [] },
   pripniRecept: { obvezno: [(x) => x === null || izbira(...IZDELEK_IDS)(x)] },
+  kupi: { obvezno: [izbira(...Object.keys(NADGRADNJE)), (x) => Number.isInteger(x) && n(0, 5)(x)] },
+  izberiVidez: { obvezno: [izbira(...Object.keys(CENE_VIDEZA)), (x) => Number.isInteger(x) && n(0, 3)(x)] },
 };
 
 export const PRIJEMI_VIROV = new Set(['vzemiSestavino', 'vzemiOkras', 'vzemiPosodo', 'vzemiEmbalazo', 'vzemiIzSklede']);

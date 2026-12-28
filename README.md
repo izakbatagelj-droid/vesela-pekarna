@@ -23,12 +23,12 @@ Slika je posnetek dejanske igre v emulatorju IWER. Konceptne reference so v mapi
 
 ## Igra v dvoje
 
-[Predaja krofa v dveh sejah WebXR](docs/posnetki/dvoje-predaja.jpg) · [Skupni povzetek](docs/posnetki/dvoje-povzetek.jpg)
+[Predaja krofa v dveh sejah WebXR](docs/posnetki/dvoje-predaja.jpg) · [Skupni povzetek](docs/posnetki/dvoje-povzetek.jpg) · [Soigralec](docs/posnetki/dvoje-soigralec.jpg)
 
 1. Na obeh očalih odpri isti naslov igre v brskalniku Meta Quest. Izberita **Igraj skupaj**. V istem prostoru stojta dovolj narazen in vsak v svojem varnem območju.
 2. Prvi izbere **Odpri pekarno**. Drugemu pove štirimestno kodo ali pošlje povezavo s `?soba=1234`. Drugi izbere **Pridruži se** in vnese kodo z velikimi tipkami.
 3. Na obeh očalih izberita **Vstopi v pekarno**. Gostitelj izbere svoje mesto za shranjevanje in zgodbeni dan. Gost se lahko pridruži tudi sredi dneva. Predmet, ki ga drži soigralec, primeš s stranskim gumbom kot predmet na pultu.
-4. Gostitelj začne in zaključi dan. Uporablja se njegov napredek. Če gost izgubi povezavo, se njegova predmeta varno odložita in v eni minuti se lahko vrne z isto kodo. Med gostovim lokalnim premorom gostitelj lahko igra naprej. Kadar gostitelj ustavi igro, to vidi tudi gost.
+4. Gostitelj začne in zaključi dan. Napredek in kovanci se beležijo pri gostitelju. Tudi soigralec lahko v igri izbere nadgradnjo ali okras. Če gost izgubi povezavo, se njegova predmeta varno odložita in v eni minuti se lahko vrne z isto kodo. Med gostovim lokalnim premorom gostitelj lahko igra naprej. Kadar gostitelj ustavi igro, to vidi tudi gost.
 
 ### Povezava in zasebnost
 

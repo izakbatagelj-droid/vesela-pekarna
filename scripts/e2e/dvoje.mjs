@@ -191,7 +191,25 @@ async function samoDobava() {
   } finally { await zapri(); }
 }
 
+async function samoTrgovina() {
+  const { h, g, gshramba, zapri } = await dveSeji();
+  try {
+    const gi = new IgralecXR(g);
+    const trgovina = await g.igra('(a)=>a.teleport.cilji.findIndex(c=>c.postaja==="trgovina")');
+    await gi.na(trgovina);
+    await g.klik('trgovina', 'desna', 'tTrgovina');
+    assert.equal((await g.stanje()).zaslon, 'trgovina');
+    await g.klik('kupi.mesalnik');
+    await h.p.waitForFunction('window.__pekarna.g.profil.nadgradnje.mesalnik===1');
+    await g.p.waitForFunction('window.__pekarna.g.profil.nadgradnje.mesalnik===1');
+    assert.equal(await h.igra('(a)=>a.g.profil.kovanci'), 0);
+    assert.deepEqual(await g.p.evaluate((z) => Object.fromEntries(z.map((k) => [k, localStorage.getItem(k)])), Object.keys(gshramba)), gshramba);
+    assert.deepEqual([...h.napake, ...g.napake], []);
+    console.log(' ✓ soigralec kupi mešalnik z gostiteljevim denarjem, njegov lastni zapis je enak');
+  } finally { await zapri(); }
+}
+
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
-  try { await (process.argv.includes('--dobava') ? samoDobava() : scenarij()); } catch (e) { console.error(e); process.exitCode = 1; }
+  try { if (process.argv.includes('--dobava')) await samoDobava(); else if (process.argv.includes('--trgovina')) await samoTrgovina(); else await scenarij(); } catch (e) { console.error(e); process.exitCode = 1; }
   process.exit();
 }

@@ -83,7 +83,8 @@ Oznake dokazov: **T** = samodejni test, **E** = aktivna seja WebXR v emulatorju 
 Izhodišče je `5a36e93` z dostavo s kombijem. Prva izdaja pokriva zgodbo s 30 dnevi, 19 izdelki in 15 gosti iz obstoječe igre.
 
 - [x] Koda in povabilo, dva navidezna igralca in predaja krofa v aktivnih sejah IWER. Dokaz je `scripts/e2e/dvoje.mjs` z dvema ločenima kontekstoma.
-- [ ] Usklajene naprave, dostava in pravila za štiri roke, vključno s sočasnimi ukazi.
-- [ ] Skupen dan, premor, povzetek, odklop, varna odložitev in vrnitev.
-- [ ] Meritev omrežja in risanja, simulacija skupnega dela, dokumentacija, osnutek PR.
+- [x] Usklajene naprave, dostava in pravila za štiri roke. Sočasne ukaze preverja `tests/dvoje.test.ts`, razkladanje in eno plačilo pa `scripts/e2e/dvoje.mjs`.
+- [x] Skupen dan, premor, povzetek, odklop, varna odložitev in vrnitev. Preverjeno z dvema aktivnima sejama IWER.
+- [x] Meritev omrežja in risanja, simulacija skupnega dela in dokumentacija so v `STANJE.md` in `README.md`.
+- [ ] Odprt osnutek PR. Integracija je pri pisanju v repozitorij vrnila HTTP 403, zato sta za predajo shranjena paket Git in `PR.md`.
 - [ ] Ročni preizkus na dveh Quest 3, vključno s prijemom in stabilnostjo povezave.
