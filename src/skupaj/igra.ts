@@ -46,6 +46,7 @@ export class SkupnaIgra {
   private odgovori: Odgovor[] = [];
   private dogodki: Dogodek[] = [];
   private cas = -Infinity;
+  private zahtevanoOb = -Infinity;
   private cast = 0;
   private samoLokalniNamigi = new Set<string>();
   private vlece = false;
@@ -72,7 +73,8 @@ export class SkupnaIgra {
     this.stanje = null; this.n = 0; this.zadnjiUkaz = 0; this.ukazi.length = 0;
     this.odgovori.length = 0; this.dogodki.length = 0; this.cas = -Infinity;
     this.napovedani.clear(); this.ustvarjeni.clear();
-    if (this.soba.vloga === 'gost') this.soba.poslji({ t: 'zahtevaj' });
+    this.zahtevanoOb = -Infinity;
+    if (this.soba.vloga === 'gost') this.zahtevajStanje();
     else this.posodobi(true);
   }
 
@@ -115,6 +117,10 @@ export class SkupnaIgra {
     if (this.soba.vloga !== 'gostitelj' || this.soba.stanje !== 'skupaj') return;
     const ob = performance.now();
     if (!takoj && ob - this.cas < 100) return;
+    // Ob zastoju ne kloniraj sveta v vsaki sličici. Osnova in dogodki
+    // se spremenijo šele po uspešnem pošiljanju.
+    this.cas = ob;
+    if (this.soba.zasedenKanal) return;
     const g = this.odziv.tek(), s = g.izvozi();
     const stari = this.stanje;
     const vse = !stari || stari.tek?.seme !== s.tek?.seme || (stari.tek === null) !== (s.tek === null);
@@ -125,7 +131,7 @@ export class SkupnaIgra {
       premor: g.premor, svet: g.svet, kot: this.odziv.kot(), dogodki: this.dogodki, odgovori: this.odgovori, doUkaza: this.zadnjiUkaz,
     };
     if (!this.soba.poslji(p)) return;
-    this.stanje = s; this.n = n; this.cas = ob; this.dogodki = []; this.odgovori = [];
+    this.stanje = s; this.n = n; this.dogodki = []; this.odgovori = [];
   }
 
   private odposlji(ime: string, a: unknown[]): unknown {
@@ -164,6 +170,12 @@ export class SkupnaIgra {
     return { ...u, a, drzi: u.drziPo == null ? u.drzi : this.ustvarjeni.get(u.drziPo) };
   }
 
+  private zahtevajStanje(): void {
+    // Med čakanjem na celoten posnetek lahko prispe še več neuporabnih razlik.
+    const ob = performance.now();
+    if (ob - this.zahtevanoOb >= 1000 && this.soba.poslji({ t: 'zahtevaj' })) this.zahtevanoOb = ob;
+  }
+
   private prejmi(d: Record<string, unknown>): void {
     if (this.soba.vloga === 'gostitelj') {
       if (d.t === 'zahtevaj') { this.stanje = null; this.posodobi(true); return; }
@@ -196,9 +208,10 @@ export class SkupnaIgra {
 
     if (d.t !== 'stanje') return;
     const p = d as unknown as Paket;
-    if (!p.vse && (!this.stanje || p.n !== this.n + 1 || !p.delta)) { this.soba.poslji({ t: 'zahtevaj' }); return; }
+    if (!p.vse && (!this.stanje || p.n !== this.n + 1 || !p.delta)) { this.zahtevajStanje(); return; }
     const s = p.vse ?? uporabiSpremembe(this.stanje!, p.delta!);
-    if (p.podpis !== undefined && podpis(s) !== p.podpis) { this.soba.poslji({ t: 'zahtevaj' }); return; }
+    if (p.podpis !== undefined && podpis(s) !== p.podpis) { this.zahtevajStanje(); return; }
+    if (p.vse) this.zahtevanoOb = -Infinity;
     const prej = this.stanje;
     this.stanje = s; this.n = p.n;
     const ack = new Map(p.odgovori.map((o) => [o.n, o]));

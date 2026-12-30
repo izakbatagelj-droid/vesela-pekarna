@@ -195,9 +195,14 @@ export class Soba {
     }
   }
 
+  get zasedenKanal(): boolean {
+    const c = this.povezava;
+    return !this.sprejeta || !c?.open || c.dataChannel.bufferedAmount > 131_072;
+  }
+
   poslji(x: object): boolean {
     const c = this.povezava;
-    if (!this.sprejeta || !c?.open || c.dataChannel.bufferedAmount > 131_072) return false;
+    if (!c || this.zasedenKanal) return false;
     this.promet.poslano += velikost(JSON.stringify(x));
     void c.send(x);
     return true;

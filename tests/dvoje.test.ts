@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { Igra } from '../src/core/igra';
 import { ROKI, rokaIgralca } from '../src/core/roke';
 import { Shramba, posodobiRazlicico } from '../src/core/shramba';
@@ -166,3 +166,82 @@ describe('pravila skupne pekarne', () => {
     expect([...pomnilnik.m]).toEqual(prvotno);
   });
 });
+
+describe('zastoj povezave', () => {
+  const g = nova({ dan: 4 });
+  const odziv = {
+    tek: () => g, kot: () => 0, nastavKot() {}, sprememba() {}, dogodki() {}, opozorilo() {},
+  };
+
+  it('poln kanal ne gradi posnetkov pri 72 Hz, ob sprostitvi pošlje zadnje stanje in dogodke', () => {
+    const poslji = vi.fn(() => true);
+    const soba = { vloga: 'gostitelj', stanje: 'skupaj', zasedenKanal: false, poslji };
+    const host = new SkupnaIgra(soba as unknown as Soba, odziv);
+    const ura = vi.spyOn(performance, 'now');
+    const izvozi = vi.spyOn(g, 'izvozi');
+    try {
+      ura.mockReturnValue(0);
+      host.obPovezavi();
+      soba.zasedenKanal = true;
+      poslji.mockReturnValue(false);
+      host.dodajDogodke([{ t: 'nov', id: 7 }]);
+      for (let i = 0; i < 720; i++) {
+        ura.mockReturnValue(100 + i * 1000 / 72);
+        host.posodobi();
+      }
+      expect(izvozi).toHaveBeenCalledTimes(1);
+      soba.zasedenKanal = false;
+      poslji.mockReturnValue(true);
+      g.pripniRecept('krof');
+      ura.mockReturnValue(10300);
+      host.posodobi();
+      expect(poslji).toHaveBeenLastCalledWith(expect.objectContaining({
+        n: 2, delta: { tek: { pripet: 'krof' } }, dogodki: [{ t: 'nov', id: 7 }],
+      }));
+    } finally { ura.mockRestore(); izvozi.mockRestore(); }
+  });
+
+  it('ob vrzeli v toku zahteva en posnetek in po obnovi spet zazna vrzel', () => {
+    const poslji = vi.fn(() => true);
+    const soba = { vloga: 'gost', stanje: 'skupaj', poslji, obPodatkih(_: object) {} };
+    new SkupnaIgra(soba as unknown as Soba, odziv);
+    for (let n = 2; n < 102; n++) soba.obPodatkih({ t: 'stanje', n, delta: {} });
+    expect(poslji).toHaveBeenCalledTimes(1);
+    soba.obPodatkih({ t: 'stanje', n: 102, vse: g.izvozi(), odgovori: [], dogodki: [], svet: 0 });
+    soba.obPodatkih({ t: 'stanje', n: 104, delta: {} });
+    expect(poslji).toHaveBeenCalledTimes(2);
+  });
+});
+
+it('po ponovnih povezavah in zastojih ohrani enako stanje obeh igralcev', () => {
+  const g = nova({ dan: 4 });
+  const odziv = {
+    tek: () => g, kot: () => 0, nastavKot() {}, sprememba() {}, dogodki() {}, opozorilo() {},
+  };
+  const tok = (vloga: Vloga) => ({
+    vloga, stanje: 'skupaj', zasedenKanal: false,
+    obPodatkih(_: object) {}, poslji(_: object) { return true; },
+  });
+  const h = tok('gostitelj'), r = tok('gost');
+  const host = new SkupnaIgra(h as unknown as Soba, odziv);
+  const guest = new SkupnaIgra(r as unknown as Soba, odziv);
+  const vrsta: (() => void)[] = [];
+  h.poslji = (x) => { vrsta.push(() => r.obPodatkih(structuredClone(x))); return true; };
+  r.poslji = (x) => { vrsta.push(() => h.obPodatkih(structuredClone(x))); return true; };
+  const obdelaj = () => {
+    for (let i = 0; i < 10 && vrsta.length; i++) vrsta.shift()!();
+    expect(vrsta).toHaveLength(0);
+  };
+  for (let seja = 0; seja < 10; seja++) {
+    host.obPovezavi(); guest.obPovezavi(); guest.prisoten(true); obdelaj();
+    for (let i = 0; i < 120; i++) {
+      h.zasedenKanal = i % 20 < 5;
+      g.posodobi(0.1);
+      g.pripniRecept(i % 2 ? 'krof' : null);
+      host.dodajDogodke(g.preberiDogodke());
+      host.posodobi(true); obdelaj();
+    }
+    expect(guest.zrcalo.izvozi()).toEqual(g.izvozi());
+    host.obPrekinitvi(); guest.obPrekinitvi();
+  }
+}, 30000);
